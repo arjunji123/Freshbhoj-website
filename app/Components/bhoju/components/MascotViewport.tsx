@@ -18,6 +18,8 @@ interface MascotViewportProps {
   moodSignal: { mood: MascotMood; seq: number };
   mascotName: string;
   isWidgetMode?: boolean;
+  /** CSS background behind the canvas. Defaults to the environment gradient. */
+  background?: string;
   onUserBoop?: () => void;
 }
 
@@ -62,6 +64,7 @@ export default function MascotViewport({
   moodSignal,
   mascotName,
   isWidgetMode = false,
+  background,
   onUserBoop,
 }: MascotViewportProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -151,8 +154,8 @@ export default function MascotViewport({
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
     const camera = new THREE.PerspectiveCamera(40, width / Math.max(1, height), 0.1, 60);
-    const baseZ = isWidgetMode ? 4.9 : width < 540 ? 6.1 : 5.7;
-    camera.position.set(0.0, 0.28, baseZ);
+    const baseZ = isWidgetMode ? 4.55 : width < 540 ? 6.1 : 5.7;
+    camera.position.set(0.0, isWidgetMode ? 0.5 : 0.28, baseZ);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = !isSoftwareGl;
@@ -164,7 +167,7 @@ export default function MascotViewport({
     controls.minDistance = 2.8;
     controls.maxDistance = 10.5;
     controls.maxPolarAngle = Math.PI * 0.62;
-    controls.target.set(0, isWidgetMode ? -0.02 : -0.22, 0);
+    controls.target.set(0, isWidgetMode ? 0.27 : -0.22, 0);
     controls.update();
 
     // 3-Point Studio Rig
@@ -374,6 +377,7 @@ export default function MascotViewport({
       const w = container.clientWidth || 1;
       const h = container.clientHeight || 1;
       camera.aspect = w / h;
+      camera.zoom = isWidgetMode ? Math.min(1, camera.aspect / 0.95) : 1;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     });
@@ -499,7 +503,7 @@ export default function MascotViewport({
   return (
     <div
       className="relative w-full h-full overflow-hidden transition-colors duration-300"
-      style={{ background: activeEnv.bgGradient }}
+      style={{ background: background ?? activeEnv.bgGradient }}
       data-testid="mascot-viewport"
       data-env={params.environment}
       data-preset={params.presetId}
