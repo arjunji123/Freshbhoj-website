@@ -1,6 +1,6 @@
 import "./globals.css";
 import { Plus_Jakarta_Sans, Bricolage_Grotesque, Instrument_Serif, Tiro_Devanagari_Hindi, Hind } from "next/font/google";
-import { SplashScreen } from "./Components";
+import { SplashScreen, BhojuWidget } from "./Components";
 export { metadata } from "./metadata";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
@@ -41,6 +41,7 @@ export default function RootLayout({
 
         <SplashScreen />
         {children}
+        <BhojuWidget />
       </body>
     </html>
   );

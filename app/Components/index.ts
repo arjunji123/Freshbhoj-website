@@ -7,3 +7,5 @@ export { default as SplashScreen } from "./SplashScreen";
 export { default as Features } from "./features";
 export { default as FitPromo } from "./fit_promo";
 export { Deva, Torana, Garland, Eyebrow } from "./desi";
+export { default as BhojuWidget } from "./bhoju_widget";
+export { default as BhojuIntro } from "./bhoju_intro";

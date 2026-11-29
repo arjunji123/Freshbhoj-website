@@ -1,4 +1,4 @@
-import { Hero, Features, VerifiedKitchens, FitPromo, PreRegistration, Footer } from "./Components";
+import { Hero, Features, VerifiedKitchens, FitPromo, BhojuIntro, PreRegistration, Footer } from "./Components";
 
 export default function Home() {
   return (
@@ -7,6 +7,7 @@ export default function Home() {
       <Features />
       <VerifiedKitchens />
       <FitPromo />
+      <BhojuIntro />
       <PreRegistration />
       <Footer />
     </main>
