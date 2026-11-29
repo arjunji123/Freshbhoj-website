@@ -96,7 +96,7 @@ export default function BhojuWidget() {
   return (
     <div className="fixed bottom-4 right-4 md:bottom-5 md:right-5 z-[110] flex flex-col items-end gap-3 font-sans">
       {open && (
-        <div role="dialog" aria-label="Chat with Bhoju" className="flex flex-col w-[min(370px,calc(100vw-2rem))] h-[min(580px,calc(100dvh-7.5rem))] overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_-20px_rgba(7,38,27,0.55)] ring-1 ring-brand-900/10">
+        <div role="dialog" aria-label="Chat with Bhoju" className="flex flex-col w-[min(370px,calc(100vw-2rem))] h-[min(580px,calc(100dvh-2rem))] overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_-20px_rgba(7,38,27,0.55)] ring-1 ring-brand-900/10">
           <div className="relative h-[36%] shrink-0 bg-[radial-gradient(circle_at_50%_55%,#12865F_0%,#0C4A38_45%,#07261B_100%)]">
             <BhojuStage mood={mood} background="transparent" />
             <div className="pointer-events-none absolute top-3 left-4">
@@ -163,18 +163,24 @@ export default function BhojuWidget() {
           </form>
         </div>
       )}
-      {/* Equal padding on every side keeps the face centred in the pill. */}
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="group flex items-center gap-2.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-900 p-1.5 text-white font-extrabold shadow-[0_14px_35px_-10px_rgba(12,74,56,0.7)] ring-2 ring-white hover:-translate-y-0.5 transition-transform cursor-pointer"
-      >
-        <span className="w-12 h-12 rounded-full bg-gradient-to-b from-white to-[#BDF5D9] flex items-center justify-center">
-          {open ? <X size={22} className="text-brand-900" /> : <BhojuAvatar size={44} className="group-hover:scale-110 transition-transform" />}
-        </span>
-        <span className="pr-4">{open ? "Close" : "Ask Bhoju"}</span>
-      </button>
+      {/* Just Bhoju's face when closed. While open, the panel's own close button is enough. */}
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Ask Bhoju"
+          className="group relative cursor-pointer rounded-full outline-offset-4"
+        >
+          <span aria-hidden className="absolute inset-0 rounded-full bg-[#34C98A]/50 animate-ping [animation-duration:1.6s] [animation-iteration-count:3] motion-reduce:hidden" />
+          <span className="relative flex w-16 h-16 items-center justify-center rounded-full bg-[radial-gradient(circle_at_50%_35%,#FFFFFF_0%,#BDF5D9_60%,#5EE6D0_100%)] ring-[3px] ring-white shadow-[0_14px_30px_-8px_rgba(12,74,56,0.65)] transition-transform duration-300 group-hover:scale-110">
+            <BhojuAvatar size={58} className="transition-transform duration-300 group-hover:-rotate-6" />
+          </span>
+          <span aria-hidden className="absolute bottom-1 right-0.5 w-3.5 h-3.5 rounded-full bg-[#C6F432] ring-2 ring-white" />
+          <span aria-hidden className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 translate-x-2 whitespace-nowrap rounded-2xl rounded-br-sm bg-brand-900 px-3.5 py-2 text-sm font-extrabold text-white opacity-0 shadow-xl transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
+            Ask Bhoju 👋
+          </span>
+        </button>
+      )}
     </div>
   );
 }
