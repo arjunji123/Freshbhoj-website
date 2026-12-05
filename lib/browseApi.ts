@@ -39,6 +39,8 @@ export interface MealListParams {
   kitchenId?: string;
   minPrice?: number;
   maxPrice?: number;
+  minProtein?: number;
+  maxCalories?: number;
   openOnly?: boolean;
   sortBy?: MealSortBy;
 }

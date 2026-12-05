@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Flame, Hash, Play, Search, Sparkles, X } from "lucide-react";
+import { ArrowRight, Clock, Flame, Hash, Play, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { useCustomerAuth } from "../../../lib/CustomerAuthProvider";
 import { catalogApi, homeApi, kitchensApi, mealsApi, reelsApi, storiesApi, type MealSortBy } from "../../../lib/browseApi";
-import type { GoalTag, KitchenCard, NearbyMealCard, Reel } from "../../../lib/browseTypes";
+import type { FoodType, GoalTag, HomeFeed, KitchenCard, NearbyMealCard, Reel } from "../../../lib/browseTypes";
 import {
   EmptyState, ErrorState, Img, KitchenGridSkeleton, KitchenTile, MealGridSkeleton, MealTile, SectionHeader, Skeleton, useAsync,
 } from "../_browse/ui";
@@ -30,11 +30,46 @@ const SORTS: { key: MealSortBy; label: string }[] = [
   { key: "newest", label: "Newest" },
 ];
 
+const HISTORY_KEY = "fb_search_history";
+const HISTORY_MAX = 8; // same cap as the app's useSearchHistory
+
+/** Local, per-browser search history: most recent first, capped at 8 terms (min 2 chars), like the app. */
+function useSearchHistory() {
+  const [history, setHistory] = useState<string[]>([]);
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      try {
+        setHistory(JSON.parse(window.localStorage.getItem(HISTORY_KEY) ?? "[]") as string[]);
+      } catch { /* ignore corrupt data */ }
+    });
+  }, []);
+  const save = (next: string[]) => {
+    setHistory(next);
+    try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next)); } catch { /* storage full or blocked */ }
+  };
+  return {
+    history,
+    addTerm: (term: string) => {
+      const t = term.trim();
+      if (t.length < 2) return;
+      let cur: string[] = history;
+      try { cur = JSON.parse(window.localStorage.getItem(HISTORY_KEY) ?? "[]") as string[]; } catch { /* use state */ }
+      save([t, ...cur.filter((h) => h.toLowerCase() !== t.toLowerCase())].slice(0, HISTORY_MAX));
+    },
+    removeTerm: (term: string) => save(history.filter((h) => h !== term)),
+    clearAll: () => save([]),
+  };
+}
+
 function HeroSearch({ initial, greeting }: { initial: string; greeting?: string }) {
   const router = useRouter();
   const [q, setQ] = useState(initial);
   const { data: sugg } = useAsync(() => homeApi.searchSuggestions(), "sugg");
-  const go = (text: string) => router.push(text.trim() ? `/explore?q=${encodeURIComponent(text.trim())}` : "/explore");
+  const { history, addTerm, removeTerm, clearAll } = useSearchHistory();
+  const go = (text: string) => {
+    addTerm(text);
+    router.push(text.trim() ? `/explore?q=${encodeURIComponent(text.trim())}` : "/explore");
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     go(q);
@@ -48,13 +83,25 @@ function HeroSearch({ initial, greeting }: { initial: string; greeting?: string 
         <label htmlFor="explore-q" className="sr-only">Search dishes, kitchens and hashtags</label>
         <div className="flex items-center h-14 rounded-full bg-white text-[#0D1B1E] shadow-[0_20px_40px_-20px_rgba(0,0,0,0.5)] focus-within:ring-4 focus-within:ring-white/30">
           <Search size={20} className="ml-5 text-slate-400 shrink-0" />
-          <input id="explore-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search dishes, kitchens, hashtags" className="flex-1 min-w-0 bg-transparent px-3 font-semibold outline-none placeholder:text-slate-400 placeholder:font-medium" />
+          <input id="explore-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search healthy meals, kitchens, hashtags" className="flex-1 min-w-0 bg-transparent px-3 font-semibold outline-none placeholder:text-slate-400 placeholder:font-medium" />
           {q ? (
             <button type="button" aria-label="Clear" onClick={() => setQ("")} className="p-2 text-slate-400 hover:text-slate-700"><X size={18} /></button>
           ) : null}
           <button type="submit" className="mr-1.5 h-11 px-6 rounded-full bg-[#12865F] text-white font-extrabold hover:bg-[#0C4A38]">Search</button>
         </div>
       </form>
+      {history.length ? (
+        <div className="mt-4 flex flex-wrap gap-2 items-center">
+          <span className="text-xs font-bold text-white/70 flex items-center gap-1"><Clock size={13} />Recent</span>
+          {history.map((t) => (
+            <span key={t} className="inline-flex items-center h-8 rounded-full bg-white/15 text-xs font-bold">
+              <button type="button" onClick={() => go(t)} className="pl-3 pr-1.5 h-full hover:text-white/80">{t}</button>
+              <button type="button" aria-label={`Remove ${t} from recent searches`} onClick={() => removeTerm(t)} className="pr-2 pl-0.5 h-full text-white/70 hover:text-white"><X size={12} /></button>
+            </span>
+          ))}
+          <button type="button" onClick={clearAll} className="text-xs font-bold text-white/70 hover:text-white underline">Clear all</button>
+        </div>
+      ) : null}
       {sugg?.trendingSearches?.length ? (
         <div className="mt-4 flex flex-wrap gap-2 items-center">
           <span className="text-xs font-bold text-white/70 flex items-center gap-1"><Flame size={13} />Trending</span>
@@ -89,8 +136,53 @@ function ReelThumb({ reel }: { reel: Reel }) {
   );
 }
 
+const SEARCH_SORTS: { key: MealSortBy; label: string }[] = [
+  { key: "recommended", label: "Recommended" },
+  { key: "rating", label: "Top rated" },
+  { key: "protein_high", label: "Most protein" },
+  { key: "calories_low", label: "Fewest calories" },
+  { key: "price_low", label: "Price: low to high" },
+  { key: "price_high", label: "Price: high to low" },
+];
+const PRICE_RANGES: { label: string; range: { minPrice?: number; maxPrice?: number } }[] = [
+  { label: "Under ₹150", range: { maxPrice: 150 } },
+  { label: "₹150 – 300", range: { minPrice: 150, maxPrice: 300 } },
+  { label: "₹300 – 500", range: { minPrice: 300, maxPrice: 500 } },
+  { label: "Above ₹500", range: { minPrice: 500 } },
+];
+const FOOD_TYPES: { key: FoodType; label: string }[] = [
+  { key: "VEG", label: "Veg" },
+  { key: "NON_VEG", label: "Non-Veg" },
+  { key: "EGG", label: "Egg" },
+];
+
+function FilterRow({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-sm font-extrabold mb-2">{title}</p>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
 function SearchResults({ q }: { q: string }) {
-  const meals = usePagedMeals({ q, sortBy: "recommended" });
+  const [sortBy, setSortBy] = useState<MealSortBy>("recommended");
+  const [foodTypes, setFoodTypes] = useState<FoodType[]>([]);
+  const [price, setPrice] = useState<{ minPrice?: number; maxPrice?: number }>({});
+  const [minProtein, setMinProtein] = useState<number | undefined>();
+  const [maxCalories, setMaxCalories] = useState<number | undefined>();
+  const [goals, setGoals] = useState<GoalTag[]>([]);
+  const [showFilters, setShowFilters] = useState(false);
+  const meals = usePagedMeals({
+    q, sortBy,
+    foodTypes: foodTypes.length ? foodTypes : undefined,
+    ...price,
+    minProtein, maxCalories,
+    goalTags: goals.length ? goals : undefined,
+  });
+  const filterCount = foodTypes.length + (price.minPrice != null || price.maxPrice != null ? 1 : 0) + (minProtein ? 1 : 0) + (maxCalories ? 1 : 0) + goals.length + (sortBy !== "recommended" ? 1 : 0);
+  const reset = () => { setSortBy("recommended"); setFoodTypes([]); setPrice({}); setMinProtein(undefined); setMaxCalories(undefined); setGoals([]); };
+  const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const kitchens = useAsync(() => kitchensApi.list({ q, limit: 12 }), `k:${q}`);
   const reels = useAsync(() => reelsApi.feed({ q, limit: 12 }), `r:${q}`);
   const noKitchens = !kitchens.loading && !kitchens.error && (kitchens.data?.items.length ?? 0) === 0;
@@ -112,9 +204,39 @@ function SearchResults({ q }: { q: string }) {
       </section>
 
       <section aria-label="Dishes">
-        <SectionHeader title="Dishes" />
+        <SectionHeader title="Dishes" action={
+          <button type="button" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} className="h-10 px-4 rounded-full border border-slate-200 bg-white text-sm font-bold inline-flex items-center gap-2 hover:border-[#12865F]">
+            <SlidersHorizontal size={15} /> Filter &amp; sort{filterCount ? ` (${filterCount})` : ""}
+          </button>
+        } />
+        {showFilters ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 mb-5 grid gap-4" aria-label="Find your meal">
+            <FilterRow title="Sort by">
+              {SEARCH_SORTS.map((o) => <Chip key={o.key} active={sortBy === o.key} onClick={() => setSortBy(o.key)}>{o.label}</Chip>)}
+            </FilterRow>
+            <FilterRow title="Price">
+              {PRICE_RANGES.map((o) => <Chip key={o.label} active={price.minPrice === o.range.minPrice && price.maxPrice === o.range.maxPrice} onClick={() => setPrice(price.minPrice === o.range.minPrice && price.maxPrice === o.range.maxPrice ? {} : o.range)}>{o.label}</Chip>)}
+            </FilterRow>
+            <FilterRow title="Food type">
+              {FOOD_TYPES.map((o) => <Chip key={o.key} active={foodTypes.includes(o.key)} onClick={() => setFoodTypes(toggle(foodTypes, o.key))}>{o.label}</Chip>)}
+            </FilterRow>
+            <FilterRow title="Protein">
+              {[20, 30, 40].map((v) => <Chip key={v} active={minProtein === v} onClick={() => setMinProtein(minProtein === v ? undefined : v)}>{v}g+</Chip>)}
+            </FilterRow>
+            <FilterRow title="Calories">
+              {[300, 400, 500].map((v) => <Chip key={v} active={maxCalories === v} onClick={() => setMaxCalories(maxCalories === v ? undefined : v)}>Under {v} kcal</Chip>)}
+            </FilterRow>
+            <FilterRow title="Health goals">
+              {(Object.keys(GOAL_LABELS) as GoalTag[]).map((g) => <Chip key={g} active={goals.includes(g)} onClick={() => setGoals(toggle(goals, g))}>{GOAL_LABELS[g]}</Chip>)}
+            </FilterRow>
+            <div className="flex items-center justify-between gap-3">
+              <button type="button" onClick={reset} className="text-sm font-extrabold text-slate-500 hover:text-[#12865F]">Reset all</button>
+              <span className="text-sm font-bold text-slate-500">{meals.loading ? "Searching…" : `${meals.items.length}${meals.hasNext ? "+" : ""} ${meals.items.length === 1 ? "result" : "results"}`}</span>
+            </div>
+          </div>
+        ) : null}
         {meals.error && meals.items.length === 0 ? <ErrorState message={meals.error} onRetry={meals.retry} /> : meals.loading && meals.items.length === 0 ? <MealGridSkeleton /> : noMeals ? (
-          <EmptyState title="No dishes found" hint="Try a different spelling, or search for a cuisine like thali, biryani or paratha." />
+          <EmptyState title={`No results for "${q}"`} hint={filterCount ? "Try removing a filter, or search for a cuisine like thali, biryani or paratha." : "Try a different spelling, or search for a cuisine like thali, biryani or paratha."} action={filterCount ? <button type="button" onClick={reset} className="h-10 px-5 rounded-full bg-[#12865F] text-white text-sm font-extrabold">Reset filters</button> : undefined} />
         ) : (
           <>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">{meals.items.map((m) => <MealTile key={m.id} meal={m} onFavorite={(x) => toggleFav(x, meals.setFav)} />)}</div>
@@ -133,14 +255,13 @@ function SearchResults({ q }: { q: string }) {
   );
 }
 
-function Discover() {
+function Discover({ home }: { home: { data: HomeFeed | null; loading: boolean } }) {
   const { user } = useCustomerAuth();
   const [cuisine, setCuisine] = useState<string | undefined>();
   const [goal, setGoal] = useState<GoalTag | undefined>();
   const [sortBy, setSortBy] = useState<MealSortBy>("recommended");
   const [storyIndex, setStoryIndex] = useState<number | null>(null);
 
-  const home = useAsync(() => homeApi.feed(), "home");
   const cuisines = useAsync(() => catalogApi.cuisines(), "cuisines");
   const city = user?.city ?? undefined;
   // Banners ride along on /home/feed; only if an older backend omits them do we ask /home/banners (and a failure just hides the block).
@@ -256,11 +377,11 @@ function Discover() {
 export default function ExploreClient() {
   const params = useSearchParams();
   const q = (params.get("q") ?? "").trim();
-  const { data: home } = useAsync(() => homeApi.feed(), "home");
+  const home = useAsync(() => homeApi.feed(), "home");
   return (
     <div className="fb-rise">
-      <HeroSearch key={q} initial={q} greeting={home?.greeting} />
-      {q.length > 0 ? <SearchResults key={q} q={q} /> : <Discover />}
+      <HeroSearch key={q} initial={q} greeting={home.data?.greeting} />
+      {q.length > 0 ? <SearchResults key={q} q={q} /> : <Discover home={home} />}
     </div>
   );
 }

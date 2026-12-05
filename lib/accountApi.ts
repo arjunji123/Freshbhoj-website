@@ -3,6 +3,8 @@ import { customerFetch } from "./customerApi";
 import type { CustomerUser } from "./customerApi";
 import type {
   Address,
+  SavedCard,
+  UpiPaymentMethod,
   AddressInput,
   FaqItem,
   FitOverview,
@@ -100,4 +102,15 @@ export const fitApi = {
   overview: (limit = 8) => customerFetch<FitOverview>("/meals/fit", { query: { limit } }),
   streak: () => customerFetch<FitStreak>("/customer/orders/fit-streak"),
   meals: (p: MealListParams) => customerFetch<Paginated<MealCard>>("/meals", { query: p as Record<string, unknown> }),
+};
+
+/** Saved cards (read / default / remove only: no gateway SDK anywhere yet) + UPI IDs. Same paths as the app. */
+export const paymentMethodsApi = {
+  listCards: () => customerFetch<SavedCard[]>("/customer/payment-methods"),
+  setDefaultCard: (id: string) => customerFetch<SavedCard>(`/customer/payment-methods/${id}/default`, { method: "PATCH" }),
+  removeCard: (id: string) => customerFetch<{ id: string }>(`/customer/payment-methods/${id}`, { method: "DELETE" }),
+  listUpi: () => customerFetch<UpiPaymentMethod[]>("/customer/payment-methods/upi"),
+  addUpi: (input: { vpa: string; label?: string; isDefault?: boolean }) => customerFetch<UpiPaymentMethod>("/customer/payment-methods/upi", { method: "POST", body: input }),
+  setDefaultUpi: (id: string) => customerFetch<UpiPaymentMethod>(`/customer/payment-methods/upi/${id}/default`, { method: "PATCH" }),
+  removeUpi: (id: string) => customerFetch<{ id: string }>(`/customer/payment-methods/upi/${id}`, { method: "DELETE" }),
 };

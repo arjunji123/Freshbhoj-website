@@ -7,6 +7,9 @@ import type {
   Cart,
   Coupon,
   CreateBespokeSubscriptionInput,
+  CreateSubscriptionFromPlanInput,
+  SubscriptionDeliveryEntry,
+  SubscriptionPlan,
   CreateReviewInput,
   CustomerSubscriptionDetail,
   CustomerSubscriptionSummary,
@@ -45,7 +48,9 @@ export const couponsApi = {
 export const addressesApi = {
   list: () => customerFetch<Address[]>("/customer/addresses"),
   create: (input: AddressInput) => customerFetch<Address>("/customer/addresses", { method: "POST", body: input }),
+  update: (id: string, input: Partial<AddressInput>) => customerFetch<Address>(`/customer/addresses/${id}`, { method: "PATCH", body: input }),
   setDefault: (id: string) => customerFetch<Address>(`/customer/addresses/${id}/default`, { method: "PATCH" }),
+  remove: (id: string) => customerFetch<{ id: string }>(`/customer/addresses/${id}`, { method: "DELETE" }),
 };
 
 export const configApi = {
@@ -86,6 +91,11 @@ export const subscriptionsApi = {
   detail: (id: string) => customerFetch<CustomerSubscriptionDetail>(`/customer/subscriptions/${id}`),
   createBespoke: (input: CreateBespokeSubscriptionInput) =>
     customerFetch<{ id: string; status: string }>("/customer/subscriptions", { method: "POST", body: input }),
+  createFromPlan: (input: CreateSubscriptionFromPlanInput) =>
+    customerFetch<{ id: string; status: string }>("/customer/subscriptions", { method: "POST", body: input }),
+  /** `date` must be `YYYY-MM-DD`. */
+  swapMeal: (id: string, date: string, mealId: string) =>
+    customerFetch<SubscriptionDeliveryEntry>(`/customer/subscriptions/${id}/deliveries/${date}/meal`, { method: "POST", body: { mealId } }),
   quote: (input: SubscriptionQuoteInput) =>
     customerFetch<SubscriptionQuoteResult>("/customer/subscriptions/quote", { method: "POST", body: input }),
   pause: (id: string, days?: number) =>
@@ -94,6 +104,10 @@ export const subscriptionsApi = {
   cancel: (id: string) => customerFetch<CustomerSubscriptionDetail>(`/customer/subscriptions/${id}/cancel`, { method: "POST" }),
   pauseAll: (days: number) =>
     customerFetch<{ pausedCount: number; pausedUntil: string }>("/customer/subscriptions/pause-all", { method: "POST", body: { days } }),
+};
+
+export const kitchenPlansApi = {
+  list: (kitchenId: string) => customerFetch<SubscriptionPlan[]>(`/kitchens/${kitchenId}/subscription-plans`),
 };
 
 export const kitchenSearchApi = {

@@ -101,7 +101,7 @@ function ProfileMenu() {
             <p className="font-extrabold text-[#0D1B1E] truncate">{user?.fullName || "Welcome"}</p>
             <p className="text-xs text-slate-500 truncate">{user?.phone}</p>
           </div>
-          {CUSTOMER_NAV.filter((n) => ["profile", "orders", "wallet", "favourites"].includes(n.key)).map((n) => (
+          {CUSTOMER_NAV.filter((n) => ["profile", "orders", "subscriptions", "wallet", "favourites"].includes(n.key)).map((n) => (
             <Link key={n.key} href={n.href} role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-[#EEFBF4] hover:text-[#12865F]">
               <n.icon size={17} /> {n.label}
             </Link>
@@ -212,7 +212,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
 
       {/* Bottom tab bar (mobile / tablet) */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200 pb-[env(safe-area-inset-bottom)]" aria-label="Main">
-        <ul className="grid grid-cols-5 max-w-xl mx-auto">
+        <ul className="grid grid-flow-col auto-cols-fr max-w-xl mx-auto">
           {CUSTOMER_NAV.filter((n) => n.mobileTab).map((item) => {
             const active = isNavActive(pathname, item.href);
             return (

@@ -312,6 +312,37 @@ export interface CustomerSubscriptionDetail extends CustomerSubscriptionSummary 
   billingHistory: Array<{ cycleStart: string; amount: number; paymentStatus: PaymentStatus }>;
 }
 
+/** A kitchen-authored plan template (`GET /kitchens/:id/subscription-plans`, active plans only). */
+export interface SubscriptionPlan {
+  id: string;
+  name: string;
+  billingCycle: BillingCycle;
+  deliveryDays: DayOfWeek[];
+  mealsPerDay: number;
+  priceRs: number;
+  originalPriceRs: number | null;
+  discountPercent: number;
+  dietOptions: FoodType[];
+  jainAvailable: boolean;
+  slotOptions: MealSlot[];
+  includesDescription: string;
+  isPopular: boolean;
+}
+
+/** Plan-based request: planName/mealsPerDay/deliveryDays/billingCycle come from the plan, so they are omitted. */
+export interface CreateSubscriptionFromPlanInput {
+  kitchenId: string;
+  planId: string;
+  foodType: FoodType;
+  deliveryTime: MealSlot;
+  jainRequested?: boolean;
+  specialInstructions?: string;
+  addressId?: string;
+  paymentMethod?: PaymentMethod;
+  /** `YYYY-MM-DD` */
+  startDate?: string;
+}
+
 export interface CreateBespokeSubscriptionInput {
   kitchenId: string;
   planName: string;

@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, ChevronLeft, Clock, Heart, MapPin, Play, ShieldCheck, Star, UserCheck, UserPlus } from "lucide-react";
+import { kitchenPlansApi } from "../../../../lib/commerceApi";
 import { kitchensApi, mealsApi, reelsApi, storiesApi } from "../../../../lib/browseApi";
 import type { KitchenDetail, MealCard } from "../../../../lib/browseTypes";
 import { EmptyState, ErrorState, Img, MealGridSkeleton, MealTile, Skeleton, useAsync } from "../../_browse/ui";
 import { usePaged } from "../../_browse/paged";
+import SubscriptionPlanCard from "../../_commerce/SubscriptionPlanCard";
 import { StoriesRail, StoryViewer } from "../../_browse/Stories";
 
-type Tab = "menu" | "reels" | "reviews";
+type Tab = "menu" | "reels" | "reviews" | "subscriptions";
 
 function Menu({ kitchenId }: { kitchenId: string }) {
   const { items, loading, error, hasNext, loadMore, retry, update } = usePaged<MealCard>((page) => kitchensApi.menu(kitchenId, { page, limit: 24 }), kitchenId);
@@ -121,6 +123,19 @@ function KitchenReviews({ kitchenId }: { kitchenId: string }) {
   );
 }
 
+function KitchenPlans({ kitchenId }: { kitchenId: string }) {
+  const { data, loading, error, reload } = useAsync(() => kitchenPlansApi.list(kitchenId), `kplans:${kitchenId}`);
+  if (loading) return <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72 rounded-3xl" />)}</div>;
+  if (error) return <ErrorState message={error} onRetry={reload} />;
+  if (!data?.length) return <EmptyState title="No subscription plans yet" hint="This kitchen hasn't set up subscription plans yet — check back soon!" action={<Link href={`/subscriptions/new?kitchen=${kitchenId}`} className="inline-flex items-center h-11 px-5 rounded-full bg-[#12865F] text-white font-extrabold text-sm">Set up your own plan</Link>} />;
+  return (
+    <div>
+      <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">{data.map((p) => <SubscriptionPlanCard key={p.id} plan={p} kitchenId={kitchenId} />)}</div>
+      <p className="mt-6 text-sm text-slate-500 font-medium">Want something different? <Link href={`/subscriptions/new?kitchen=${kitchenId}`} className="font-bold text-[#12865F] hover:underline">Set up your own plan</Link></p>
+    </div>
+  );
+}
+
 function Header({ k, onFollow, following, followers, busy }: { k: KitchenDetail; onFollow: () => void; following: boolean; followers: number; busy: boolean }) {
   const address = [k.address?.locality, k.address?.city].filter(Boolean).join(", ");
   return (
@@ -167,6 +182,11 @@ export default function KitchenClient({ slug }: { slug: string }) {
   const stories = useAsync(() => storiesApi.forKitchen(id as string), `ks:${id}`, Boolean(id));
 
   useEffect(() => {
+    // Deep link from the subscription wizard / notifications: /k/<slug>?tab=subscriptions
+    if (new URLSearchParams(window.location.search).get("tab") === "subscriptions") setTab("subscriptions");
+  }, []);
+
+  useEffect(() => {
     if (kitchen?.name) document.title = `${kitchen.name} | FreshBhoj`;
   }, [kitchen?.name]);
 
@@ -206,14 +226,14 @@ export default function KitchenClient({ slug }: { slug: string }) {
             </div>
           ) : null}
           <div className="mt-6 flex gap-2 border-b border-slate-200" role="tablist">
-            {(["menu", "reels", "reviews"] as Tab[]).map((t) => (
+            {(["menu", "reels", "reviews", "subscriptions"] as Tab[]).map((t) => (
               <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => setTab(t)} className={`h-12 px-5 font-extrabold text-sm capitalize border-b-[3px] -mb-px transition-colors ${tab === t ? "border-[#12865F] text-[#12865F]" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
-                {t === "menu" ? `Menu${kitchen.counts?.meals ? ` (${kitchen.counts.meals})` : ""}` : t === "reels" ? `Reels${kitchen.counts?.reels ? ` (${kitchen.counts.reels})` : ""}` : `Reviews${kitchen.counts?.reviews ? ` (${kitchen.counts.reviews})` : ""}`}
+                {t === "menu" ? `Menu${kitchen.counts?.meals ? ` (${kitchen.counts.meals})` : ""}` : t === "reels" ? `Reels${kitchen.counts?.reels ? ` (${kitchen.counts.reels})` : ""}` : t === "subscriptions" ? "Subscriptions" : `Reviews${kitchen.counts?.reviews ? ` (${kitchen.counts.reviews})` : ""}`}
               </button>
             ))}
           </div>
           <div className="mt-5" role="tabpanel">
-            {tab === "menu" ? <Menu kitchenId={kitchen.id} /> : tab === "reels" ? <KitchenReels kitchenId={kitchen.id} /> : <KitchenReviews kitchenId={kitchen.id} />}
+            {tab === "menu" ? <Menu kitchenId={kitchen.id} /> : tab === "subscriptions" ? <KitchenPlans kitchenId={kitchen.id} /> : tab === "reels" ? <KitchenReels kitchenId={kitchen.id} /> : <KitchenReviews kitchenId={kitchen.id} />}
           </div>
         </>
       )}

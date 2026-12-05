@@ -1,4 +1,9 @@
 /**
+ * KEEP IN SYNC: this file exists twice with identical content, the customer app
+ * (`freshbhoj app/src/features/profile/data/whatsNew.ts`) and the website
+ * (`Freshbhoj-website/lib/whatsNew.ts`). When you add or edit an update, change BOTH files.
+ */
+/**
  * "What's New" — the changelog customers see under Profile → What's New.
  *
  * HOW TO ADD AN UPDATE: put a new entry at the TOP of `WHATS_NEW` (newest first) — or add items to the
@@ -27,6 +32,21 @@ export const WHATS_NEW: MonthUpdates[] = [
     month: '2026-12',
     headline: 'A prettier, friendlier FreshBhoj',
     items: [
+      {
+        tag: 'new',
+        title: 'Fresh offers on the home screen',
+        text: 'Look out for new offers and deals right on the home screen. Tap one to jump straight to it.',
+      },
+      {
+        tag: 'new',
+        title: 'See which friends joined',
+        text: 'Refer & Earn now lists the friends who joined with your code and the coins you earned from each.',
+      },
+      {
+        tag: 'better',
+        title: 'Read notifications one at a time',
+        text: 'Tap a notification to mark just that one as read.',
+      },
       {
         tag: 'better',
         title: 'Sponsored reels are labelled',

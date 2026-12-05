@@ -26,7 +26,7 @@ Shared by every page under `app/(customer)/**`. Backend contract mirrors the mob
 - `layout.tsx` -> `CustomerShell.tsx`: sidebar (>=1024px), top bar (logo, location chip, search, bell, cart badge, profile menu),
   bottom tab bar on mobile. Content area is `max-w-[1700px]`; pages just render their content (no extra page chrome).
 - `lib/customerNav.ts`: `CUSTOMER_NAV` (add a page = add one item), `CUSTOMER_ROUTES` (cart `/cart`, notifications `/notifications`,
-  profile `/profile`, search `/explore?q=`). Routes: `/explore /feed /my-fit /orders /favourites /following /wallet /profile`.
+  profile `/profile`, search `/explore?q=`). Routes: `/explore /feed /my-fit /orders /subscriptions /favourites /following /wallet /profile`.
   `/bhojfit` is the public marketing page, so signed-in Bhoj Fit is `/my-fit`.
 - `lib/useCartCount.ts`: STUB returning 0 (commerce agent implements; the badge is already wired).
 - `/explore` is a placeholder skeleton; the browse agent replaces `app/(customer)/explore/page.tsx`.

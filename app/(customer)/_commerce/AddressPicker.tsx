@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Briefcase, Check, Home, LocateFixed, MapPin, Plus } from "lucide-react";
+import { Briefcase, Check, Home, LocateFixed, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { addressesApi } from "../../../lib/commerceApi";
 import type { Address, AddressLabel } from "../../../lib/commerceTypes";
 import type { LatLng } from "../../partner/components/MapPicker";
@@ -55,6 +55,10 @@ export default function AddressPicker({ value, onChange, onLoaded }: Props) {
   const [addresses, setAddresses] = useState<Address[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Address | null>(null);
+  const [deleting, setDeleting] = useState<Address | null>(null);
+  const [delBusy, setDelBusy] = useState(false);
+  const [delError, setDelError] = useState<string | null>(null);
   const valueRef = useRef(value);
   valueRef.current = value;
 
@@ -99,13 +103,13 @@ export default function AddressPicker({ value, onChange, onLoaded }: Props) {
           {addresses.map((a) => {
             const selected = a.id === value;
             return (
-              <li key={a.id}>
+              <li key={a.id} className="flex flex-col">
                 <button
                   type="button"
                   role="radio"
                   aria-checked={selected}
                   onClick={() => onChange(a.id)}
-                  className={`w-full h-full text-left rounded-2xl border-2 p-4 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${
+                  className={`w-full flex-1 text-left rounded-2xl border-2 p-4 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${
                     selected ? "border-[#12865F] bg-[#EEFBF4]" : "border-slate-200 bg-white hover:border-slate-300"
                   }`}
                 >
@@ -120,6 +124,10 @@ export default function AddressPicker({ value, onChange, onLoaded }: Props) {
                     <span className="block mt-1 text-xs text-slate-400 font-semibold">{[a.receiverName, a.receiverPhone].filter(Boolean).join(" · ")}</span>
                   ) : null}
                 </button>
+                <div className="flex items-center gap-1 px-2 pt-1">
+                  <button type="button" onClick={() => setEditing(a)} aria-label={`Edit ${addressTitle(a)} address`} className="inline-flex items-center gap-1 h-8 px-3 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100"><Pencil size={13} /> Edit</button>
+                  <button type="button" onClick={() => { setDelError(null); setDeleting(a); }} aria-label={`Delete ${addressTitle(a)} address`} className="inline-flex items-center gap-1 h-8 px-3 rounded-full text-xs font-bold text-red-600 hover:bg-red-50"><Trash2 size={13} /> Delete</button>
+                </div>
               </li>
             );
           })}
@@ -139,6 +147,53 @@ export default function AddressPicker({ value, onChange, onLoaded }: Props) {
           onLoaded?.([...addresses, a]);
         }}
       />
+      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title="Edit delivery address" wide>
+        {editing ? (
+          <AddressForm
+            key={editing.id}
+            existing={editing}
+            isFirst={false}
+            onCancel={() => setEditing(null)}
+            onCreated={(a) => {
+              const next = addresses.map((x) => (x.id === a.id ? a : x));
+              setAddresses(next);
+              onLoaded?.(next);
+              setEditing(null);
+            }}
+          />
+        ) : null}
+      </Modal>
+      <Modal open={Boolean(deleting)} onClose={() => (delBusy ? undefined : setDeleting(null))} title="Delete this address?">
+        {deleting ? (
+          <>
+            <p className="text-slate-600">{addressTitle(deleting)}: {addressLine(deleting)}</p>
+            <InlineError>{delError}</InlineError>
+            <div className="flex justify-end gap-3 mt-6">
+              <button type="button" className={btnGhost} onClick={() => setDeleting(null)}>Keep it</button>
+              <button
+                type="button"
+                disabled={delBusy}
+                onClick={async () => {
+                  setDelBusy(true);
+                  setDelError(null);
+                  try {
+                    await addressesApi.remove(deleting.id);
+                    setDeleting(null);
+                    await load();
+                  } catch (e) {
+                    setDelError(errMsg(e, "Could not delete the address."));
+                  } finally {
+                    setDelBusy(false);
+                  }
+                }}
+                className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-full bg-red-600 text-white font-extrabold hover:bg-red-700 disabled:opacity-60"
+              >
+                {delBusy ? <Spinner /> : null} Delete
+              </button>
+            </div>
+          </>
+        ) : null}
+      </Modal>
     </div>
   );
 }
@@ -151,19 +206,19 @@ function AddressFormModal({ open, onClose, onCreated, isFirst }: { open: boolean
   );
 }
 
-function AddressForm({ onCreated, onCancel, isFirst }: { onCreated: (a: Address) => void; onCancel: () => void; isFirst: boolean }) {
-  const [label, setLabel] = useState<AddressLabel>("HOME");
-  const [line1, setLine1] = useState("");
-  const [line2, setLine2] = useState("");
-  const [landmark, setLandmark] = useState("");
-  const [locality, setLocality] = useState("");
-  const [city, setCity] = useState("");
-  const [state, setState] = useState("");
-  const [pincode, setPincode] = useState("");
-  const [receiverName, setReceiverName] = useState("");
-  const [receiverPhone, setReceiverPhone] = useState("");
-  const [coords, setCoords] = useState<LatLng>({ latitude: DEFAULT_LAT, longitude: DEFAULT_LNG });
-  const [pinned, setPinned] = useState(false);
+function AddressForm({ onCreated, onCancel, isFirst, existing }: { onCreated: (a: Address) => void; onCancel: () => void; isFirst: boolean; existing?: Address }) {
+  const [label, setLabel] = useState<AddressLabel>(existing?.label ?? "HOME");
+  const [line1, setLine1] = useState(existing?.line1 ?? "");
+  const [line2, setLine2] = useState(existing?.line2 ?? "");
+  const [landmark, setLandmark] = useState(existing?.landmark ?? "");
+  const [locality, setLocality] = useState(existing?.locality ?? "");
+  const [city, setCity] = useState(existing?.city ?? "");
+  const [state, setState] = useState(existing?.state ?? "");
+  const [pincode, setPincode] = useState(existing?.pincode ?? "");
+  const [receiverName, setReceiverName] = useState(existing?.receiverName ?? "");
+  const [receiverPhone, setReceiverPhone] = useState(existing?.receiverPhone ?? "");
+  const [coords, setCoords] = useState<LatLng>({ latitude: existing?.latitude ?? DEFAULT_LAT, longitude: existing?.longitude ?? DEFAULT_LNG });
+  const [pinned, setPinned] = useState(existing?.latitude != null && existing?.longitude != null);
   const [mapKey, setMapKey] = useState(0);
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
@@ -233,7 +288,7 @@ function AddressForm({ onCreated, onCancel, isFirst }: { onCreated: (a: Address)
     if (!validate()) return;
     setSaving(true);
     try {
-      const created = await addressesApi.create({
+      const payload = {
         label,
         line1: line1.trim(),
         line2: line2.trim() || undefined,
@@ -246,8 +301,10 @@ function AddressForm({ onCreated, onCancel, isFirst }: { onCreated: (a: Address)
         receiverPhone: receiverPhone.trim() || undefined,
         latitude: pinned ? coords.latitude : undefined,
         longitude: pinned ? coords.longitude : undefined,
-        isDefault: isFirst || undefined,
-      });
+      };
+      const created = existing
+        ? await addressesApi.update(existing.id, payload)
+        : await addressesApi.create({ ...payload, isDefault: isFirst || undefined });
       onCreated(created);
     } catch (e) {
       setSubmitError(errMsg(e, "Could not save the address."));
@@ -305,7 +362,7 @@ function AddressForm({ onCreated, onCancel, isFirst }: { onCreated: (a: Address)
         <div className="flex gap-3 justify-end mt-2">
           <button type="button" onClick={onCancel} className={btnGhost}>Cancel</button>
           <button type="button" onClick={() => void save()} disabled={saving} className={btnPrimary}>
-            {saving ? <Spinner /> : null} Save address
+            {saving ? <Spinner /> : null} {existing ? "Save changes" : "Save address"}
           </button>
         </div>
       </div>

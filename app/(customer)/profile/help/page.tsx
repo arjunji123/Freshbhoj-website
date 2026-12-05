@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronDown, Mail, MessageCircle, Phone, Store } from "lucide-react";
+import { ChevronDown, Mail, Sparkles, MessageCircle, Phone, Store } from "lucide-react";
 import { supportApi } from "../../../../lib/accountApi";
 import type { FaqItem } from "../../../../lib/accountTypes";
+import { openBhoju } from "../../../../lib/bhoju";
 import { Card, ErrorState, PageHeader, Skeleton, useLoad } from "../../_account/ui";
 
 const titleCase = (s: string) => s.toLowerCase().replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -28,6 +29,14 @@ export default function HelpPage() {
   return (
     <div className="fb-rise max-w-4xl">
       <PageHeader title="Help & Support" subtitle="Talk to a real person, or find a quick answer below." back="/profile" />
+
+      <section aria-label="Ask Bhoju" className="mb-6">
+        <button type="button" onClick={() => openBhoju()} className="w-full flex items-center gap-4 rounded-3xl bg-[linear-gradient(150deg,#2BBE82_0%,#12865F_45%,#0C4A38_100%)] text-white p-5 text-left hover:brightness-105 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
+          <span className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center"><Sparkles size={22} /></span>
+          <span className="flex-1"><span className="block text-xs font-extrabold uppercase tracking-widest text-white/70">Instant</span><span className="block font-extrabold text-lg">Need help fast? Ask Bhoju</span><span className="block text-sm text-white/80">Our assistant answers most questions in seconds.</span></span>
+          <span className="font-extrabold">Start chat</span>
+        </button>
+      </section>
 
       <section aria-label="Contact us" className="grid sm:grid-cols-3 gap-4 mb-8">
         {contact.loading ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-28" />) : channels.length ? channels.map((ch) => (

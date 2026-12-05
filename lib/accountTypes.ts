@@ -241,3 +241,28 @@ export interface MealListParams {
   minProtein?: number;
   openOnly?: boolean;
 }
+
+// ── Payment methods (GET /customer/payment-methods[/upi]) ───────────────────
+
+export type CardBrand = "VISA" | "MASTERCARD" | "RUPAY" | "AMEX" | "DINERS" | "UNKNOWN";
+
+export interface SavedCard {
+  id: string;
+  brand: CardBrand;
+  last4: string;
+  maskedNumber: string;
+  /** "MM/YY" */
+  expiry: string;
+  isExpired: boolean;
+  holderName: string | null;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export interface UpiPaymentMethod {
+  id: string;
+  vpa: string;
+  label: string | null;
+  isDefault: boolean;
+  createdAt: string;
+}

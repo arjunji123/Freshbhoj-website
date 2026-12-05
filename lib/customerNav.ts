@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Clapperboard, Compass, Heart, UserCheck, UserRound, Wallet, Receipt } from "lucide-react";
+import { Clapperboard, Compass, Heart, UserCheck, UserRound, Wallet, Receipt, CalendarClock } from "lucide-react";
 import BhojFitIcon from "../app/Components/BhojFitIcon";
 
 /**
@@ -12,7 +12,7 @@ export interface CustomerNavItem {
   label: string;
   href: string;
   icon: ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
-  /** Show in the mobile bottom tab bar (keep to 5 or fewer). */
+  /** Show in the mobile bottom tab bar (keep to 6 or fewer). */
   mobileTab?: boolean;
   /** Short label for the tab bar when `label` is too long. */
   shortLabel?: string;
@@ -23,6 +23,7 @@ export const CUSTOMER_NAV: CustomerNavItem[] = [
   { key: "feed", label: "Food Feed", shortLabel: "Feed", href: "/feed", icon: Clapperboard, mobileTab: true },
   { key: "bhoj-fit", label: "Bhoj Fit", href: "/my-fit", icon: BhojFitIcon },
   { key: "orders", label: "Orders", href: "/orders", icon: Receipt, mobileTab: true },
+  { key: "subscriptions", label: "Subscriptions", shortLabel: "Plans", href: "/subscriptions", icon: CalendarClock, mobileTab: true },
   { key: "favourites", label: "Favourites", href: "/favourites", icon: Heart },
   { key: "following", label: "Following", href: "/following", icon: UserCheck },
   { key: "wallet", label: "Wallet", href: "/wallet", icon: Wallet, mobileTab: true },

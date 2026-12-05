@@ -13,8 +13,8 @@ export default function OrdersTabs({ active }: { active: "orders" | "subscriptio
   );
   return (
     <nav className="inline-flex gap-1 p-1 rounded-full bg-slate-200/60 mb-6" aria-label="Orders and subscriptions">
-      {tab("orders", "/orders", "Orders")}
-      {tab("subscriptions", "/subscriptions", "Subscriptions")}
+      {tab("orders", "/orders", "My Orders")}
+      {tab("subscriptions", "/subscriptions", "Meal Plans")}
     </nav>
   );
 }

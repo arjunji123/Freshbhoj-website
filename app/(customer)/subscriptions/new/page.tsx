@@ -1,31 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, Coins, Search } from "lucide-react";
-import { configApi, kitchenSearchApi, subscriptionsApi, walletApi } from "../../../../lib/commerceApi";
-import type { BillingCycle, ConfigPaymentMethod, DayOfWeek, FoodType, KitchenLite, MealSlot, PaymentMethod, SubscriptionQuoteResult, WalletSummary } from "../../../../lib/commerceTypes";
-import AddressPicker from "../../_commerce/AddressPicker";
-import { DAY_SHORT, InlineError, Row, Skeleton, Spinner, Thumb, btnGhost, btnPrimary, card, errMsg, humanize, inputCls, inr } from "../../_commerce/ui";
+import { kitchenSearchApi, subscriptionsApi } from "../../../../lib/commerceApi";
+import { kitchensApi } from "../../../../lib/browseApi";
+import type { Address, BillingCycle, DayOfWeek, FoodType, KitchenLite, MealSlot, PaymentMethod, SubscriptionQuoteResult, WalletSummary } from "../../../../lib/commerceTypes";
+import AddressPicker, { addressLine, addressTitle } from "../../_commerce/AddressPicker";
+import { DIET_LABEL, PaymentPicker, SLOT_LABEL, chip, dayCountLabel, isoDay, startDateLabel } from "../../_commerce/subsShared";
+import { DAY_SHORT, InlineError, Row, Skeleton, Spinner, Thumb, btnGhost, btnPrimary, card, errMsg, inputCls, inr } from "../../_commerce/ui";
 
-const FOOD_TYPES: Array<{ key: FoodType; label: string }> = [
-  { key: "VEG", label: "Veg" },
-  { key: "EGG", label: "Egg" },
-  { key: "NON_VEG", label: "Non-veg" },
-  { key: "VEGAN", label: "Vegan" },
-];
+const FOOD_TYPES: FoodType[] = ["VEG", "EGG", "NON_VEG", "VEGAN"];
 const SLOTS: MealSlot[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACKS"];
 const DAYS: DayOfWeek[] = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
-const STEPS = ["Kitchen", "Plan", "Delivery", "Review & pay"];
-
-function isoDay(offset: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-const chip = (on: boolean) => `h-10 px-5 rounded-full border-2 text-sm font-bold transition-colors ${on ? "border-[#12865F] bg-[#EEFBF4] text-[#0C4A38]" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`;
+const STEPS = ["Choose a kitchen", "Plan details", "Delivery & Schedule", "Review & Pay"];
+const START_DATE_COUNT = 14;
 
 export default function NewSubscriptionPage() {
   const router = useRouter();
@@ -40,26 +30,29 @@ export default function NewSubscriptionPage() {
   const [startDate, setStartDate] = useState(isoDay(0));
   const [instructions, setInstructions] = useState("");
   const [payment, setPayment] = useState<PaymentMethod>("COD");
+  const [addresses, setAddresses] = useState<Address[]>([]);
   const [useCoins, setUseCoins] = useState(false);
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [serverMethods, setServerMethods] = useState<ConfigPaymentMethod[] | null>(null);
   const [wallet, setWallet] = useState<WalletSummary | null>(null);
+  const selectedAddress = addresses.find((x) => x.id === addressId) ?? null;
   const [quote, setQuote] = useState<SubscriptionQuoteResult | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [quoting, setQuoting] = useState(false);
 
+  // Arriving from a kitchen's page (`?kitchen=<id>`): start with that kitchen already chosen.
   useEffect(() => {
-    configApi.pricing().then((c) => setServerMethods(c.paymentMethods ?? [])).catch(() => setServerMethods([]));
-    walletApi.summary().then(setWallet).catch(() => undefined);
+    const id = new URLSearchParams(window.location.search).get("kitchen");
+    if (!id) return;
+    let alive = true;
+    kitchensApi.detail(id).then((k) => {
+      if (!alive) return;
+      setKitchen({ id: k.id, slug: k.slug, name: k.name, tagline: k.tagline, logoUrl: k.logoUrl, isVerified: k.isVerified, rating: k.rating, locality: k.address?.locality ?? null, city: k.address?.city ?? "", isOpenNow: k.isOpenNow });
+      setStep(1);
+    }).catch(() => undefined);
+    return () => { alive = false; };
   }, []);
-
-  // Online methods need a payment SDK the website does not have, so subscriptions here take COD or wallet.
-  const methods = useMemo(() => {
-    const avail = new Set((serverMethods ?? []).filter((m) => m.available).map((m) => m.value));
-    return (["COD", "WALLET"] as PaymentMethod[]).filter((m) => m === "COD" || avail.has(m));
-  }, [serverMethods]);
 
   const requestedCoins = payment === "WALLET" && useCoins ? quote?.maxRedeemableCoins : undefined;
   const ready = Boolean(kitchen && cycle && days.length > 0);
@@ -91,7 +84,7 @@ export default function NewSubscriptionPage() {
     try {
       await subscriptionsApi.createBespoke({
         kitchenId: kitchen.id,
-        planName: `Custom Plan · ${FOOD_TYPES.find((f) => f.key === foodType)?.label}`,
+        planName: `Custom Plan · ${DIET_LABEL[foodType]}`,
         foodType,
         mealsPerDay,
         deliveryDays: days,
@@ -105,7 +98,7 @@ export default function NewSubscriptionPage() {
       });
       setDone(true);
     } catch (e) {
-      setSubmitError(errMsg(e, "Could not create your subscription."));
+      setSubmitError(`Could not create your subscription: ${errMsg(e, "Please try again.")}`);
     } finally {
       setSubmitting(false);
     }
@@ -117,7 +110,7 @@ export default function NewSubscriptionPage() {
         <div className={`${card} p-8 lg:p-12`}>
           <div className="mx-auto w-20 h-20 rounded-full bg-[#EEFBF4] text-[#12865F] flex items-center justify-center"><CheckCircle2 size={44} /></div>
           <h1 className="mt-5 text-2xl lg:text-3xl font-extrabold">Request sent</h1>
-          <p className="mt-2 text-slate-500 font-medium">{kitchen?.name} will confirm your subscription shortly. We will notify you.</p>
+          <p className="mt-2 text-slate-500 font-medium">The kitchen will confirm your subscription shortly.</p>
           <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
             <button type="button" className={btnPrimary} onClick={() => router.replace("/subscriptions")}>View subscriptions</button>
             <Link href="/explore" className={btnGhost}>Keep browsing</Link>
@@ -129,7 +122,7 @@ export default function NewSubscriptionPage() {
   return (
     <div>
       <Link href="/subscriptions" className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-[#12865F] mb-3"><ArrowLeft size={16} /> Subscriptions</Link>
-      <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight mb-6">Set up your plan</h1>
+      <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight mb-6">Set Up a Meal Plan</h1>
 
       <ol className="flex flex-wrap gap-2 mb-8" aria-label="Progress">
         {STEPS.map((s, i) => (
@@ -147,7 +140,7 @@ export default function NewSubscriptionPage() {
           {step === 1 ? (
             <div className="grid gap-6">
               <Group label="Diet preference">
-                {FOOD_TYPES.map((f) => <button key={f.key} type="button" aria-pressed={foodType === f.key} onClick={() => setFoodType(f.key)} className={chip(foodType === f.key)}>{f.label}</button>)}
+                {FOOD_TYPES.map((f) => <button key={f} type="button" aria-pressed={foodType === f} onClick={() => setFoodType(f)} className={chip(foodType === f)}>{DIET_LABEL[f]}</button>)}
               </Group>
               <Group label="Meals per day">
                 <div className="inline-flex items-center h-11 rounded-full border-2 border-[#12865F] bg-[#EEFBF4]">
@@ -160,10 +153,10 @@ export default function NewSubscriptionPage() {
                 {DAYS.map((d) => <button key={d} type="button" aria-pressed={days.includes(d)} onClick={() => setDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d]))} className={chip(days.includes(d))}>{DAY_SHORT[d]}</button>)}
               </Group>
               <Group label="Delivery slot">
-                {SLOTS.map((s) => <button key={s} type="button" aria-pressed={slot === s} onClick={() => setSlot(s)} className={chip(slot === s)}>{humanize(s)}</button>)}
+                {SLOTS.map((s) => <button key={s} type="button" aria-pressed={slot === s} onClick={() => setSlot(s)} className={chip(slot === s)}>{SLOT_LABEL[s]}</button>)}
               </Group>
               <Group label="Billing cycle">
-                {(["WEEKLY", "MONTHLY"] as BillingCycle[]).map((c) => <button key={c} type="button" aria-pressed={cycle === c} onClick={() => setCycle(c)} className={chip(cycle === c)}>{humanize(c)}</button>)}
+                {(["WEEKLY", "MONTHLY"] as BillingCycle[]).map((c) => <button key={c} type="button" aria-pressed={cycle === c} onClick={() => setCycle(c)} className={chip(cycle === c)}>{c === "WEEKLY" ? "Weekly" : "Monthly"}</button>)}
               </Group>
             </div>
           ) : null}
@@ -172,41 +165,66 @@ export default function NewSubscriptionPage() {
             <div className="grid gap-6">
               <div>
                 <h2 className="font-extrabold text-lg mb-3">Delivery address</h2>
-                <AddressPicker value={addressId} onChange={setAddressId} />
+                <AddressPicker value={addressId} onChange={setAddressId} onLoaded={setAddresses} />
               </div>
               <Group label="Start date">
-                {Array.from({ length: 7 }).map((_, i) => {
+                {Array.from({ length: START_DATE_COUNT }).map((_, i) => {
                   const iso = isoDay(i);
-                  const label = i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Date(`${iso}T00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
-                  return <button key={iso} type="button" aria-pressed={startDate === iso} onClick={() => setStartDate(iso)} className={chip(startDate === iso)}>{label}</button>;
+                  return <button key={iso} type="button" aria-pressed={startDate === iso} onClick={() => setStartDate(iso)} className={chip(startDate === iso)}>{startDateLabel(i)}</button>;
                 })}
               </Group>
               <div>
-                <label htmlFor="sub-notes" className="block font-extrabold mb-2">Special instructions <span className="text-xs font-bold text-slate-400">Optional</span></label>
-                <textarea id="sub-notes" value={instructions} onChange={(e) => setInstructions(e.target.value)} maxLength={300} rows={3} placeholder="e.g. no onion, less oil" className={`${inputCls} resize-none`} />
+                <label htmlFor="sub-notes" className="block font-extrabold mb-2">Special instructions</label>
+                <textarea id="sub-notes" value={instructions} onChange={(e) => setInstructions(e.target.value)} maxLength={300} rows={3} placeholder="Anything the kitchen should know? (e.g. less spicy, no onions)" className={`${inputCls} resize-none`} />
               </div>
             </div>
           ) : null}
 
           {step === 3 ? (
             <div className="grid gap-6">
-              <Group label="Payment method">
-                {methods.map((m) => (
-                  <button key={m} type="button" aria-pressed={payment === m} onClick={() => { setPayment(m); if (m !== "WALLET") setUseCoins(false); }} className={chip(payment === m)}>
-                    {m === "COD" ? "Cash on delivery" : `Wallet${wallet ? ` (${inr(wallet.balanceRs)})` : ""}`}
-                  </button>
-                ))}
-              </Group>
-              <p className="text-xs text-slate-500 font-medium -mt-3">UPI and card payments need our payment SDK, which is not on the website yet. Use the FreshBhoj app for those.</p>
-              {payment === "WALLET" && quote?.coinsEligible && quote.coinsBalance > 0 ? (
-                <label className="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-4 cursor-pointer">
-                  <Coins size={20} className="text-[#B7791F]" />
-                  <span className="flex-1"><span className="block font-extrabold">Redeem FreshBhoj Coins</span><span className="block text-xs text-slate-500 font-medium">You have {quote.coinsBalance} coins, up to {quote.maxRedeemableCoins} usable now</span></span>
-                  <input type="checkbox" checked={useCoins} onChange={(e) => setUseCoins(e.target.checked)} className="w-5 h-5 accent-[#12865F]" />
-                </label>
-              ) : null}
-              {walletShort ? <p role="alert" className="text-sm font-semibold text-red-600">Your wallet balance is short of the first payment. <Link href="/wallet" className="underline">Add money</Link> or choose cash on delivery.</p> : null}
-              <InlineError>{quoteError}</InlineError>
+              <div>
+                <h2 className="font-extrabold text-lg mb-2">Delivering to</h2>
+                <div className="rounded-2xl border-2 border-slate-200 p-4">
+                  {selectedAddress ? (
+                    <>
+                      <p className="font-extrabold">{addressTitle(selectedAddress)}</p>
+                      <p className="text-sm text-slate-600 font-medium mt-0.5">{addressLine(selectedAddress)}</p>
+                    </>
+                  ) : <p className="font-extrabold text-[#12865F]">Add a delivery address</p>}
+                  {instructions.trim() ? <p className="text-xs text-slate-500 font-medium mt-2">Note: {instructions.trim()}</p> : null}
+                  <button type="button" onClick={() => setStep(2)} className="mt-2 text-sm font-bold text-[#12865F] hover:underline">Change</button>
+                </div>
+              </div>
+
+              <div>
+                <h2 className="font-extrabold text-lg mb-2">Payment method</h2>
+                <PaymentPicker value={payment} onChange={(m) => { setPayment(m); if (m !== "WALLET") setUseCoins(false); }} onWallet={setWallet} />
+                {payment === "WALLET" ? <p className="mt-3 text-sm text-slate-600 font-semibold">FreshBhoj balance: {wallet ? inr(wallet.balanceRs) : "…"}</p> : null}
+                {walletShort ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">Not enough wallet balance for the first cycle — add money to your wallet or choose another payment method. <Link href="/wallet" className="underline">Add money</Link></p> : null}
+              </div>
+
+              <div>
+                <h2 className="font-extrabold text-lg mb-2">Price details</h2>
+                {quoting && !quote ? <Skeleton className="h-36" /> : quoteError || !quote ? (
+                  <p role="alert" className="rounded-2xl border-2 border-slate-200 p-4 text-sm text-slate-500 font-medium">Could not load pricing. Go back and try again.</p>
+                ) : (
+                  <div className="rounded-2xl border-2 border-slate-200 p-4 grid gap-2.5">
+                    <Row label="Price per cycle" value={inr(quote.pricePerCycle)} />
+                    {payment === "WALLET" && quote.coinsEligible && quote.coinsBalance > 0 ? (
+                      <label className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 cursor-pointer">
+                        <Coins size={18} className="text-[#B7791F]" />
+                        <span className="flex-1"><span className="block font-bold text-sm">Redeem FreshBhoj Coins</span><span className="block text-xs text-slate-500 font-medium">You have {quote.coinsBalance} coins · up to {quote.maxRedeemableCoins} today</span></span>
+                        <input type="checkbox" checked={useCoins} onChange={(e) => setUseCoins(e.target.checked)} className="w-5 h-5 accent-[#12865F]" />
+                      </label>
+                    ) : null}
+                    {quote.coinsDiscount > 0 ? <Row tone="green" label="FreshBhoj Coins" value={`- ${inr(quote.coinsDiscount)}`} /> : null}
+                    <div className="h-px bg-slate-100 my-1" />
+                    <Row strong label="Total for first cycle" value={inr(quote.firstCycleAmount)} />
+                    {quote.coinsDiscount > 0 ? <p className="text-xs text-slate-500 font-medium">Renews at {inr(quote.pricePerCycle)} every {cycle === "WEEKLY" ? "week" : "month"} after the first cycle.</p> : null}
+                  </div>
+                )}
+              </div>
+              <p className="text-sm text-slate-500 font-medium">The kitchen still needs to confirm this — you&apos;ll see it as pending until they approve it.</p>
               <InlineError>{submitError}</InlineError>
             </div>
           ) : null}
@@ -216,7 +234,7 @@ export default function NewSubscriptionPage() {
             {step < 3 ? (
               <button type="button" onClick={() => setStep((s) => s + 1)} disabled={!canNext} className={btnPrimary}>Continue <ArrowRight size={17} /></button>
             ) : (
-              <button type="button" onClick={() => void submit()} disabled={!canNext || submitting} className={btnPrimary}>{submitting ? <Spinner /> : null} Confirm and request</button>
+              <button type="button" onClick={() => void submit()} disabled={!canNext || submitting} className={btnPrimary}>{submitting ? <Spinner /> : null} {submitting ? "Sending…" : "Confirm & Pay"}</button>
             )}
           </div>
         </section>
@@ -225,26 +243,20 @@ export default function NewSubscriptionPage() {
           <h2 className="font-extrabold text-lg mb-4">Plan summary</h2>
           <div className="grid gap-2.5">
             <Row label="Kitchen" value={kitchen?.name ?? "Not chosen"} />
-            <Row label="Diet" value={foodType ? FOOD_TYPES.find((f) => f.key === foodType)?.label : "-"} />
+            <Row label="Diet" value={foodType ? DIET_LABEL[foodType] : "-"} />
             <Row label="Meals per day" value={mealsPerDay} />
-            <Row label="Delivery days" value={days.length === 0 ? "-" : days.length === 7 ? "Every day" : `${days.length} per week`} />
-            <Row label="Slot" value={slot ? humanize(slot) : "-"} />
-            <Row label="Billing" value={cycle ? humanize(cycle) : "-"} />
-            {step === 3 ? (
+            <Row label="Delivery days" value={days.length === 0 ? "-" : dayCountLabel(days)} />
+            <Row label="Delivery slot" value={slot ? SLOT_LABEL[slot] : "-"} />
+            <Row label="Billing" value={cycle ? (cycle === "WEEKLY" ? "Weekly" : "Monthly") : "-"} />
+            {step === 3 && quote ? (
               <>
                 <div className="h-px bg-slate-100 my-1" />
-                {quoting && !quote ? <Skeleton className="h-16" /> : quote ? (
-                  <>
-                    <Row label={`Per ${cycle === "WEEKLY" ? "week" : "month"}`} value={inr(quote.pricePerCycle)} />
-                    {quote.coinsDiscount > 0 ? <Row tone="green" label="FreshBhoj Coins" value={`- ${inr(quote.coinsDiscount)}`} /> : null}
-                    <Row strong label="First payment" value={inr(quote.firstCycleAmount)} />
-                  </>
-                ) : null}
+                <Row strong label="Due now" value={inr(quote.firstCycleAmount)} />
               </>
             ) : null}
           </div>
           {!ready && step > 0 ? <p className="mt-4 text-xs text-slate-400 font-semibold">Complete the earlier steps to see the price.</p> : null}
-          <p className="mt-4 text-xs text-slate-400 font-medium">The kitchen reviews every request before it starts. You are only charged once it is confirmed.</p>
+          
         </aside>
       </div>
     </div>
@@ -295,6 +307,11 @@ function KitchenStep({ selected, onSelect }: { selected: KitchenLite | null; onS
         <input id="k-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search kitchens" className={`${inputCls} !pl-11`} />
       </div>
       <InlineError>{error}</InlineError>
+      {selected ? (
+        <p className="mb-4 rounded-2xl bg-[#EEFBF4] px-4 py-3 text-sm font-semibold text-[#0C4A38]">
+          {selected.name} also has ready-made plans. <Link href={`/k/${selected.slug}?tab=subscriptions`} className="underline font-extrabold">View their plans</Link> or continue to build your own.
+        </p>
+      ) : null}
       {items === null && !error ? (
         <div className="grid gap-3 sm:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-20" />)}</div>
       ) : items && items.length === 0 ? (

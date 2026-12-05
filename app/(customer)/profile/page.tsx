@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Bell, ChevronRight, Coins, HeartHandshake, Heart, LifeBuoy, LogOut, MapPin, Pencil, Receipt, Settings, Sparkles, UserCheck, Wallet, Gift } from "lucide-react";
+import { Bell, ChevronRight, Coins, CreditCard, HeartHandshake, Heart, LifeBuoy, LogOut, MapPin, Pencil, Receipt, Settings, Sparkles, UserCheck, Wallet, Gift } from "lucide-react";
 import { useCustomerAuth } from "../../../lib/CustomerAuthProvider";
 import { profileApi, referralApi, walletApi } from "../../../lib/accountApi";
 import { WHATS_NEW } from "../../../lib/whatsNew";
@@ -56,6 +56,7 @@ export default function ProfilePage() {
 
         <Card className="divide-y divide-slate-100 overflow-hidden">
           <RowLink href="/profile/addresses" icon={MapPin} title="Saved addresses" subtitle="Where we deliver" />
+          <RowLink href="/profile/payment-methods" icon={CreditCard} title="Payment methods" subtitle="Cards, UPI IDs and wallet" />
           <RowLink href="/referral" icon={Gift} title="Refer & Earn" subtitle={referral.data ? `${referral.data.coinsBalance} FreshBhoj Coins` : "Invite friends, earn coins"} />
           <RowLink href="/notifications" icon={Bell} title="Notifications" subtitle="Orders, meal plans and wallet" />
           <RowLink href="/my-fit" icon={HeartHandshake} title="Bhoj Fit" subtitle="Your daily targets and fit meals" />

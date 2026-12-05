@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Bell, CheckCheck, Receipt, Repeat, Wallet } from "lucide-react";
+import { subscriptionHref } from "../../../lib/accountLinks";
 import { notificationsApi } from "../../../lib/accountApi";
 import { useRouter } from "next/navigation";
 import { setUnreadTotal } from "../../../lib/useNotificationUnread";
@@ -19,7 +20,10 @@ const ICON = { ORDER: Receipt, SUBSCRIPTION: Repeat, WALLET: Wallet } as const;
 
 function target(n: CustomerNotification): string | null {
   if (n.data?.orderId) return `/orders/${n.data.orderId}`;
-  if (n.data?.subscriptionId) return "/subscriptions";
+  if (n.data?.subscriptionId) return subscriptionHref(n.data.subscriptionId);
+  // Inbox ids for subscription events look like `subscription:<uuid>:<state>`.
+  const subId = n.id.startsWith("subscription:") ? n.id.split(":")[1] : null;
+  if (subId) return subscriptionHref(subId);
   if (n.data?.walletTransactionId) return "/wallet";
   return null;
 }

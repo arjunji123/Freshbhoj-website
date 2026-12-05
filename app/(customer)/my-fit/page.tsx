@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Beef, Check, Droplets, Flame, Leaf, Pencil, Store, Target, Trophy } from "lucide-react";
 import BhojFitIcon from "../../Components/BhojFitIcon";
 import { fitApi } from "../../../lib/accountApi";
+import { cartNutrition } from "../../../lib/fitCart";
+import { useCart } from "../../../lib/useCartCount";
 import { kitchenHref } from "../../../lib/accountLinks";
 import type { GoalTag, MealCard } from "../../../lib/accountTypes";
 import { MealTile } from "../_account/cards";
@@ -83,6 +85,8 @@ export default function MyFitPage() {
   }, []);
 
   const targets = useMemo(() => (profile ? calcTargets(profile) : null), [profile]);
+  const { cart } = useCart();
+  const inCart = useMemo(() => cartNutrition(cart), [cart]);
   const saveProfile = (p: FitProfile) => {
     setProfile(p);
     setGoal(p.goal);
@@ -118,6 +122,18 @@ export default function MyFitPage() {
                 <Macro label="Protein" value={targets.proteinG} unit="g" color="#C6F432" />
                 <Macro label="Carbs" value={targets.carbsG} unit="g" color={MACRO.carbs} />
                 <Macro label="Fat" value={targets.fatG} unit="g" color="#60A5FA" />
+              </div>
+              <div className="mt-5 grid gap-3" aria-label="Today versus your cart">
+                <p className="text-white/80 font-semibold">Today: {Math.max(0, targets.kcal - inCart.kcal)} kcal left</p>
+                <TodayBar label="Calories" value={inCart.kcal} target={targets.kcal} unit="kcal" />
+                <TodayBar label="Protein" value={inCart.proteinG} target={targets.proteinG} unit="g" />
+                <p className="text-sm text-white/80">
+                  {inCart.kcal === 0
+                    ? `Nothing in your cart yet. You need ${targets.proteinG}g of protein today.`
+                    : targets.proteinG - inCart.proteinG <= 0
+                      ? "Your cart covers your protein for the day."
+                      : `Your cart still leaves ${Math.round(targets.proteinG - inCart.proteinG)}g of protein to go.`}
+                </p>
               </div>
               <button type="button" onClick={() => setEditing(true)} className="mt-5 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white/15 hover:bg-white/25 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Pencil size={16} /> Edit my target</button>
             </>
@@ -288,5 +304,18 @@ function TargetDialog({ initial, onClose, onSave }: { initial: FitProfile | null
       </div>
       <div className="flex gap-3 justify-end mt-6"><GhostBtn onClick={onClose}>Cancel</GhostBtn><PrimaryBtn disabled={!valid} onClick={() => onSave(profile)}>Save target</PrimaryBtn></div>
     </Modal>
+  );
+}
+
+/** "Today vs cart" bar: how much of the daily target the current cart covers (same idea as the app's TodayCard). */
+function TodayBar({ label, value, target, unit }: { label: string; value: number; target: number; unit: string }) {
+  const pct = target > 0 ? Math.min(100, Math.round((value / target) * 100)) : 0;
+  return (
+    <div>
+      <div className="flex justify-between text-xs font-bold text-white/80 mb-1"><span>{label}</span><span>{value} / {target} {unit}</span></div>
+      <div className="h-2 rounded-full bg-white/20 overflow-hidden" role="progressbar" aria-label={`${label} in cart`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <div className="h-full rounded-full bg-[#C6F432]" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
   );
 }

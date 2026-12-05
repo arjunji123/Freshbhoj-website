@@ -288,7 +288,7 @@ function Detail({ meal, onFavorite }: { meal: MealDetail; onFavorite: (v: boolea
 
           <label className="block mt-5">
             <span className="text-sm font-bold text-slate-700">Special instructions (optional)</span>
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} placeholder="Less spicy, no onion..." className="mt-1.5 w-full rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#12865F] resize-none" />
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={250} rows={2} placeholder="Less spicy, no onion..." className="mt-1.5 w-full rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#12865F] resize-none" />
           </label>
 
           <div className="mt-6 flex items-center gap-4 flex-wrap">

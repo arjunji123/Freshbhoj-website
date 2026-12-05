@@ -365,7 +365,7 @@ function ReviewCard({ order, onDone }: { order: OrderDetail; onDone: () => void 
         ))}
       </div>
       <label htmlFor="review-comment" className="sr-only">Your review</label>
-      <textarea id="review-comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} rows={3} placeholder="Tell others what you liked (optional)" className="mt-4 w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-[15px] font-semibold outline-none focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10 resize-none placeholder:text-slate-300 placeholder:font-medium" />
+      <textarea id="review-comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} rows={3} placeholder="Tell others what you liked (optional)" className="mt-4 w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-[15px] font-semibold outline-none focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10 resize-none placeholder:text-slate-300 placeholder:font-medium" />
       <InlineError>{error}</InlineError>
       <button type="button" onClick={() => void submit()} disabled={busy} className={`${btnPrimary} mt-4`}>
         {busy ? <Spinner /> : null} Submit review

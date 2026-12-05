@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, BadgeCheck, BadgePercent, ChevronRight, Coins, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { Activity, AlertCircle, BadgeCheck, BadgePercent, ChevronRight, Coins, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useCart } from "../../../lib/useCartCount";
 import { couponsApi } from "../../../lib/commerceApi";
 import type { Cart, CartLine, Coupon } from "../../../lib/commerceTypes";
+import { cartNutrition, cartVerdict, readStoredTargets, type FitTargets } from "../../../lib/fitCart";
 import Bill from "../_commerce/Bill";
 import { EmptyState, ErrorState, FoodDot, InlineError, Modal, PageTitle, Skeleton, Spinner, Thumb, btnGhost, btnPrimary, card, errMsg, inputCls, inr } from "../_commerce/ui";
 
@@ -110,6 +111,7 @@ export default function CartPage() {
             </div>
           </section>
           <InlineError>{lineError}</InlineError>
+          <CartNutritionCard cart={cart} />
           {cart.kitchen && !cart.kitchen.isOpenNow ? (
             <p className="rounded-2xl bg-amber-50 text-amber-800 text-sm font-semibold p-4">
               {cart.kitchen.name} isn&apos;t taking orders right now. You can schedule your order for later at checkout once they open.
@@ -335,5 +337,24 @@ function CheckoutButton({ cart }: { cart: Cart }) {
         Checkout <ChevronRight size={18} />
       </button>
     </div>
+  );
+}
+
+/** "What am I actually eating?" Mirrors the app's CartNutritionCard. Hidden when no item has nutrition data. */
+function CartNutritionCard({ cart }: { cart: Cart }) {
+  const [targets, setTargets] = useState<FitTargets | null>(null);
+  useEffect(() => {
+    void Promise.resolve().then(() => setTargets(readStoredTargets()));
+  }, []);
+  const n = cartNutrition(cart);
+  if (n.kcal === 0 && n.proteinG === 0) return null;
+  return (
+    <section className={`${card} p-4 flex items-center gap-3`} aria-label="Nutrition in your cart">
+      <span className="w-9 h-9 rounded-xl bg-[#0F5A42] flex items-center justify-center shrink-0"><Activity size={17} className="text-[#C6F432]" /></span>
+      <div className="min-w-0">
+        <p className="font-extrabold text-sm">{n.kcal} kcal · {n.proteinG}g protein{n.unknownItems > 0 ? "+" : ""}</p>
+        <p className="text-xs text-slate-500 font-medium">{cartVerdict(n, targets)}</p>
+      </div>
+    </section>
   );
 }

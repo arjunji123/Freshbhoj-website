@@ -6,14 +6,16 @@ import { CalendarHeart, ChevronRight, Palmtree, Plus } from "lucide-react";
 import { subscriptionsApi } from "../../../lib/commerceApi";
 import type { CustomerSubscriptionSummary } from "../../../lib/commerceTypes";
 import OrdersTabs from "../_commerce/OrdersTabs";
-import { DAY_SHORT, EmptyState, ErrorState, InlineError, Modal, PageTitle, Skeleton, Spinner, SubStatusPill, Thumb, btnGhost, btnPrimary, card, errMsg, formatDate, humanize, inr } from "../_commerce/ui";
+import { dayMonth } from "../_commerce/subsShared";
+import { EmptyState, ErrorState, InlineError, Modal, PageTitle, Skeleton, Spinner, SubStatusPill, Thumb, btnGhost, btnPrimary, card, errMsg, humanize, inr } from "../_commerce/ui";
 
+/** Same line as the app's hub row. */
 function subHint(s: CustomerSubscriptionSummary): string {
-  if (s.status === "PAUSED") return s.pausedUntil ? `Paused until ${formatDate(s.pausedUntil)}` : "Paused indefinitely";
+  if (s.status === "PAUSED") return s.pausedUntil ? `Paused until ${dayMonth(s.pausedUntil)}` : "Paused indefinitely";
   if (s.status === "PENDING") return "Waiting for the kitchen to confirm";
   if (s.status === "ACTIVE") {
-    const days = s.deliveryDays.length === 7 ? "Every day" : s.deliveryDays.map((d) => DAY_SHORT[d]).join(", ");
-    return `${days} · ${humanize(s.deliveryTime)}`;
+    const days = s.deliveryDays.length === 7 ? "Every day" : `${s.deliveryDays.length}x/week`;
+    return `${days} · ${humanize(s.deliveryTime)} · ${inr(s.pricePerCycle)}/${s.billingCycle === "WEEKLY" ? "week" : "month"}`;
   }
   return humanize(s.status);
 }
@@ -45,7 +47,7 @@ export default function SubscriptionsPage() {
     try {
       const r = await subscriptionsApi.pauseAll(days);
       setVacation(false);
-      setNotice(`Paused ${r.pausedCount} ${r.pausedCount === 1 ? "subscription" : "subscriptions"} until ${formatDate(r.pausedUntil)}.`);
+      setNotice(`Paused for vacation. ${r.pausedCount} subscription${r.pausedCount === 1 ? "" : "s"} paused until ${dayMonth(r.pausedUntil)}.`);
       await load();
     } catch (e) {
       setVErr(errMsg(e));
@@ -67,12 +69,8 @@ export default function SubscriptionsPage() {
             <p className="font-extrabold truncate group-hover:text-[#12865F]">{s.kitchen.name}</p>
             <SubStatusPill status={s.status} />
           </div>
-          <p className="text-sm text-slate-500 font-medium truncate">{s.planName} · {s.mealsPerDay} meal{s.mealsPerDay > 1 ? "s" : ""}/day</p>
+          <p className="text-sm text-slate-500 font-medium truncate">{s.planName}</p>
           <p className="text-xs text-slate-400 font-semibold mt-0.5">{subHint(s)}</p>
-        </div>
-        <div className="text-right shrink-0">
-          <p className="font-extrabold tabular-nums">{inr(s.pricePerCycle)}</p>
-          <p className="text-xs text-slate-400 font-semibold">per {s.billingCycle === "WEEKLY" ? "week" : "month"}</p>
         </div>
         <ChevronRight size={18} className="text-slate-300" />
       </Link>
@@ -82,9 +80,9 @@ export default function SubscriptionsPage() {
   return (
     <div>
       <PageTitle
-        title="Your subscriptions"
-        subtitle="Daily and weekly meals from kitchens you trust."
-        right={<Link href="/subscriptions/new" className={btnPrimary}><Plus size={17} /> Set up a plan</Link>}
+        title="Meal Plans"
+        subtitle="Recurring meals from kitchens you trust."
+        right={<Link href="/subscriptions/new" className={btnPrimary}><Plus size={17} /> Set Up a Meal Plan</Link>}
       />
       <OrdersTabs active="subscriptions" />
 
@@ -95,14 +93,15 @@ export default function SubscriptionsPage() {
       ) : subs === null ? (
         <div className="grid gap-4" aria-busy="true"><Skeleton className="h-24" /><Skeleton className="h-24" /></div>
       ) : subs.length === 0 ? (
-        <EmptyState icon={<CalendarHeart size={36} />} title="No subscriptions yet" text="Pick a kitchen, choose your days and meals, and they will cook for you on repeat." href="/subscriptions/new" cta="Set up your first plan" />
+        <EmptyState icon={<CalendarHeart size={36} />} title="No meal plans yet" text="Set up a recurring plan with a kitchen you love and never think about today's meal again." href="/subscriptions/new" cta="Set Up a Meal Plan" />
       ) : (
         <div className="grid gap-8 max-w-4xl">
           {hasActive ? (
             <button type="button" onClick={() => setVacation(true)} className={`${card} p-4 flex items-center gap-3 text-left hover:border-[#12865F]`}>
               <span className="w-10 h-10 rounded-full bg-[#EEFBF4] text-[#12865F] flex items-center justify-center"><Palmtree size={19} /></span>
-              <span className="flex-1"><span className="block font-extrabold">Going away?</span><span className="block text-sm text-slate-500 font-medium">Pause every active subscription at once.</span></span>
-              <ChevronRight size={18} className="text-slate-300" />
+              <span className="flex-1"><span className="block font-extrabold">Going away?</span><span className="block text-sm text-slate-500 font-medium">Pause all your active meal plans for a vacation</span></span>
+              <span className="hidden sm:inline-flex items-center h-10 px-5 rounded-full border-2 border-slate-200 bg-white text-sm font-bold text-slate-700">Pause All for Vacation</span>
+              <ChevronRight size={18} className="text-slate-300 sm:hidden" />
             </button>
           ) : null}
           {current.length ? <section aria-label="Current subscriptions"><ul className="grid gap-3">{current.map((s) => <Item key={s.id} s={s} />)}</ul></section> : null}
@@ -116,16 +115,17 @@ export default function SubscriptionsPage() {
       )}
 
       <Modal open={vacation} onClose={() => setVacation(false)} title="Pause for vacation">
-        <p className="text-sm text-slate-600">Every active subscription pauses and resumes on its own afterwards.</p>
+        <p className="text-xs font-extrabold uppercase tracking-wide text-slate-400 -mt-2 mb-2">Vacation mode</p>
+        <p className="text-sm text-slate-600">Every active subscription pauses together and resumes automatically on the date below.</p>
         <div className="flex gap-2 mt-4" role="radiogroup" aria-label="Pause length">
           {[7, 14, 30].map((d) => (
             <button key={d} type="button" role="radio" aria-checked={days === d} onClick={() => setDays(d)} className={`h-10 px-5 rounded-full border-2 text-sm font-bold ${days === d ? "border-[#12865F] bg-[#EEFBF4] text-[#0C4A38]" : "border-slate-200 text-slate-600"}`}>{d} days</button>
           ))}
         </div>
-        <InlineError>{vErr}</InlineError>
+        {vErr ? <InlineError>{`Could not pause: ${vErr}`}</InlineError> : null}
         <div className="flex justify-end gap-3 mt-6">
           <button type="button" className={btnGhost} onClick={() => setVacation(false)}>Not now</button>
-          <button type="button" disabled={busy} onClick={() => void pauseAll()} className={btnPrimary}>{busy ? <Spinner /> : null} Pause all</button>
+          <button type="button" disabled={busy} onClick={() => void pauseAll()} className={btnPrimary}>{busy ? <Spinner /> : null} {busy ? "Pausing…" : `Pause for ${days} days`}</button>
         </div>
       </Modal>
     </div>
