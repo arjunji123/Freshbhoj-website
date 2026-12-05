@@ -108,11 +108,13 @@ export interface OnboardingStatus {
   documents: KitchenDocument[];
   bankAccount: KitchenBankAccount | null;
   kitchenId: string | null;
+  kitchenUsername?: string | null;
 }
 
 export interface KitchenProfile {
   id: string;
   slug: string;
+  username?: string | null;
   name: string;
   tagline: string | null;
   description: string | null;

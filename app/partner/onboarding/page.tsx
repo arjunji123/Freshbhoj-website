@@ -72,7 +72,7 @@ export default function OnboardingPage() {
 
         <Card>
           {formStep === "OWNER_DETAILS" && <OwnerDetailsForm onSaved={refresh} />}
-          {formStep === "KITCHEN_DETAILS" && <KitchenDetailsForm onSaved={refresh} />}
+          {formStep === "KITCHEN_DETAILS" && <KitchenDetailsForm onSaved={refresh} kitchenUsername={onboarding.kitchenUsername} />}
           {formStep === "LOCATION" && <LocationForm onSaved={refresh} />}
           {formStep === "DOCUMENTS" && <DocumentsForm onSaved={refresh} documents={onboarding.documents} />}
           {formStep === "BANK_DETAILS" && <BankDetailsForm onSaved={refresh} bankAccount={onboarding.bankAccount} />}

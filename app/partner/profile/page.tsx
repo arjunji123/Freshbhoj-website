@@ -7,6 +7,7 @@ import AiDraftPanel from "../components/AiDraftPanel";
 import { ApiError, kitchenAuthApi, kitchenProfileApi, kitchenUploadApi } from "../../../lib/kitchenApi";
 import type { AiDraft } from "../../../lib/kitchenApi";
 import type { KitchenProfile } from "../../../lib/types";
+import { UsernameField, useUsernameCheck } from "../components/UsernameField";
 import { Badge, Button, Card, EmptyState, Field, PageHeader, Spinner, TextArea, TextInput } from "../components/ui";
 
 type DeleteStep = "closed" | "phone" | "otp";
@@ -25,6 +26,7 @@ export default function ProfilePage() {
   const [saved, setSaved] = useState(false);
 
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [tagline, setTagline] = useState("");
   const [description, setDescription] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
@@ -44,6 +46,8 @@ export default function ProfilePage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteDone, setDeleteDone] = useState(false);
 
+  const usernameCheck = useUsernameCheck(username, profile?.username ?? null);
+
   const load = () => {
     setIsLoading(true);
     setError(null);
@@ -52,6 +56,7 @@ export default function ProfilePage() {
       .then((p) => {
         setProfile(p);
         setName(p.name);
+        setUsername(p.username ?? "");
         setTagline(p.tagline ?? "");
         setDescription(p.description ?? "");
         setLogoUrl(p.logoUrl ?? "");
@@ -95,6 +100,9 @@ export default function ProfilePage() {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(opensAt) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(closesAt)) {
       return setError("Set both the opening and closing time.");
     }
+    if (username !== (profile.username ?? "") && !usernameCheck.isOk) {
+      return setError(usernameCheck.status === "checking" ? "Still checking that username, one moment." : usernameCheck.message ?? "Choose a valid username.");
+    }
     const capacityValue = capacity.trim() ? Number(capacity) : null;
     if (capacityValue !== null && (!Number.isInteger(capacityValue) || capacityValue < 1)) {
       return setError("Capacity must be a whole number of orders, 1 or more.");
@@ -103,6 +111,7 @@ export default function ProfilePage() {
     // Send only what changed, so an untouched field is never overwritten (and a cleared text field really clears).
     const patch: Partial<KitchenProfile> = {};
     if (name.trim() !== profile.name) patch.name = name.trim();
+    if (username && username !== (profile.username ?? "")) patch.username = username;
     if (tagline.trim() !== (profile.tagline ?? "")) patch.tagline = tagline.trim();
     if (description.trim() !== (profile.description ?? "")) patch.description = description.trim();
     if (logoUrl !== (profile.logoUrl ?? "") && logoUrl) patch.logoUrl = logoUrl;
@@ -295,6 +304,7 @@ export default function ProfilePage() {
           <Field label="Kitchen name">
             <TextInput value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
           </Field>
+          <UsernameField value={username} onChange={setUsername} status={usernameCheck.status} message={usernameCheck.message} />
           <AiDraftPanel kitchenName={name} city={profile.city} area={profile.locality ?? undefined} onDraft={applyDraft} />
           <Field label="Tagline">
             <TextInput value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={120} placeholder="e.g. Home-style North Indian meals" />

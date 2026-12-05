@@ -260,6 +260,12 @@ export const kitchenAuthApi = {
 
 // ── Onboarding ────────────────────────────────────────────────────────────
 
+export interface UsernameAvailability {
+  username: string;
+  available: boolean;
+  reason: string | null;
+}
+
 export const onboardingApi = {
   status: () => request<OnboardingStatus>('/partner/onboarding/status'),
 
@@ -268,6 +274,7 @@ export const onboardingApi = {
 
   kitchenDetails: (input: {
     name: string;
+    username?: string;
     kitchenType: KitchenType;
     tagline?: string;
     description?: string;
@@ -279,6 +286,9 @@ export const onboardingApi = {
     closesAt?: string;
     cuisineSlugs?: string[];
   }) => request<OnboardingStatus>('/partner/onboarding/kitchen-details', { method: 'POST', body: input }),
+
+  usernameAvailable: (username: string) =>
+    request<UsernameAvailability>(`/partner/onboarding/username-available?username=${encodeURIComponent(username)}`),
 
   location: (input: {
     addressLine: string;

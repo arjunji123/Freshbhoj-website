@@ -12,11 +12,11 @@ export const metadata: Metadata = {
 
     icons: {
         icon: [
-            { url: "/icon.svg?v=leaf", type: "image/svg+xml" },
-            { url: "/icon.svg?v=leaf" },
+            { url: "/icon.svg?v=stack", type: "image/svg+xml" },
+            { url: "/icon.svg?v=stack" },
         ],
-        shortcut: "/icon.svg?v=leaf",
-        apple: "/apple-touch-icon.png?v=leaf",
+        shortcut: "/icon.svg?v=stack",
+        apple: "/apple-touch-icon.png?v=stack",
     },
     manifest: "/manifest.json",
 

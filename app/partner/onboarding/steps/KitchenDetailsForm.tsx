@@ -7,6 +7,7 @@ import type { AiDraft } from "../../../../lib/kitchenApi";
 import type { Cuisine, KitchenType } from "../../../../lib/types";
 import { Button, Field, OptionCard, TextArea, TextInput } from "../../components/ui";
 import { useStepForm } from "./useStepForm";
+import { UsernameField, suggestUsername, useUsernameCheck } from "../../components/UsernameField";
 import AiDraftPanel from "../../components/AiDraftPanel";
 
 /** Lets the later Location step start from the radius the AI suggested (still editable there). */
@@ -19,8 +20,11 @@ const KITCHEN_TYPES: { value: KitchenType; label: string; icon: React.ComponentT
   { value: "TIFFIN_SERVICE", label: "Tiffin Service", icon: Package },
 ];
 
-export function KitchenDetailsForm({ onSaved }: { onSaved: () => Promise<void> }) {
+export function KitchenDetailsForm({ onSaved, kitchenUsername }: { onSaved: () => Promise<void>; kitchenUsername?: string | null }) {
   const [name, setName] = useState("");
+  const [username, setUsername] = useState(kitchenUsername ?? "");
+  const [usernameTouched, setUsernameTouched] = useState(!!kitchenUsername);
+  const usernameCheck = useUsernameCheck(username, kitchenUsername ?? null);
   const [kitchenType, setKitchenType] = useState<KitchenType | null>(null);
   const [tagline, setTagline] = useState("");
   const [description, setDescription] = useState("");
@@ -67,6 +71,7 @@ export function KitchenDetailsForm({ onSaved }: { onSaved: () => Promise<void> }
     () =>
       onboardingApi.kitchenDetails({
         name: name.trim(),
+        username,
         // Guarded by the button's disabled state below, which requires kitchenType to be set.
         kitchenType: kitchenType as KitchenType,
         tagline: tagline.trim() || undefined,
@@ -83,8 +88,24 @@ export function KitchenDetailsForm({ onSaved }: { onSaved: () => Promise<void> }
     <div className="flex flex-col gap-5">
       <h2 className="text-lg font-extrabold text-slate-900">Your kitchen</h2>
       <Field label="Kitchen name">
-        <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Annapurna Kitchen" />
+        <TextInput
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (!usernameTouched) setUsername(suggestUsername(e.target.value) ?? "");
+          }}
+          placeholder="Annapurna Kitchen"
+        />
       </Field>
+      <UsernameField
+        value={username}
+        onChange={(v) => {
+          setUsernameTouched(true);
+          setUsername(v);
+        }}
+        status={usernameCheck.status}
+        message={usernameCheck.message}
+      />
       <Field label="What kind of kitchen is this?">
         <div className="grid grid-cols-2 gap-3">
           {KITCHEN_TYPES.map(({ value, label, icon: Icon }) => (
@@ -141,7 +162,7 @@ export function KitchenDetailsForm({ onSaved }: { onSaved: () => Promise<void> }
         </Field>
       </div>
       {error ? <p className="text-xs font-semibold text-red-600">{error}</p> : null}
-      <Button onClick={submit} disabled={name.trim().length < 3 || !kitchenType} loading={isSaving}>
+      <Button onClick={submit} disabled={name.trim().length < 3 || !kitchenType || !usernameCheck.isOk} loading={isSaving}>
         Continue
       </Button>
     </div>
