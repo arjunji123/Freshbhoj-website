@@ -9,6 +9,9 @@ import React from "react";
  *  - "on-dark"   white + lime    -> near-black / very dark surfaces (footer)
  *  - "mono-dark" solid deep green -> print-style / single-colour spots
  *  - "green"     solid brand green -> light surfaces, quieter
+ * The leaf gently sways on its own (SVG animation, works inside <img>). Pass `intro` for the
+ * splash/loading moment: the wordmark fades in and the leaf grows in before it starts swaying
+ * (colour, white and on-dark only).
  * Size it with a width class (the aspect ratio is fixed at ~4.24:1).
  */
 export type BrandLogoVariant = "color" | "white" | "on-dark" | "mono-dark" | "green";
@@ -16,13 +19,15 @@ export type BrandLogoVariant = "color" | "white" | "on-dark" | "mono-dark" | "gr
 export default function BrandLogo({
   variant = "color",
   className = "w-[150px]",
+  intro = false,
 }: {
   variant?: BrandLogoVariant;
   className?: string;
+  intro?: boolean;
 }) {
   return (
     <img
-      src={`/logo/logo-${variant}.svg`}
+      src={`/logo/logo-${variant}${intro && ["color", "white", "on-dark"].includes(variant) ? "-intro" : ""}.svg`}
       alt="FreshBhoj"
       width={424}
       height={100}

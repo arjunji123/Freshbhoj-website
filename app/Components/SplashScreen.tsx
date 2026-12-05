@@ -63,7 +63,7 @@ const SplashScreen = () => {
         {/* Logo Container */}
         <div className="relative mb-14 drop-shadow-[0_10px_30px_rgba(18, 134, 95,0.15)]">
           <div className="relative z-10 animate-logo-reveal">
-            <BrandLogo variant="color" className="w-[250px] md:w-[320px]" />
+            <BrandLogo variant="color" intro className="w-[250px] md:w-[320px]" />
             {/* Shimmer Effect Beam */}
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full animate-shimmer" />
           </div>
