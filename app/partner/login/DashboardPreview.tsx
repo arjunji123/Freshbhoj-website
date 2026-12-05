@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { Badge, Card, GRADIENT_BG, Toggle } from "../components/ui";
+import BrandLogo from "../../Components/BrandLogo";
 
 /* Sample data only — nothing here comes from a real kitchen. */
 const WEEK = [
@@ -88,7 +89,7 @@ export default function DashboardPreview({ className = "" }: { className?: strin
         <div className="flex">
           {/* sidebar */}
           <aside className="w-56 shrink-0 bg-white border-r border-slate-100 p-5 flex flex-col">
-            <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-[22px] leading-none tracking-wide text-[#12865F] mb-6 self-start">FreshBhoj</span>
+            <BrandLogo variant="color" className="w-[124px] mb-6 self-start" />
             <nav className="flex flex-col gap-3.5">
               {NAV.map((s) => (
                 <div key={s.title} className="flex flex-col gap-1">

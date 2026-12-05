@@ -27,6 +27,7 @@ import {
 import { useState } from "react";
 import { useKitchenAuth } from "../../../lib/KitchenAuthProvider";
 import { GRADIENT_BG } from "./ui";
+import BrandLogo from "../../Components/BrandLogo";
 
 // `requiresActive` mirrors what `PartnerGuard` actually allows: a
 // pre-approval kitchen (status !== "ACTIVE") that reaches this shell only got
@@ -124,7 +125,7 @@ export default function PartnerShell({ children }: { children: React.ReactNode }
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-white border-r border-slate-100 p-6">
         <Link href="/partner/dashboard" className="mb-8">
-          <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-[26px] leading-none tracking-wide text-[#12865F]">FreshBhoj</span>
+          <BrandLogo variant="color" className="w-[150px]" />
         </Link>
         {NavLinks}
         <button
@@ -138,7 +139,7 @@ export default function PartnerShell({ children }: { children: React.ReactNode }
 
       {/* Mobile topbar */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-100 flex items-center justify-between px-5 py-3.5">
-        <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-[22px] leading-none tracking-wide text-[#12865F]">FreshBhoj</span>
+        <BrandLogo variant="color" className="w-[124px]" />
         <button
           onClick={() => setMobileOpen((v) => !v)}
           className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center"

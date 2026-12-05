@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import BhojFitIcon from "./BhojFitIcon";
 import { BhojuText } from "./bhoju_brand";
+import BrandLogo from "./BrandLogo";
 
 const LINKS = [
   { label: "Home", href: "/" },
@@ -52,12 +53,7 @@ const Navbar = () => {
           }`}
         >
           <Link href="/" aria-label="FreshBhoj home" className="shrink-0">
-            <span
-              style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }}
-              className={`block text-[22px] md:text-[26px] leading-none tracking-wide ${onDark ? "text-white" : "text-[#12865F]"}`}
-            >
-              FreshBhoj
-            </span>
+            <BrandLogo variant={onDark ? "white" : "color"} className="w-[128px] md:w-[152px]" />
           </Link>
 
           <nav className="hidden lg:flex items-center gap-1" aria-label="Main">

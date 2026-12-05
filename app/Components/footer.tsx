@@ -7,6 +7,7 @@ import { Deva, Garland } from "./desi";
 import BhojFitIcon from "./BhojFitIcon";
 import { getSupportContact } from "../../lib/publicApi";
 import { BhojuText } from "./bhoju_brand";
+import BrandLogo from "./BrandLogo";
 
 export default function Footer() {
   const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export default function Footer() {
 
         {/* Logo */}
         <div className="mb-12 transition-transform hover:scale-110 duration-500 flex justify-center w-full">
-          <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-5xl lg:text-6xl leading-none tracking-wide text-[#12865F]">FreshBhoj</span>
+          <BrandLogo variant="on-dark" className="w-[230px] lg:w-[290px]" />
         </div>
 
         {/* Nav Links */}

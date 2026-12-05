@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import BrandLogo from "./BrandLogo";
 
 const SplashScreen = () => {
   const pathname = usePathname();
@@ -62,7 +63,7 @@ const SplashScreen = () => {
         {/* Logo Container */}
         <div className="relative mb-14 drop-shadow-[0_10px_30px_rgba(18, 134, 95,0.15)]">
           <div className="relative z-10 animate-logo-reveal">
-            <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-6xl md:text-7xl leading-none tracking-wide text-[#12865F]">FreshBhoj</span>
+            <BrandLogo variant="color" className="w-[250px] md:w-[320px]" />
             {/* Shimmer Effect Beam */}
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full animate-shimmer" />
           </div>

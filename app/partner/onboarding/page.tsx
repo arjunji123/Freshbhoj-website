@@ -10,6 +10,7 @@ import { LocationForm } from "./steps/LocationForm";
 import { OwnerDetailsForm } from "./steps/OwnerDetailsForm";
 import { ReviewForm } from "./steps/ReviewForm";
 import { UnderReviewScreen } from "./steps/UnderReviewScreen";
+import BrandLogo from "../../Components/BrandLogo";
 
 const WIZARD_STEPS = ["OWNER_DETAILS", "KITCHEN_DETAILS", "LOCATION", "DOCUMENTS", "BANK_DETAILS"] as const;
 
@@ -28,7 +29,7 @@ export default function OnboardingPage() {
     <div className="min-h-screen w-full bg-[#F3F8F8] font-sans px-6 py-10">
       <div className="max-w-2xl mx-auto">
         <div className="flex flex-col items-center mb-8">
-          <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-[32px] leading-none tracking-wide text-[#12865F] mb-6">FreshBhoj</span>
+          <BrandLogo variant="color" className="w-[170px] mb-6" />
           <h1 className="text-2xl font-extrabold text-slate-900 text-center">
             Set up your <span style={GRADIENT_TEXT}>Kitchen</span>
           </h1>

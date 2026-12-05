@@ -10,6 +10,7 @@ import { kitchenAuthApi } from "../../../lib/kitchenApi";
 import { ApiError } from "../../../lib/kitchenApi";
 import { useKitchenAuth } from "../../../lib/KitchenAuthProvider";
 import { Spinner } from "../components/ui";
+import BrandLogo from "../../Components/BrandLogo";
 
 type Stage = "phone" | "otp";
 
@@ -109,7 +110,7 @@ export default function PartnerLoginPage() {
 
         <div className="relative flex items-center justify-between">
           <Link href="/" aria-label="FreshBhoj home">
-            <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-[28px] sm:text-[32px] leading-none tracking-wide text-white">FreshBhoj</span>
+            <BrandLogo variant="white" className="w-[150px] sm:w-[172px]" />
           </Link>
           <Link href="/" className="lg:hidden text-sm font-semibold text-white/80 hover:text-white">← Home</Link>
         </div>
