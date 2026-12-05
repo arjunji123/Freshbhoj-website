@@ -35,15 +35,7 @@ export default function Footer() {
 
         {/* Logo */}
         <div className="mb-12 transition-transform hover:scale-110 duration-500 flex justify-center w-full">
-          <div className="relative h-16 lg:h-20 w-64 lg:w-72">
-            <Image
-              src="/freshbhoj-red-new.svg"
-              alt="FreshBhoj"
-              fill
-              className="object-contain"
-              priority
-            />
-          </div>
+          <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-5xl lg:text-6xl leading-none tracking-wide text-[#12865F]">FreshBhoj</span>
         </div>
 
         {/* Nav Links */}

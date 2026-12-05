@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 
 const SplashScreen = () => {
@@ -63,14 +62,7 @@ const SplashScreen = () => {
         {/* Logo Container */}
         <div className="relative mb-14 drop-shadow-[0_10px_30px_rgba(18, 134, 95,0.15)]">
           <div className="relative z-10 animate-logo-reveal">
-            <Image
-              src="/freshbhoj-red-new.svg"
-              alt="FreshBhoj"
-              width={280}
-              height={100}
-              priority
-              className="w-56 md:w-80 h-auto object-contain"
-            />
+            <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-6xl md:text-7xl leading-none tracking-wide text-[#12865F]">FreshBhoj</span>
             {/* Shimmer Effect Beam */}
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full animate-shimmer" />
           </div>

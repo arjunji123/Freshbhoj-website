@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { CheckCircle2, Circle, XCircle } from "lucide-react";
 import { useKitchenAuth } from "../../../lib/KitchenAuthProvider";
 import { Card, GRADIENT_BG, GRADIENT_TEXT } from "../components/ui";
@@ -29,7 +28,7 @@ export default function OnboardingPage() {
     <div className="min-h-screen w-full bg-[#F3F8F8] font-sans px-6 py-10">
       <div className="max-w-2xl mx-auto">
         <div className="flex flex-col items-center mb-8">
-          <Image src="/freshbhoj-red-new.svg" alt="FreshBhoj" width={150} height={40} className="h-9 w-auto object-contain mb-6" />
+          <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-[32px] leading-none tracking-wide text-[#12865F] mb-6">FreshBhoj</span>
           <h1 className="text-2xl font-extrabold text-slate-900 text-center">
             Set up your <span style={GRADIENT_TEXT}>Kitchen</span>
           </h1>

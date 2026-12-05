@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -125,7 +124,7 @@ export default function PartnerShell({ children }: { children: React.ReactNode }
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-white border-r border-slate-100 p-6">
         <Link href="/partner/dashboard" className="mb-8">
-          <Image src="/freshbhoj-red-new.svg" alt="FreshBhoj" width={140} height={38} className="h-8 w-auto object-contain" />
+          <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-[26px] leading-none tracking-wide text-[#12865F]">FreshBhoj</span>
         </Link>
         {NavLinks}
         <button
@@ -139,7 +138,7 @@ export default function PartnerShell({ children }: { children: React.ReactNode }
 
       {/* Mobile topbar */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-100 flex items-center justify-between px-5 py-3.5">
-        <Image src="/freshbhoj-red-new.svg" alt="FreshBhoj" width={120} height={32} className="h-7 w-auto object-contain" />
+        <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-[22px] leading-none tracking-wide text-[#12865F]">FreshBhoj</span>
         <button
           onClick={() => setMobileOpen((v) => !v)}
           className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center"

@@ -96,7 +96,7 @@ export default function DeleteAccountPage() {
       <div className="w-full pt-36 md:pt-40 pb-8 md:pb-16 border-b border-slate-100">
         <div className="w-full max-w-3xl mx-auto px-6">
           <h1 className="font-extrabold text-4xl md:text-6xl leading-tight tracking-tight mb-4">
-            Delete your <span style={gradientStyle}>FreshBhoj</span> account
+            Delete your <span style={gradientStyle} className="font-paytone">FreshBhoj</span> account
           </h1>
           <p className="text-slate-500 text-lg max-w-xl">
             Permanently delete your FreshBhoj account and personal data right here. No app install or login needed, just your phone number.

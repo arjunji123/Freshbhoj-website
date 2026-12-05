@@ -88,7 +88,7 @@ export default function DashboardPreview({ className = "" }: { className?: strin
         <div className="flex">
           {/* sidebar */}
           <aside className="w-56 shrink-0 bg-white border-r border-slate-100 p-5 flex flex-col">
-            <Image src="/freshbhoj-red-new.svg" alt="" width={120} height={32} className="h-7 w-auto object-contain mb-6 self-start" />
+            <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-[22px] leading-none tracking-wide text-[#12865F] mb-6 self-start">FreshBhoj</span>
             <nav className="flex flex-col gap-3.5">
               {NAV.map((s) => (
                 <div key={s.title} className="flex flex-col gap-1">
