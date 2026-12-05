@@ -218,7 +218,7 @@ export const SUGGESTED_MASCOT_NAMES: MascotNameOption[] = [
     id: 'bhoju',
     name: 'Bhoju',
     hindiName: 'भोजू',
-    tagline: 'Affectionate Indian buddy name for tiffin & dhabas',
+    tagline: 'Affectionate Indian buddy name for home-style tiffin & dhabas',
   },
 ];
 

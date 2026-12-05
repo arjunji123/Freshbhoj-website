@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const kitchen = await getKitchen(decodeURIComponent(slug));
   if (!kitchen?.name) return { title: "Kitchen" };
-  const description = kitchen.tagline || kitchen.description?.slice(0, 160) || `${kitchen.name} on FreshBhoj. Fresh meals from a verified kitchen.`;
+  const description = kitchen.tagline || kitchen.description?.slice(0, 160) || `${kitchen.name} on FreshBhoj. Fresh home-cooked meals from a verified kitchen.`;
   const image = kitchen.coverImage || kitchen.logoUrl;
   return { title: kitchen.name, description, openGraph: { title: kitchen.name, description, ...(image ? { images: [{ url: image, alt: kitchen.name }] } : {}) } };
 }

@@ -158,7 +158,7 @@ export const WHATS_NEW: MonthUpdates[] = [
       {
         tag: 'new',
         title: 'Browse kitchens and dishes',
-        text: 'Explore kitchens near you, see their menus and add your favourites to the cart.',
+        text: 'Explore home kitchens near you, see their menus and add your favourites to the cart.',
       },
       {
         tag: 'new',

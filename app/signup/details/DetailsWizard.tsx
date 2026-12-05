@@ -112,7 +112,7 @@ function Wizard() {
             Almost there{firstName ? `, ${firstName}` : ""}!
           </h1>
           <p className="text-white/85 mt-3 text-sm sm:text-base lg:text-lg max-w-sm leading-relaxed">
-            A few quick details and we will show you fresh kitchens near you.
+            A few quick details and we will show you fresh home kitchens near you.
           </p>
         </div>
 

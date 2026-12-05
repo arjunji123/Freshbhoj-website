@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const description =
     kitchen.tagline ||
     kitchen.description?.slice(0, 160) ||
-    `${kitchen.name}${where ? ` in ${where}` : ""}: a verified kitchen on FreshBhoj. Fresh meals, in-person inspected.`;
+    `${kitchen.name}${where ? ` in ${where}` : ""}: a verified home kitchen on FreshBhoj. Fresh meals, in-person inspected.`;
   const canonical = `/kitchen/${kitchen.slug}`;
   const image = kitchen.coverImage || kitchen.logoUrl;
   return {

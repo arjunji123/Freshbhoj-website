@@ -308,7 +308,7 @@ export default function ProfilePage() {
           <UsernameField value={username} onChange={setUsername} status={usernameCheck.status} message={usernameCheck.message} />
           <AiDraftPanel kitchenName={name} city={profile.city} area={profile.locality ?? undefined} onDraft={applyDraft} />
           <Field label="Tagline">
-            <TextInput value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={120} placeholder="e.g. Authentic North Indian meals" />
+            <TextInput value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={120} placeholder="e.g. Home-style North Indian meals" />
           </Field>
           <Field label="Description">
             <TextArea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} placeholder="Tell customers what makes your kitchen special" />

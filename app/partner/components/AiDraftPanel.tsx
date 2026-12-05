@@ -94,7 +94,7 @@ export default function AiDraftPanel({
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. less oil, fresh ingredients, popular with office-goers"
+              placeholder="e.g. home-style food, less oil, popular with office-goers"
               maxLength={300}
             />
           </Field>

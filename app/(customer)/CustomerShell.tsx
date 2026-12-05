@@ -180,7 +180,7 @@ function Footer() {
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10 grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <BrandLogo variant="white" className="w-[130px]" />
-          <p className="mt-3 text-sm text-white/65 max-w-xs leading-relaxed">Fresh food from inspected kitchens, delivered to your door.</p>
+          <p className="mt-3 text-sm text-white/65 max-w-xs leading-relaxed">Fresh home-style food from inspected kitchens, delivered to your door.</p>
         </div>
         <nav aria-label="Company" className="flex flex-wrap md:flex-col gap-x-5 gap-y-2 text-sm font-semibold">
           {FOOTER_LINKS.map((l) => (

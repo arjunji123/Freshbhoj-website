@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const meal = await getMeal(id);
   if (!meal?.name) return { title: "Dish" };
   const title = meal.kitchen?.name ? `${meal.name} from ${meal.kitchen.name}` : meal.name;
-  const description = meal.description?.slice(0, 160) || `Order ${meal.name} on FreshBhoj. Fresh food from a verified kitchen.`;
+  const description = meal.description?.slice(0, 160) || `Order ${meal.name} on FreshBhoj. Fresh home-cooked food from a verified kitchen.`;
   return { title, description, openGraph: { title, description, ...(meal.image ? { images: [{ url: meal.image, alt: meal.name }] } : {}) } };
 }
 
