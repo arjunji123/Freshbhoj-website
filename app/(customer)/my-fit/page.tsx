@@ -42,7 +42,6 @@ const WATER_GOAL = 8;
 const GLASS_L = 0.25;
 const PROFILE_KEY = "fb_fit_profile";
 const WATER_KEY = "fb_fit_water";
-const MACRO = { kcal: "#F97316", protein: "#12865F", carbs: "#E0A800", fat: "#3B82F6" };
 
 const round5 = (n: number) => Math.round(n / 5) * 5;
 function calcTargets(p: FitProfile): Targets {
@@ -109,32 +108,30 @@ export default function MyFitPage() {
   const tip = TIPS[new Date().getDate() % TIPS.length];
 
   return (
-    <div className="fb-rise flex flex-col gap-8">
+    <div className="fb-rise flex flex-col gap-8 sm:gap-10">
       {/* Hero */}
-      <section aria-label="Bhoj Fit" className="rounded-[2rem] text-white p-7 lg:p-10 grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-8 items-center" style={{ background: "linear-gradient(135deg,#0A3326 0%,#0F5A42 55%,#12805C 100%)" }}>
-        <div>
-          <div className="flex items-center gap-3 mb-4"><BhojFitIcon size={52} /><h1 className="text-3xl lg:text-4xl font-extrabold">Bhoj Fit</h1></div>
+      <section aria-label="Bhoj Fit" className="relative overflow-hidden rounded-3xl text-white p-5 sm:p-8 lg:p-10 grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-6 lg:gap-10 items-center" style={{ background: "linear-gradient(135deg,#0A3326 0%,#0F5A42 55%,#12805C 100%)" }}>
+        <span aria-hidden className="pointer-events-none absolute -right-20 -top-24 w-72 h-72 rounded-full bg-white/[0.07]" />
+        <div className="relative">
+          <div className="flex items-center gap-3 mb-5"><BhojFitIcon size={44} /><h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Bhoj Fit</h1></div>
           {!ready ? <Skeleton className="h-24 !bg-white/15" /> : targets && profile ? (
             <>
-              <p className="text-white/80 font-semibold mb-4">Your daily target</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <Macro label="Calories" value={targets.kcal} unit="kcal" color={MACRO.kcal} />
-                <Macro label="Protein" value={targets.proteinG} unit="g" color="#C6F432" />
-                <Macro label="Carbs" value={targets.carbsG} unit="g" color={MACRO.carbs} />
-                <Macro label="Fat" value={targets.fatG} unit="g" color="#60A5FA" />
+              <p className="text-white/80 font-semibold mb-4">Your daily target and what your cart covers</p>
+              <div className="flex items-center gap-4 sm:gap-8">
+                <Ring label="Calories" value={inCart.kcal} target={targets.kcal} unit="kcal" color="#FDBA74" />
+                <Ring label="Protein" value={inCart.proteinG} target={targets.proteinG} unit="g" color="#C6F432" />
+                <div className="flex flex-col gap-3 min-w-0">
+                  <Macro label="Carbs" value={targets.carbsG} unit="g" color="#FACC15" />
+                  <Macro label="Fat" value={targets.fatG} unit="g" color="#60A5FA" />
+                </div>
               </div>
-              <div className="mt-5 grid gap-3" aria-label="Today versus your cart">
-                <p className="text-white/80 font-semibold">Today: {Math.max(0, targets.kcal - inCart.kcal)} kcal left</p>
-                <TodayBar label="Calories" value={inCart.kcal} target={targets.kcal} unit="kcal" />
-                <TodayBar label="Protein" value={inCart.proteinG} target={targets.proteinG} unit="g" />
-                <p className="text-sm text-white/80">
-                  {inCart.kcal === 0
-                    ? `Nothing in your cart yet. You need ${targets.proteinG}g of protein today.`
-                    : targets.proteinG - inCart.proteinG <= 0
-                      ? "Your cart covers your protein for the day."
-                      : `Your cart still leaves ${Math.round(targets.proteinG - inCart.proteinG)}g of protein to go.`}
-                </p>
-              </div>
+              <p className="mt-5 text-sm text-white/85" aria-label="Today versus your cart">
+                {inCart.kcal === 0
+                  ? `Nothing in your cart yet. You need ${targets.proteinG}g of protein today.`
+                  : targets.proteinG - inCart.proteinG <= 0
+                    ? "Your cart covers your protein for the day."
+                    : `${Math.max(0, targets.kcal - inCart.kcal)} kcal left today. Your cart still leaves ${Math.round(targets.proteinG - inCart.proteinG)}g of protein to go.`}
+              </p>
               <button type="button" onClick={() => setEditing(true)} className="mt-5 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white/15 hover:bg-white/25 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Pencil size={16} /> Edit my target</button>
             </>
           ) : (
@@ -149,8 +146,8 @@ export default function MyFitPage() {
       </section>
 
       {/* Streak + hydration */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        <Card className="p-6">
+      <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
+        <Card className="p-5 sm:p-6">
           {streak.loading ? <Skeleton className="h-32" /> : streak.error || !streak.data ? (
             <div><p className="font-extrabold text-[#0D1B1E] flex items-center gap-2"><Trophy size={18} className="text-[#12865F]" /> Fit streak</p><p className="text-slate-500 mt-2 text-sm">We couldn&apos;t load your streak. <button type="button" className="font-bold text-[#12865F] underline" onClick={streak.reload}>Retry</button></p></div>
           ) : (
@@ -158,7 +155,7 @@ export default function MyFitPage() {
               <div className="flex items-center gap-4">
                 <span className="w-14 h-14 rounded-2xl bg-[#EEFBF4] text-[#12865F] flex items-center justify-center"><Flame size={26} /></span>
                 <div className="flex-1">
-                  <p className="text-2xl font-extrabold text-[#0D1B1E]">{streak.data.current} day streak</p>
+                  <p className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0D1B1E]">{streak.data.current} day streak</p>
                   <p className="text-sm text-slate-500">{streak.data.todayDone ? "Done for today. Come back tomorrow to keep it going." : streak.data.current > 0 ? "Order a Fit meal today to keep your streak." : "Order a Fit meal to start your streak."}</p>
                 </div>
                 <div className="text-center"><p className="text-2xl font-extrabold text-[#0C4A38]">{streak.data.best}</p><p className="text-xs font-bold text-slate-400">best</p></div>
@@ -175,18 +172,18 @@ export default function MyFitPage() {
           )}
         </Card>
 
-        <Card className="p-6 !bg-[#E8F6FF] !border-sky-100">
+        <Card className="p-5 sm:p-6 !bg-gradient-to-br !from-[#EAF6FF] !to-[#DCEFFC]">
           <div className="flex items-center gap-4">
             <span className="w-14 h-14 rounded-2xl bg-white text-sky-600 flex items-center justify-center"><Droplets size={26} /></span>
             <div className="flex-1">
-              <p className="text-2xl font-extrabold text-[#0B3A66]">Hydration</p>
+              <p className="text-xl sm:text-2xl font-extrabold text-[#0B3A66]">Hydration</p>
               <p className="text-sm text-[#3F6C94]">{glasses >= WATER_GOAL ? "Goal reached. Great job!" : glasses === 0 ? "Tap a drop after every glass" : `${WATER_GOAL - glasses} ${WATER_GOAL - glasses === 1 ? "glass" : "glasses"} to go`}</p>
             </div>
-            <p className="text-xl font-extrabold text-[#0B3A66]">{(glasses * GLASS_L).toFixed(2).replace(/0$/, "")}<span className="text-sm font-bold text-[#3F6C94]"> / {WATER_GOAL * GLASS_L} L</span></p>
+            <p className="text-lg sm:text-xl font-extrabold text-[#0B3A66] shrink-0">{(glasses * GLASS_L).toFixed(2).replace(/0$/, "")}<span className="text-sm font-bold text-[#3F6C94]"> / {WATER_GOAL * GLASS_L} L</span></p>
           </div>
-          <div className="flex gap-2 mt-5 flex-wrap">
+          <div className="grid grid-cols-8 gap-1.5 sm:gap-2 mt-5">
             {Array.from({ length: WATER_GOAL }).map((_, i) => (
-              <button key={i} type="button" aria-label={`${i + 1} glass${i ? "es" : ""}`} aria-pressed={i < glasses} onClick={() => setWater(i + 1 === glasses ? i : i + 1)} className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${i < glasses ? "bg-sky-500 text-white" : "bg-white/85 text-sky-300 hover:text-sky-500"}`}><Droplets size={18} /></button>
+              <button key={i} type="button" aria-label={`${i + 1} glass${i ? "es" : ""}`} aria-pressed={i < glasses} onClick={() => setWater(i + 1 === glasses ? i : i + 1)} className={`w-full aspect-square max-w-11 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${i < glasses ? "bg-sky-500 text-white" : "bg-white/85 text-sky-300 hover:text-sky-500"}`}><Droplets size={18} /></button>
             ))}
           </div>
         </Card>
@@ -199,11 +196,11 @@ export default function MyFitPage() {
           <Rail title="Light & lean" subtitle="Under 450 kcal, still filling" loading={overview.loading} meals={overview.data?.lightAndLean} />
           {overview.data?.kitchens?.length ? (
             <section aria-label="Bhoj Fit kitchens">
-              <h2 className="text-2xl font-extrabold text-[#0D1B1E]">Bhoj Fit kitchens</h2>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0D1B1E]">Bhoj Fit kitchens</h2>
               <p className="text-slate-500 mb-4">Kitchens with Bhoj Fit meals</p>
-              <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1">
+              <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {overview.data.kitchens.map((k) => (
-                  <Link key={k.id} href={kitchenHref(k.slug)} className="shrink-0 w-64 rounded-3xl bg-white border border-slate-200/70 p-5 hover:border-[#12865F]/50 hover:shadow-[0_24px_50px_-28px_rgba(12,74,56,0.4)] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
+                  <Link key={k.id} href={kitchenHref(k.slug)} className="shrink-0 w-56 sm:w-64 rounded-2xl bg-white shadow-[0_1px_2px_rgba(16,42,32,0.05),0_10px_30px_-14px_rgba(16,42,32,0.14)] ring-1 ring-slate-900/[0.04] p-5 hover:ring-[#12865F]/50 hover:shadow-[0_24px_50px_-28px_rgba(12,74,56,0.4)] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
                     <span className="w-12 h-12 rounded-2xl bg-[#EEFBF4] text-[#12865F] flex items-center justify-center mb-3"><Store size={22} /></span>
                     <p className="font-extrabold text-[#0D1B1E] truncate">{k.name}</p>
                     <p className="text-sm text-slate-500 truncate">{k.locality ?? "Nearby"}</p>
@@ -218,24 +215,24 @@ export default function MyFitPage() {
 
       {/* All fit meals */}
       <section aria-label="All Bhoj Fit meals">
-        <h2 className="text-2xl font-extrabold text-[#0D1B1E] mb-4">All Bhoj Fit meals</h2>
-        <div className="flex flex-wrap gap-2 mb-3" role="radiogroup" aria-label="Goal">
+        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0D1B1E] mb-4">All Bhoj Fit meals</h2>
+        <div className="flex gap-2 mb-3 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Goal">
           {GOALS.map((g) => (
-            <button key={g.key} type="button" role="radio" aria-checked={goal === g.key} onClick={() => setGoal(g.key)} className={`h-11 px-5 rounded-full text-sm font-bold border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${goal === g.key ? "bg-[#12865F] border-[#12865F] text-white" : "bg-white border-slate-200 text-slate-700 hover:border-[#12865F]"}`}>
+            <button key={g.key} type="button" role="radio" aria-checked={goal === g.key} onClick={() => setGoal(g.key)} className={`shrink-0 h-10 px-4 sm:px-5 rounded-full text-sm font-bold border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${goal === g.key ? "bg-[#12865F] border-[#12865F] text-white" : "bg-white border-slate-200 text-slate-700 hover:border-[#12865F]"}`}>
               {g.label}<span className="hidden sm:inline font-medium opacity-70"> · {g.hint}</span>
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2 mb-6">
+        <div className="flex gap-2 mb-6 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {([["highProtein", "30g+ protein", Beef], ["lowCal", "Under 400 kcal", Flame], ["vegOnly", "Veg only", Leaf], ["openNow", "Open now", Store]] as const).map(([key, label, Icon]) => (
-            <button key={key} type="button" aria-pressed={filters[key]} onClick={() => setFilters((f) => ({ ...f, [key]: !f[key] }))} className={`inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-sm font-bold border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${filters[key] ? "bg-[#EEFBF4] border-[#12865F] text-[#0C4A38]" : "bg-white border-slate-200 text-slate-600 hover:border-[#12865F]"}`}><Icon size={15} /> {label}</button>
+            <button key={key} type="button" aria-pressed={filters[key]} onClick={() => setFilters((f) => ({ ...f, [key]: !f[key] }))} className={`shrink-0 inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-sm font-bold border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${filters[key] ? "bg-[#EEFBF4] border-[#12865F] text-[#0C4A38]" : "bg-white border-slate-200 text-slate-600 hover:border-[#12865F]"}`}><Icon size={15} /> {label}</button>
           ))}
         </div>
         {feed.loading ? <SkeletonGrid /> : feed.error && !feed.items.length ? <ErrorState message={feed.error} onRetry={feed.reload} /> : !feed.items.length ? (
-          <div className="rounded-3xl bg-white border border-slate-200/70 p-10 text-center"><p className="font-extrabold text-xl text-[#0D1B1E]">No meals match yet</p><p className="text-slate-500 mt-1">Try removing a filter or picking another goal.</p></div>
+          <div className="rounded-2xl bg-white shadow-[0_1px_2px_rgba(16,42,32,0.05),0_10px_30px_-14px_rgba(16,42,32,0.14)] p-10 text-center"><p className="font-extrabold text-xl text-[#0D1B1E]">No meals match yet</p><p className="text-slate-500 mt-1">Try removing a filter or picking another goal.</p></div>
         ) : (
           <>
-            <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">{feed.items.map((m) => <MealTile key={m.id} meal={m} />)}</div>
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">{feed.items.map((m) => <MealTile key={m.id} meal={m} />)}</div>
             <LoadMore hasMore={feed.hasMore} loading={feed.more} onClick={() => void feed.loadMore()} />
           </>
         )}
@@ -248,9 +245,31 @@ export default function MyFitPage() {
 
 function Macro({ label, value, unit, color }: { label: string; value: number; unit: string; color: string }) {
   return (
-    <div className="rounded-2xl bg-white/12 border border-white/15 p-3.5">
-      <p className="text-xs font-bold text-white/70 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: color }} />{label}</p>
-      <p className="text-2xl font-extrabold">{value}<span className="text-sm font-bold text-white/70 ml-1">{unit}</span></p>
+    <div>
+      <p className="text-xs font-semibold text-white/75 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: color }} />{label}</p>
+      <p className="text-xl font-extrabold leading-tight">{value}<span className="text-sm font-semibold text-white/70 ml-0.5">{unit}</span></p>
+    </div>
+  );
+}
+
+/** Progress ring: how much of the daily target the cart covers. Static, so it is reduced-motion safe. */
+function Ring({ label, value, target, unit, color }: { label: string; value: number; target: number; unit: string; color: string }) {
+  const pct = target > 0 ? Math.min(100, Math.round((value / target) * 100)) : 0;
+  const r = 42;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="flex flex-col items-center shrink-0">
+      <div className="relative w-[92px] h-[92px] sm:w-[124px] sm:h-[124px]" role="progressbar" aria-label={`${label} in cart`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90" aria-hidden>
+          <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="9" />
+          <circle cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth="9" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight">
+          <span className="text-lg sm:text-2xl font-extrabold">{target}</span>
+          <span className="text-[11px] font-semibold text-white/70">{unit} goal</span>
+        </div>
+      </div>
+      <p className="mt-2 text-xs font-semibold text-white/85">{label} · {pct}%</p>
     </div>
   );
 }
@@ -259,10 +278,10 @@ function Rail({ title, subtitle, loading, meals }: { title: string; subtitle: st
   if (!loading && !meals?.length) return null;
   return (
     <section aria-label={title}>
-      <h2 className="text-2xl font-extrabold text-[#0D1B1E]">{title}</h2>
+      <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0D1B1E]">{title}</h2>
       <p className="text-slate-500 mb-4">{subtitle}</p>
-      <div className="flex gap-4 overflow-x-auto pb-3 -mx-1 px-1">
-        {loading ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="shrink-0 w-64 h-72" />) : meals?.map((m) => <div key={m.id} className="shrink-0 w-64"><MealTile meal={m} /></div>)}
+      <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x snap-mandatory sm:snap-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {loading ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="shrink-0 w-[220px] sm:w-64 h-72" />) : meals?.map((m) => <div key={m.id} className="shrink-0 snap-start w-[220px] sm:w-64"><MealTile meal={m} /></div>)}
       </div>
     </section>
   );
@@ -304,18 +323,5 @@ function TargetDialog({ initial, onClose, onSave }: { initial: FitProfile | null
       </div>
       <div className="flex gap-3 justify-end mt-6"><GhostBtn onClick={onClose}>Cancel</GhostBtn><PrimaryBtn disabled={!valid} onClick={() => onSave(profile)}>Save target</PrimaryBtn></div>
     </Modal>
-  );
-}
-
-/** "Today vs cart" bar: how much of the daily target the current cart covers (same idea as the app's TodayCard). */
-function TodayBar({ label, value, target, unit }: { label: string; value: number; target: number; unit: string }) {
-  const pct = target > 0 ? Math.min(100, Math.round((value / target) * 100)) : 0;
-  return (
-    <div>
-      <div className="flex justify-between text-xs font-bold text-white/80 mb-1"><span>{label}</span><span>{value} / {target} {unit}</span></div>
-      <div className="h-2 rounded-full bg-white/20 overflow-hidden" role="progressbar" aria-label={`${label} in cart`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-        <div className="h-full rounded-full bg-[#C6F432]" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
   );
 }

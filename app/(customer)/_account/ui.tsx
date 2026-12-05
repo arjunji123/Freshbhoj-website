@@ -57,7 +57,7 @@ export function useToast() {
     timer.current = setTimeout(() => setMsg(null), 3200);
   }, []);
   const node = msg ? (
-    <div role="status" className="fb-rise fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-2 rounded-full bg-[#0D1B1E] text-white px-5 py-3 text-sm font-bold shadow-xl">
+    <div role="status" className="fb-rise fixed bottom-28 lg:bottom-8 left-1/2 max-w-[calc(100vw-2rem)] -translate-x-1/2 z-[70] flex items-center gap-2 rounded-full bg-[#0D1B1E] text-white px-5 py-3 text-sm font-bold shadow-xl">
       <Check size={16} className="text-[#34C98A]" /> {msg}
     </div>
   ) : null;
@@ -66,15 +66,15 @@ export function useToast() {
 
 export function PageHeader({ title, subtitle, back, action }: { title: string; subtitle?: string; back?: string; action?: ReactNode }) {
   return (
-    <header className="mb-6 flex items-start justify-between gap-4">
+    <header className="mb-6 sm:mb-8 flex items-start justify-between gap-4">
       <div className="min-w-0">
         {back ? (
-          <Link href={back} className="inline-flex items-center gap-1.5 text-sm font-bold text-[#12865F] mb-2 hover:underline">
+          <Link href={back} className="inline-flex items-center gap-1.5 -ml-1 pl-1 pr-3 h-9 rounded-full text-sm font-bold text-slate-600 hover:bg-white hover:text-[#12865F] hover:shadow-sm mb-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
             <ArrowLeft size={16} /> Back
           </Link>
         ) : null}
-        <h1 className="text-3xl lg:text-4xl font-extrabold text-[#0D1B1E] leading-tight">{title}</h1>
-        {subtitle ? <p className="text-slate-500 mt-1.5 max-w-2xl">{subtitle}</p> : null}
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0D1B1E] leading-tight">{title}</h1>
+        {subtitle ? <p className="text-slate-500 mt-1 max-w-2xl text-[15px]">{subtitle}</p> : null}
       </div>
       {action}
     </header>
@@ -87,9 +87,9 @@ export function Skeleton({ className = "" }: { className?: string }) {
 
 export function SkeletonGrid({ count = 8, aspect = "aspect-[4/3]" }: { count?: number; aspect?: string }) {
   return (
-    <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-busy aria-label="Loading">
+    <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5" aria-busy aria-label="Loading">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="rounded-3xl bg-white border border-slate-200/70 p-4">
+        <div key={i} className="rounded-2xl bg-white shadow-[0_1px_2px_rgba(16,42,32,0.05),0_10px_30px_-14px_rgba(16,42,32,0.14)] ring-1 ring-slate-900/[0.04] p-3">
           <Skeleton className={`${aspect} mb-4`} />
           <Skeleton className="h-4 w-2/3 mb-2 !rounded-full" />
           <Skeleton className="h-3 w-1/3 !rounded-full" />
@@ -109,7 +109,7 @@ export function SkeletonList({ rows = 5 }: { rows?: number }) {
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="rounded-3xl bg-white border border-red-100 p-10 text-center">
+    <div role="alert" className="rounded-2xl bg-white shadow-[0_1px_2px_rgba(16,42,32,0.05),0_10px_30px_-14px_rgba(16,42,32,0.14)] ring-1 ring-slate-900/[0.04] p-8 sm:p-10 text-center">
       <span className="mx-auto w-14 h-14 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center mb-4"><AlertCircle size={26} /></span>
       <p className="font-extrabold text-lg text-[#0D1B1E]">Couldn&apos;t load this</p>
       <p className="text-slate-500 mt-1">{message}</p>
@@ -120,9 +120,9 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 
 export function EmptyState({ icon: Icon = Inbox, title, text, cta }: { icon?: ComponentType<{ size?: number }>; title: string; text: string; cta?: { href: string; label: string } }) {
   return (
-    <div className="rounded-3xl bg-white border border-slate-200/70 p-10 lg:p-14 text-center">
-      <span className="mx-auto w-16 h-16 rounded-3xl bg-[#EEFBF4] text-[#12865F] flex items-center justify-center mb-4"><Icon size={28} /></span>
-      <p className="font-extrabold text-xl text-[#0D1B1E]">{title}</p>
+    <div className="rounded-2xl bg-white shadow-[0_1px_2px_rgba(16,42,32,0.05),0_10px_30px_-14px_rgba(16,42,32,0.14)] ring-1 ring-slate-900/[0.04] px-6 py-12 sm:py-16 text-center">
+      <span className="mx-auto w-20 h-20 rounded-full bg-[#EEFBF4] ring-8 ring-[#EEFBF4]/50 text-[#12865F] flex items-center justify-center mb-4"><Icon size={30} /></span>
+      <p className="font-extrabold text-lg sm:text-xl text-[#0D1B1E]">{title}</p>
       <p className="text-slate-500 mt-1.5 max-w-md mx-auto">{text}</p>
       {cta ? <Link href={cta.href} className="inline-flex mt-6 h-11 items-center px-6 rounded-full bg-[#12865F] text-white font-bold hover:bg-[#0C4A38] transition-colors">{cta.label}</Link> : null}
     </div>
@@ -130,15 +130,15 @@ export function EmptyState({ icon: Icon = Inbox, title, text, cta }: { icon?: Co
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-3xl bg-white border border-slate-200/70 ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl bg-white shadow-[0_1px_2px_rgba(16,42,32,0.05),0_10px_30px_-14px_rgba(16,42,32,0.14)] ring-1 ring-slate-900/[0.04] ${className}`}>{children}</div>;
 }
 
 export function RowLink({ href, icon: Icon, title, subtitle, tone }: { href: string; icon: ComponentType<{ size?: number; className?: string }>; title: string; subtitle?: string; tone?: "danger" }) {
   return (
-    <Link href={href} className="group flex items-center gap-4 px-5 py-4 hover:bg-[#EEFBF4]/60 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#12865F]">
-      <span className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${tone === "danger" ? "bg-red-50 text-red-500" : "bg-[#EEFBF4] text-[#12865F]"}`}><Icon size={20} /></span>
+    <Link href={href} className="group flex items-center gap-4 px-4 sm:px-5 py-3.5 hover:bg-[#F3FBF7] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#12865F]">
+      <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${tone === "danger" ? "bg-red-50 text-red-500" : "bg-[#EEFBF4] text-[#12865F]"}`}><Icon size={19} /></span>
       <span className="min-w-0 flex-1">
-        <span className={`block font-bold ${tone === "danger" ? "text-red-600" : "text-[#0D1B1E]"}`}>{title}</span>
+        <span className={`block font-semibold ${tone === "danger" ? "text-red-600" : "text-[#0D1B1E]"}`}>{title}</span>
         {subtitle ? <span className="block text-sm text-slate-500 truncate">{subtitle}</span> : null}
       </span>
       <ChevronRight size={18} className="text-slate-300 group-hover:text-[#12865F] group-hover:translate-x-0.5 transition-all" />
@@ -252,6 +252,37 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         </div>
         <div className="p-6">{children}</div>
       </div>
+    </div>
+  );
+}
+
+/** Pill tabs; scrolls horizontally on small screens instead of wrapping. */
+export function Pills<T extends string>({ items, value, onChange, label }: { items: Array<{ key: T; label: string; icon?: ComponentType<{ size?: number }>; badge?: number | null }>; value: T; onChange: (k: T) => void; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="-mx-4 sm:mx-0 px-4 sm:px-0 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {items.map((t) => {
+        const on = value === t.key;
+        return (
+          <button key={t.key} role="tab" type="button" aria-selected={on} onClick={() => onChange(t.key)} className={`shrink-0 inline-flex items-center gap-2 h-10 px-4 sm:px-5 rounded-full text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${on ? "bg-[#12865F] text-white shadow-sm" : "bg-white text-slate-600 ring-1 ring-slate-900/[0.07] hover:text-[#12865F] hover:ring-[#12865F]/40"}`}>
+            {t.icon ? <t.icon size={16} /> : null}
+            {t.label}
+            {t.badge ? <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-extrabold flex items-center justify-center ${on ? "bg-white text-[#0C4A38]" : "bg-[#FFC21A] text-[#0D1B1E]"}`}>{t.badge}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Soft section heading used inside pages. */
+export function SectionTitle({ children, hint, action }: { children: ReactNode; hint?: string; action?: ReactNode }) {
+  return (
+    <div className="flex items-end justify-between gap-3 mb-4">
+      <div className="min-w-0">
+        <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#0D1B1E]">{children}</h2>
+        {hint ? <p className="text-sm text-slate-500 mt-0.5">{hint}</p> : null}
+      </div>
+      {action}
     </div>
   );
 }

@@ -61,7 +61,7 @@ export default function AddressesPage() {
 
   const items = list.data ?? [];
   return (
-    <div className="fb-rise">
+    <div className="fb-rise max-w-5xl mx-auto">
       <PageHeader
         title="Saved addresses"
         subtitle="Pick where your food should arrive."

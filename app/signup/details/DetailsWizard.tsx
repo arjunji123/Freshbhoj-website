@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -113,7 +112,7 @@ function Wizard() {
             Almost there{firstName ? `, ${firstName}` : ""}!
           </h1>
           <p className="text-white/85 mt-3 text-sm sm:text-base lg:text-lg max-w-sm leading-relaxed">
-            A few quick details and we will show you fresh home kitchens near you.
+            A few quick details and we will show you fresh kitchens near you.
           </p>
         </div>
 
@@ -150,16 +149,6 @@ function Wizard() {
             );
           })}
         </ol>
-
-        {/* Desktop visual */}
-        <div className="relative hidden lg:block flex-1 min-h-0 mt-6" aria-hidden>
-          <div className="absolute right-[-6%] bottom-[-14%] h-[92%] aspect-[9/18.5] drop-shadow-[0_40px_40px_rgba(0,0,0,0.3)] opacity-95">
-            <Image src="/phone_image1.png" alt="" fill sizes="320px" className="object-contain" />
-          </div>
-          <div className="absolute left-[2%] bottom-[4%] w-28 xl:w-32 animate-float">
-            <Image src="/food/momo.webp" alt="" width={140} height={140} className="drop-shadow-[0_18px_24px_rgba(0,0,0,0.3)] -rotate-6" />
-          </div>
-        </div>
       </aside>
 
       {/* ── Form pane ─────────────────────────────────────────────────── */}

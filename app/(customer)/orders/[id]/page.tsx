@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Check, MapPin, MessageCircle, Phone, RotateCw, Send, Star, XCircle } from "lucide-react";
+import { ArrowLeft, Check, MapPin, MessageCircle, Phone, RotateCw, Send, Star, X, XCircle } from "lucide-react";
 import { ordersApi, orderChatApi, reviewsApi } from "../../../../lib/commerceApi";
 import { setCart } from "../../../../lib/useCartCount";
 import { CustomerApiError } from "../../../../lib/customerApi";
@@ -81,14 +81,14 @@ export default function OrderDetailPage() {
       return (
         <div>
           <BackLink />
-          <ErrorState message={notFound ? "We couldn't find that order." : error} onRetry={notFound ? undefined : () => void loadOrder()} />
+          <div className="mt-6"><ErrorState message={notFound ? "We couldn't find that order." : error} onRetry={notFound ? undefined : () => void loadOrder()} /></div>
         </div>
       );
     return (
       <div aria-busy="true">
         <BackLink />
         <Skeleton className="h-10 w-72 mb-6" />
-        <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+        <div className="grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px]">
           <div className="grid gap-4"><Skeleton className="h-40" /><Skeleton className="h-72" /></div>
           <Skeleton className="h-80" />
         </div>
@@ -102,57 +102,62 @@ export default function OrderDetailPage() {
   const addr = view.address as Record<string, unknown>;
   const addrLine = [addr.line1, addr.line2, addr.locality, [addr.city, addr.pincode].filter(Boolean).join(" - ")].filter((x) => typeof x === "string" && x).join(", ");
 
+  const delivered = view.status === "DELIVERED";
   return (
-    <div>
+    <div className="pb-8">
       <BackLink />
-      <div className="flex flex-wrap items-center gap-3 mb-6">
-        <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight">Order #{view.orderNumber}</h1>
-        <StatusPill status={view.status} label={view.statusLabel} />
-        <span className="text-sm text-slate-500 font-semibold">Placed {formatDateTime(view.placedAt)}</span>
+      <div className="mb-5 sm:mb-7">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="text-[26px] sm:text-3xl font-extrabold tracking-tight">Order #{view.orderNumber}</h1>
+          <StatusPill status={view.status} label={view.statusLabel} />
+        </div>
+        <p className="text-sm sm:text-[15px] text-slate-500 font-medium mt-1">Placed {formatDateTime(view.placedAt)} · {view.kitchen.name}</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] items-start">
-        <div className="grid gap-5">
-          <section className={`${card} p-5 lg:p-6`} aria-label="Order tracking" aria-live="polite">
-            <div className="flex items-center justify-between gap-4 flex-wrap mb-5">
-              <div>
-                <p className="text-xs font-extrabold uppercase tracking-wide text-slate-400">{cancelled ? "Order status" : view.status === "DELIVERED" ? "Delivered" : "Estimated delivery"}</p>
-                <p className="text-2xl font-extrabold">{cancelled ? "Cancelled" : view.status === "DELIVERED" ? formatDateTime(view.deliveredAt) : view.eta.rangeLabel}</p>
-                {view.slot.type === "SCHEDULED" && view.slot.scheduledFor && !cancelled ? <p className="text-sm text-slate-500 font-semibold mt-0.5">Scheduled for {formatDateTime(view.slot.scheduledFor)}</p> : null}
-                {cancelled && view.cancelReason ? <p className="text-sm text-slate-500 font-medium mt-0.5">{view.cancelReason}</p> : null}
+      <div className="grid gap-6 lg:gap-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] items-start">
+        <div className="grid gap-5 grid-cols-[minmax(0,1fr)]">
+          <section className={`${card} overflow-hidden`} aria-label="Order tracking" aria-live="polite">
+            <div className={`px-5 sm:px-7 py-5 sm:py-6 flex items-center justify-between gap-4 flex-wrap ${cancelled ? "bg-red-50" : "bg-gradient-to-br from-[#0F5A42] to-[#12865F] text-white"}`}>
+              <div className="min-w-0">
+                <p className={`text-xs font-extrabold uppercase tracking-wider ${cancelled ? "text-red-400" : "text-white/70"}`}>{cancelled ? "Order status" : delivered ? "Delivered" : "Estimated delivery"}</p>
+                <p className={`text-2xl sm:text-3xl font-extrabold mt-1 ${cancelled ? "text-red-700" : ""}`}>{cancelled ? "Cancelled" : delivered ? formatDateTime(view.deliveredAt) : view.eta.rangeLabel}</p>
+                {view.slot.type === "SCHEDULED" && view.slot.scheduledFor && !cancelled ? <p className="text-sm text-white/80 font-semibold mt-1">Scheduled for {formatDateTime(view.slot.scheduledFor)}</p> : null}
+                {cancelled && view.cancelReason ? <p className="text-sm text-red-600/80 font-medium mt-1">{view.cancelReason}</p> : null}
               </div>
-              {!TERMINAL.has(view.status) ? <span className="inline-flex items-center gap-2 text-xs font-bold text-[#12865F]"><span className="w-2 h-2 rounded-full bg-[#12865F] animate-pulse" /> Updating live</span> : null}
+              {!TERMINAL.has(view.status) ? <span className="inline-flex items-center gap-2 h-8 px-3 rounded-full bg-white/15 text-xs font-bold"><span className="w-2 h-2 rounded-full bg-[#C6F432] motion-safe:animate-pulse" /> Updating live</span> : null}
             </div>
-            <Timeline steps={view.tracking.steps} cancelled={cancelled} />
+            <div className="px-5 sm:px-7 pt-6 sm:pt-7 pb-2">
+              <Timeline steps={view.tracking.steps} cancelled={cancelled} />
+            </div>
           </section>
 
           {view.deliveryPartner ? (
-            <section className={`${card} p-5 flex items-center gap-4`} aria-label="Delivery partner">
-              <Thumb src={view.deliveryPartner.photoUrl} size={56} />
+            <section className={`${card} p-4 sm:p-5 flex items-center gap-4`} aria-label="Delivery partner">
+              <Thumb src={view.deliveryPartner.photoUrl} size={56} round="rounded-full" />
               <div className="flex-1 min-w-0">
-                <p className="font-extrabold">{view.deliveryPartner.name}</p>
-                <p className="text-sm text-slate-500 font-medium">Your delivery partner{view.deliveryPartner.vehicleNumber ? ` · ${view.deliveryPartner.vehicleNumber}` : ""}</p>
+                <p className="font-extrabold truncate">{view.deliveryPartner.name}</p>
+                <p className="text-sm text-slate-500 font-medium truncate">Your delivery partner{view.deliveryPartner.vehicleNumber ? ` · ${view.deliveryPartner.vehicleNumber}` : ""}</p>
               </div>
               <a href={`tel:${view.deliveryPartner.phone}`} className={btnGhost}><Phone size={16} /> Call</a>
             </section>
           ) : null}
 
-          <section className={card} aria-label="Items">
-            <div className="p-5 border-b border-slate-100 flex items-center gap-3">
-              <Thumb src={view.kitchen.logoUrl} size={44} />
+          <section className={`${card} overflow-hidden`} aria-label="Items">
+            <div className="p-4 sm:p-5 flex items-center gap-3 bg-gradient-to-r from-[#F2FBF6] to-white">
+              <Thumb src={view.kitchen.logoUrl} size={48} round="rounded-full" />
               <div className="min-w-0 flex-1">
                 <p className="font-extrabold truncate">{view.kitchen.name}</p>
                 <p className="text-xs text-slate-500 font-semibold">{view.kitchen.locality}</p>
               </div>
-              <Link href={`/k/${view.kitchen.slug}`} className="text-sm font-extrabold text-[#12865F] hover:underline">View kitchen</Link>
+              <Link href={`/k/${view.kitchen.slug}`} className="text-sm font-extrabold text-[#12865F] hover:underline shrink-0">View kitchen</Link>
             </div>
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-slate-100 px-4 sm:px-5">
               {view.items.map((it) => (
-                <li key={it.id} className="flex gap-4 p-5">
-                  <Thumb src={it.image} size={64} />
+                <li key={it.id} className="flex gap-3.5 sm:gap-4 py-4">
+                  <Thumb src={it.image} size={68} round="rounded-2xl" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-extrabold">{it.name}</p>
-                    {it.customizations.length ? <p className="text-sm text-slate-500 font-medium">{it.customizations.map((c) => c.name).join(", ")}</p> : null}
+                    <p className="font-extrabold leading-snug">{it.name}</p>
+                    {it.customizations.length ? <p className="text-[13px] text-slate-500 font-medium">{it.customizations.map((c) => c.name).join(", ")}</p> : null}
                     {it.specialInstructions ? <p className="text-xs italic text-slate-400">&ldquo;{it.specialInstructions}&rdquo;</p> : null}
                     <p className="text-sm text-slate-500 font-semibold mt-1">{inr(it.unitPrice)} × {it.quantity}</p>
                   </div>
@@ -162,12 +167,12 @@ export default function OrderDetailPage() {
             </ul>
           </section>
 
-          {view.status === "DELIVERED" ? <ReviewCard order={view} onDone={() => void loadOrder()} /> : null}
+          {delivered ? <ReviewCard order={view} onDone={() => void loadOrder()} /> : null}
           {!cancelled ? <ChatCard orderId={id} kitchenName={view.kitchen.name} unread={live?.hasUnreadKitchenMessages ?? false} active={!TERMINAL.has(view.status)} /> : null}
         </div>
 
-        <aside className="grid gap-5 lg:sticky lg:top-[92px]" aria-label="Order summary">
-          <section className={`${card} p-5`} aria-label="Bill">
+        <aside className="grid gap-5 grid-cols-[minmax(0,1fr)] lg:sticky lg:top-24" aria-label="Order summary">
+          <section className={`${card} p-5 sm:p-6`} aria-label="Bill">
             <h2 className="font-extrabold text-lg mb-4">Bill details</h2>
             <div className="grid gap-2.5">
               <Row label="Items total" value={inr(view.pricing.itemsTotal)} />
@@ -175,7 +180,7 @@ export default function OrderDetailPage() {
               {view.pricing.coinDiscount > 0 ? <Row tone="green" label={`FreshBhoj Coins (${view.pricing.coinsRedeemed})`} value={`- ${inr(view.pricing.coinDiscount)}`} /> : null}
               <Row label="GST and taxes" value={inr(view.pricing.taxes)} />
               <Row label="Delivery fee" value={view.pricing.deliveryFee ? inr(view.pricing.deliveryFee) : <span className="text-[#12865F] font-extrabold">Free</span>} />
-              <div className="h-px bg-slate-100 my-1" />
+              <div className="border-t border-dashed border-slate-200 my-1.5" />
               <Row strong label="Total" value={inr(view.pricing.totalAmount)} />
             </div>
             <p className="mt-4 text-xs font-bold text-slate-500 bg-slate-50 rounded-xl px-3 py-2">
@@ -183,9 +188,9 @@ export default function OrderDetailPage() {
             </p>
           </section>
 
-          <section className={`${card} p-5`} aria-label="Delivery details">
-            <h2 className="font-extrabold text-lg mb-3 flex items-center gap-2"><MapPin size={18} className="text-[#12865F]" /> Delivery address</h2>
-            <p className="text-sm text-slate-600 font-medium">{addrLine || "Saved address"}</p>
+          <section className={`${card} p-5 sm:p-6`} aria-label="Delivery details">
+            <h2 className="font-extrabold text-lg mb-3 flex items-center gap-2"><span className="w-8 h-8 rounded-full bg-[#EEFBF4] text-[#12865F] flex items-center justify-center"><MapPin size={16} /></span> Delivery address</h2>
+            <p className="text-sm text-slate-600 font-medium leading-relaxed">{addrLine || "Saved address"}</p>
             {view.orderNotes ? <p className="mt-3 text-sm text-slate-500"><span className="font-bold">Your note:</span> {view.orderNotes}</p> : null}
           </section>
 
@@ -198,7 +203,7 @@ export default function OrderDetailPage() {
 
 function BackLink() {
   return (
-    <Link href="/orders" className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-[#12865F] mb-3">
+    <Link href="/orders" className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-[#12865F] mt-1">
       <ArrowLeft size={16} /> All orders
     </Link>
   );
@@ -209,18 +214,22 @@ function Timeline({ steps, cancelled }: { steps: OrderDetail["tracking"]["steps"
     <ol className="relative grid gap-0">
       {steps.map((s, i) => {
         const last = i === steps.length - 1;
+        const active = s.isCurrent && !cancelled && !s.isDone;
         return (
           <li key={s.status} className="flex gap-4" aria-current={s.isCurrent ? "step" : undefined}>
             <div className="flex flex-col items-center">
-              <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 border-2 ${s.isDone ? "bg-[#12865F] border-[#12865F] text-white" : s.isCurrent ? "border-[#12865F] bg-[#EEFBF4] text-[#12865F]" : "border-slate-200 bg-white text-slate-300"} ${s.isCurrent && !cancelled && !s.isDone ? "ring-4 ring-[#12865F]/15" : ""}`}>
-                {s.isDone ? <Check size={18} strokeWidth={3} /> : <span className="w-2.5 h-2.5 rounded-full bg-current" />}
+              <span className="relative flex">
+                {active ? <span aria-hidden className="absolute inset-0 rounded-full bg-[#12865F]/30 motion-safe:animate-ping" /> : null}
+                <span className={`relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors ${s.isDone ? "bg-[#12865F] text-white shadow-[0_6px_14px_-6px_rgba(18,134,95,0.8)]" : s.isCurrent ? "bg-white text-[#12865F] ring-[3px] ring-[#12865F]" : "bg-slate-100 text-slate-300"}`}>
+                  {s.isDone ? <Check size={18} strokeWidth={3} aria-label="Done" /> : <span className="w-2.5 h-2.5 rounded-full bg-current" />}
+                </span>
               </span>
-              {!last ? <span className={`w-0.5 flex-1 min-h-[28px] ${s.isDone ? "bg-[#12865F]" : "bg-slate-200"}`} /> : null}
+              {!last ? <span className={`w-[3px] rounded-full flex-1 min-h-[30px] my-1 ${s.isDone ? "bg-[#12865F]" : "bg-slate-200"}`} /> : null}
             </div>
-            <div className="pb-6">
-              <p className={`font-extrabold ${s.isDone || s.isCurrent ? "text-[#0D1B1E]" : "text-slate-400"}`}>{s.label}</p>
-              <p className={`text-sm font-medium ${s.isDone || s.isCurrent ? "text-slate-500" : "text-slate-300"}`}>{s.description}</p>
-              {s.at ? <p className="text-xs font-semibold text-slate-400 mt-0.5">{formatDateTime(s.at)}</p> : null}
+            <div className="pb-7 pt-1 min-w-0">
+              <p className={`font-extrabold leading-tight ${s.isDone || s.isCurrent ? "text-[#0D1B1E]" : "text-slate-400"}`}>{s.label}</p>
+              <p className={`text-sm font-medium mt-0.5 ${s.isDone || s.isCurrent ? "text-slate-500" : "text-slate-300"}`}>{s.description}</p>
+              {s.at ? <p className="text-xs font-semibold text-slate-400 mt-1">{formatDateTime(s.at)}</p> : null}
             </div>
           </li>
         );
@@ -266,7 +275,7 @@ function Actions({ order, onChanged }: { order: OrderDetail; onChanged: () => vo
 
   const wa = order.support.whatsapp?.replace(/\D/g, "");
   return (
-    <section className={`${card} p-5 grid gap-3`} aria-label="Actions">
+    <section className={`${card} p-5 sm:p-6 grid gap-3`} aria-label="Actions">
       {order.canReorder ? (
         <button type="button" onClick={() => void reorder()} disabled={busy === "reorder"} className={btnPrimary}>
           {busy === "reorder" ? <Spinner /> : <RotateCw size={17} />} Order again
@@ -278,7 +287,7 @@ function Actions({ order, onChanged }: { order: OrderDetail; onChanged: () => vo
         </p>
       ) : null}
       {order.canCancel ? (
-        <button type="button" onClick={() => setCancelOpen(true)} className="inline-flex items-center justify-center gap-2 h-11 rounded-full border-2 border-red-200 text-red-600 font-bold text-sm hover:bg-red-50">
+        <button type="button" onClick={() => setCancelOpen(true)} className="inline-flex items-center justify-center gap-2 h-11 rounded-full border border-red-200 text-red-600 font-bold text-sm hover:bg-red-50">
           <XCircle size={16} /> Cancel order
         </button>
       ) : null}
@@ -297,7 +306,7 @@ function Actions({ order, onChanged }: { order: OrderDetail; onChanged: () => vo
       <Modal open={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancel this order?">
         <p className="text-slate-600 text-sm">The kitchen has not started cooking yet. Any wallet payment or coins used are returned.</p>
         <label htmlFor="cancel-reason" className="block text-sm font-bold text-slate-700 mt-4 mb-1.5">Reason (optional)</label>
-        <textarea id="cancel-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} rows={3} className="w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-[15px] font-semibold outline-none focus:border-[#12865F] resize-none" />
+        <textarea id="cancel-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} rows={3} className="w-full rounded-xl border border-slate-200 px-4 py-3 text-[15px] font-semibold outline-none focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10 resize-none" />
         <InlineError>{error}</InlineError>
         <div className="flex justify-end gap-3 mt-5">
           <button type="button" className={btnGhost} onClick={() => setCancelOpen(false)}>Keep order</button>
@@ -347,11 +356,11 @@ function ReviewCard({ order, onDone }: { order: OrderDetail; onDone: () => void 
 
   const shown = hover || rating;
   return (
-    <section id="review" className={`${card} p-5 lg:p-6`} aria-label="Rate your order">
+    <section id="review" className={`${card} p-5 sm:p-6 scroll-mt-28`} aria-label="Rate your order">
       <h2 className="font-extrabold text-lg">How was your meal?</h2>
       <div className="flex items-center gap-1 mt-3" onMouseLeave={() => setHover(0)} role="radiogroup" aria-label="Rating">
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onMouseEnter={() => setHover(n)} onClick={() => setRating(n)} className="p-1">
+          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onMouseEnter={() => setHover(n)} onClick={() => setRating(n)} className="p-1 rounded-lg focus-visible:outline-2 focus-visible:outline-[#12865F]">
             <Star size={34} className={n <= shown ? "fill-[#FFC21A] text-[#FFC21A]" : "text-slate-300"} />
           </button>
         ))}
@@ -359,13 +368,13 @@ function ReviewCard({ order, onDone }: { order: OrderDetail; onDone: () => void 
       </div>
       <div className="flex flex-wrap gap-2 mt-4">
         {TAGS.map((t) => (
-          <button key={t} type="button" aria-pressed={tags.includes(t)} onClick={() => setTags((c) => (c.includes(t) ? c.filter((x) => x !== t) : [...c, t]))} className={`h-9 px-4 rounded-full border-2 text-sm font-bold ${tags.includes(t) ? "border-[#12865F] bg-[#EEFBF4] text-[#0C4A38]" : "border-slate-200 text-slate-600"}`}>
+          <button key={t} type="button" aria-pressed={tags.includes(t)} onClick={() => setTags((c) => (c.includes(t) ? c.filter((x) => x !== t) : [...c, t]))} className={`h-9 px-4 rounded-full text-sm font-bold transition-colors ${tags.includes(t) ? "bg-[#12865F] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200/80"}`}>
             {t}
           </button>
         ))}
       </div>
       <label htmlFor="review-comment" className="sr-only">Your review</label>
-      <textarea id="review-comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} rows={3} placeholder="Tell others what you liked (optional)" className="mt-4 w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-[15px] font-semibold outline-none focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10 resize-none placeholder:text-slate-300 placeholder:font-medium" />
+      <textarea id="review-comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} rows={3} placeholder="Tell others what you liked (optional)" className="mt-4 w-full rounded-xl border border-slate-200 px-4 py-3 text-[15px] font-semibold outline-none focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10 resize-none placeholder:text-slate-300 placeholder:font-medium" />
       <InlineError>{error}</InlineError>
       <button type="button" onClick={() => void submit()} disabled={busy} className={`${btnPrimary} mt-4`}>
         {busy ? <Spinner /> : null} Submit review
@@ -377,20 +386,58 @@ function ReviewCard({ order, onDone }: { order: OrderDetail; onDone: () => void 
 function ChatCard({ orderId, kitchenName, unread, active }: { orderId: string; kitchenName: string; unread: boolean; active: boolean }) {
   const [open, setOpen] = useState(false);
   return (
-    <section className={`${card} p-5`} aria-label="Chat with the kitchen">
+    <section className={`${card} p-4 sm:p-5`} aria-label="Chat with the kitchen">
       <div className="flex items-center gap-3">
-        <span className="relative w-11 h-11 rounded-full bg-[#EEFBF4] text-[#12865F] flex items-center justify-center">
+        <span className="relative w-11 h-11 rounded-full bg-[#EEFBF4] text-[#12865F] flex items-center justify-center shrink-0">
           <MessageCircle size={20} />
           {unread && !open ? <span className="absolute top-0 right-0 w-3 h-3 rounded-full bg-[#FFC21A] ring-2 ring-white" aria-label="New message" /> : null}
         </span>
         <div className="flex-1 min-w-0">
-          <p className="font-extrabold">Chat with {kitchenName}</p>
+          <p className="font-extrabold truncate">Chat with {kitchenName}</p>
           <p className="text-sm text-slate-500 font-medium">Ask about your order, spice level or delivery.</p>
         </div>
-        <button type="button" onClick={() => setOpen((v) => !v)} className={btnGhost}>{open ? "Hide" : unread ? "New message" : "Open chat"}</button>
+        <button type="button" onClick={() => setOpen(true)} className={`${btnGhost} shrink-0`}>{unread ? "New message" : "Open chat"}</button>
       </div>
-      {open ? <ChatThread orderId={orderId} active={active} /> : null}
+      <ChatPanel open={open} onClose={() => setOpen(false)} orderId={orderId} kitchenName={kitchenName} active={active} />
     </section>
+  );
+}
+
+/** Full-screen sheet on phones, right-hand side panel from sm up. */
+function ChatPanel({ open, onClose, orderId, kitchenName, active }: { open: boolean; onClose: () => void; orderId: string; kitchenName: string; active: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    ref.current?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={`Chat with ${kitchenName}`}>
+      <button type="button" aria-label="Close chat" onClick={onClose} className="hidden sm:block absolute inset-0 bg-[#0D1B1E]/40 backdrop-blur-[2px] cursor-default" />
+      <div ref={ref} tabIndex={-1} className="fb-rise absolute inset-0 sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[440px] bg-white sm:rounded-l-3xl shadow-2xl flex flex-col outline-none">
+        <div className="flex items-center gap-3 px-4 sm:px-5 h-16 shrink-0 border-b border-slate-100">
+          <span className="w-10 h-10 rounded-full bg-[#EEFBF4] text-[#12865F] flex items-center justify-center shrink-0"><MessageCircle size={19} /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-extrabold truncate leading-tight">{kitchenName}</p>
+            <p className="text-xs font-semibold text-slate-400">{active ? "Usually replies within minutes" : "Order chat"}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close chat" className="w-10 h-10 rounded-full hover:bg-slate-100 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-[#12865F]">
+            <X size={20} />
+          </button>
+        </div>
+        <ChatThread orderId={orderId} active={active} />
+      </div>
+    </div>
   );
 }
 
@@ -446,34 +493,35 @@ function ChatThread({ orderId, active }: { orderId: string; active: boolean }) {
   };
 
   return (
-    <div className="mt-4 border-t border-slate-100 pt-4">
+    <>
       <div
         ref={listRef}
         onScroll={(e) => {
           const el = e.currentTarget;
           nearBottom.current = el.scrollHeight - (el.scrollTop + el.clientHeight) < 80;
         }}
-        className="h-72 overflow-y-auto rounded-2xl bg-slate-50 p-4 grid content-start gap-2"
+        className="flex-1 min-h-0 overflow-y-auto bg-slate-50 p-4 grid content-start gap-2"
         role="log"
         aria-live="polite"
       >
-        {messages === null ? <Skeleton className="h-10 w-2/3" /> : messages.length === 0 ? <p className="text-sm text-slate-400 text-center my-auto">No messages yet. Say hello!</p> : null}
+        {messages === null ? <Skeleton className="h-10 w-2/3" /> : messages.length === 0 ? <p className="text-sm text-slate-400 text-center mt-10">No messages yet. Say hello!</p> : null}
         {messages?.map((m) => (
-          <div key={m.id} className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm font-medium ${m.sender === "CUSTOMER" ? "justify-self-end bg-[#12865F] text-white rounded-br-md" : "justify-self-start bg-white border border-slate-200 rounded-bl-md"}`}>
+          <div key={m.id} className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm font-medium ${m.sender === "CUSTOMER" ? "justify-self-end bg-[#12865F] text-white rounded-br-md" : "justify-self-start bg-white shadow-sm ring-1 ring-slate-900/5 rounded-bl-md"}`}>
             {m.body}
             <span className={`block text-[10px] mt-1 ${m.sender === "CUSTOMER" ? "text-white/70" : "text-slate-400"}`}>{formatDateTime(m.createdAt)}</span>
           </div>
         ))}
       </div>
-      <InlineError>{error}</InlineError>
-      <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex gap-2 mt-3">
-        <label htmlFor="chat-draft" className="sr-only">Message</label>
-        <input id="chat-draft" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500} placeholder="Type a message" className="flex-1 rounded-full border-2 border-slate-200 px-5 h-12 text-[15px] font-semibold outline-none focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10" />
-        <button type="submit" disabled={sending || !draft.trim()} aria-label="Send message" className="w-12 h-12 rounded-full bg-[#12865F] text-white flex items-center justify-center disabled:opacity-50">
-          {sending ? <Spinner className="w-4 h-4" /> : <Send size={18} />}
-        </button>
-      </form>
-    </div>
+      <div className="shrink-0 border-t border-slate-100 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <InlineError>{error}</InlineError>
+        <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex gap-2">
+          <label htmlFor="chat-draft" className="sr-only">Message</label>
+          <input id="chat-draft" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500} placeholder="Type a message" className="flex-1 min-w-0 rounded-full bg-slate-100 border border-transparent px-5 h-12 text-[15px] font-semibold outline-none focus:bg-white focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10" />
+          <button type="submit" disabled={sending || !draft.trim()} aria-label="Send message" className="w-12 h-12 rounded-full bg-[#12865F] text-white flex items-center justify-center disabled:opacity-50 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
+            {sending ? <Spinner className="w-4 h-4" /> : <Send size={18} />}
+          </button>
+        </form>
+      </div>
+    </>
   );
 }
-

@@ -37,7 +37,7 @@ export function startDateLabel(offset: number): string {
 }
 
 export const chip = (on: boolean) =>
-  `h-10 px-5 rounded-full border-2 text-sm font-bold transition-colors ${on ? "border-[#12865F] bg-[#EEFBF4] text-[#0C4A38]" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`;
+  `h-10 px-5 rounded-full text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${on ? "bg-[#12865F] text-white shadow-[0_8px_16px_-10px_rgba(18,134,95,0.9)]" : "bg-slate-100 text-slate-600 hover:bg-slate-200/80"}`;
 
 const METHODS: Array<{ key: PaymentMethod; label: string; hint: string; Icon: typeof Wallet; appOnly?: boolean }> = [
   { key: "UPI", label: "UPI", hint: "GPay / PhonePe / Paytm", Icon: Smartphone, appOnly: true },
@@ -83,7 +83,7 @@ export function PaymentPicker({ value, onChange, onWallet }: { value: PaymentMet
           const selected = value === key;
           const shownHint = key === "WALLET" ? (wallet ? `${inr(wallet.balanceRs)} available` : hint) : appOnly ? "Available in the FreshBhoj app" : hint;
           return (
-            <button key={key} type="button" role="radio" aria-checked={selected} disabled={appOnly} onClick={() => onChange(key)} className={`flex items-center gap-3 text-left rounded-2xl border-2 p-3.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${selected ? "border-[#12865F] bg-[#EEFBF4]" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+            <button key={key} type="button" role="radio" aria-checked={selected} disabled={appOnly} onClick={() => onChange(key)} className={`flex items-center gap-3 text-left rounded-xl p-3.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${selected ? "bg-[#EEFBF4] ring-2 ring-[#12865F]" : "bg-white ring-1 ring-slate-200 hover:ring-slate-300"}`}>
               <span className={`w-9 h-9 rounded-full flex items-center justify-center ${selected ? "bg-white text-[#12865F]" : "bg-slate-100 text-slate-500"}`}><Icon size={17} /></span>
               <span className="min-w-0 flex-1"><span className="block font-extrabold text-sm">{label}</span><span className="block text-xs text-slate-500 font-medium">{shownHint}</span></span>
               {selected ? <CheckCircle2 size={19} className="text-[#12865F]" /> : null}
@@ -93,5 +93,31 @@ export function PaymentPicker({ value, onChange, onWallet }: { value: PaymentMet
       </div>
       {methods.some((m) => m.appOnly) ? <p className="mt-2 text-xs text-slate-500 font-medium">UPI and card payments need our payment SDK, which is not on the website yet. Use the FreshBhoj app for those.</p> : null}
     </div>
+  );
+}
+
+const WEEK: Array<{ key: string; letter: string; label: string }> = [
+  { key: "MONDAY", letter: "M", label: "Mon" },
+  { key: "TUESDAY", letter: "T", label: "Tue" },
+  { key: "WEDNESDAY", letter: "W", label: "Wed" },
+  { key: "THURSDAY", letter: "T", label: "Thu" },
+  { key: "FRIDAY", letter: "F", label: "Fri" },
+  { key: "SATURDAY", letter: "S", label: "Sat" },
+  { key: "SUNDAY", letter: "S", label: "Sun" },
+];
+
+/** Compact Mon-Sun strip: green dots on delivery days. */
+export function WeekStrip({ days }: { days: readonly string[] }) {
+  return (
+    <ul className="flex gap-1.5" aria-label={`Delivers ${days.map((d) => d.slice(0, 3).toLowerCase()).join(", ")}`}>
+      {WEEK.map((d) => {
+        const on = days.includes(d.key);
+        return (
+          <li key={d.key} title={d.label} className={`w-7 h-7 rounded-full text-[11px] font-extrabold flex items-center justify-center ${on ? "bg-[#12865F] text-white" : "bg-slate-100 text-slate-300"}`}>
+            {d.letter}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

@@ -27,7 +27,7 @@ export default function HelpPage() {
   ].filter((x): x is NonNullable<typeof x> => x !== null);
 
   return (
-    <div className="fb-rise max-w-4xl">
+    <div className="fb-rise max-w-4xl mx-auto">
       <PageHeader title="Help & Support" subtitle="Talk to a real person, or find a quick answer below." back="/profile" />
 
       <section aria-label="Ask Bhoju" className="mb-6">

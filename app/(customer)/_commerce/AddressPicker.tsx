@@ -94,7 +94,7 @@ export default function AddressPicker({ value, onChange, onLoaded }: Props) {
   return (
     <div>
       {addresses.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-slate-200 p-6 text-center">
+        <div className="rounded-xl border-2 border-dashed border-slate-200 p-6 text-center">
           <p className="font-bold">No saved address yet</p>
           <p className="text-sm text-slate-500 mt-1">Add where you want your food delivered.</p>
         </div>
@@ -102,31 +102,32 @@ export default function AddressPicker({ value, onChange, onLoaded }: Props) {
         <ul className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Delivery address">
           {addresses.map((a) => {
             const selected = a.id === value;
+            const Icon = a.label === "WORK" ? Briefcase : a.label === "HOME" ? Home : MapPin;
             return (
-              <li key={a.id} className="flex flex-col">
+              <li key={a.id} className={`flex flex-col rounded-xl transition-all ${selected ? "bg-[#F2FBF6] ring-2 ring-[#12865F]" : "bg-white ring-1 ring-slate-200 hover:ring-slate-300"}`}>
                 <button
                   type="button"
                   role="radio"
                   aria-checked={selected}
                   onClick={() => onChange(a.id)}
-                  className={`w-full flex-1 text-left rounded-2xl border-2 p-4 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${
-                    selected ? "border-[#12865F] bg-[#EEFBF4]" : "border-slate-200 bg-white hover:border-slate-300"
-                  }`}
+                  className="w-full flex-1 text-left rounded-xl p-4 pb-2 flex gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]"
                 >
-                  <span className="flex items-center gap-2 font-extrabold">
-                    {a.label === "WORK" ? <Briefcase size={16} /> : a.label === "HOME" ? <Home size={16} /> : <MapPin size={16} />}
-                    {addressTitle(a)}
-                    {a.isDefault ? <span className="text-[10px] uppercase tracking-wide bg-white border border-slate-200 rounded-full px-2 py-0.5 text-slate-500">Default</span> : null}
-                    {selected ? <Check size={18} className="ml-auto text-[#12865F]" /> : null}
+                  <span className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${selected ? "bg-[#12865F] text-white" : "bg-slate-100 text-slate-500"}`}><Icon size={18} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 font-extrabold">
+                      {addressTitle(a)}
+                      {a.isDefault ? <span className="text-[10px] uppercase tracking-wide bg-slate-100 rounded-full px-2 py-0.5 text-slate-500">Default</span> : null}
+                      {selected ? <Check size={18} className="ml-auto text-[#12865F]" /> : null}
+                    </span>
+                    <span className="block mt-1 text-sm text-slate-600 font-medium leading-snug">{addressLine(a)}</span>
+                    {a.receiverName || a.receiverPhone ? (
+                      <span className="block mt-1 text-xs text-slate-400 font-semibold">{[a.receiverName, a.receiverPhone].filter(Boolean).join(" · ")}</span>
+                    ) : null}
                   </span>
-                  <span className="block mt-1.5 text-sm text-slate-600 font-medium">{addressLine(a)}</span>
-                  {a.receiverName || a.receiverPhone ? (
-                    <span className="block mt-1 text-xs text-slate-400 font-semibold">{[a.receiverName, a.receiverPhone].filter(Boolean).join(" · ")}</span>
-                  ) : null}
                 </button>
-                <div className="flex items-center gap-1 px-2 pt-1">
-                  <button type="button" onClick={() => setEditing(a)} aria-label={`Edit ${addressTitle(a)} address`} className="inline-flex items-center gap-1 h-8 px-3 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100"><Pencil size={13} /> Edit</button>
-                  <button type="button" onClick={() => { setDelError(null); setDeleting(a); }} aria-label={`Delete ${addressTitle(a)} address`} className="inline-flex items-center gap-1 h-8 px-3 rounded-full text-xs font-bold text-red-600 hover:bg-red-50"><Trash2 size={13} /> Delete</button>
+                <div className="flex items-center gap-1 px-3 pb-2.5 pl-[68px]">
+                  <button type="button" onClick={() => setEditing(a)} aria-label={`Edit ${addressTitle(a)} address`} className="inline-flex items-center gap-1 h-8 px-2.5 rounded-full text-xs font-bold text-slate-500 hover:bg-slate-100"><Pencil size={13} /> Edit</button>
+                  <button type="button" onClick={() => { setDelError(null); setDeleting(a); }} aria-label={`Delete ${addressTitle(a)} address`} className="inline-flex items-center gap-1 h-8 px-2.5 rounded-full text-xs font-bold text-slate-500 hover:text-red-600 hover:bg-red-50"><Trash2 size={13} /> Delete</button>
                 </div>
               </li>
             );

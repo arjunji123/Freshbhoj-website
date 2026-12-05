@@ -17,9 +17,9 @@ function FriendsHistory() {
   }, []);
   const date = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   return (
-    <section aria-label="Your friends" className="mt-6">
+    <section aria-label="Your friends" className="mt-8">
       <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-        <h2 className="font-extrabold text-xl text-[#0D1B1E]">Your friends</h2>
+        <h2 className="font-extrabold text-lg sm:text-xl tracking-tight text-[#0D1B1E]">Your friends</h2>
         {totals ? (
           <p className="text-sm font-bold text-slate-500">
             {totals.friendsJoined} {totals.friendsJoined === 1 ? "friend" : "friends"} joined · <span className="text-[#B88400]">{totals.totalCoinsEarned} coins earned</span>
@@ -102,22 +102,29 @@ export default function ReferralPage() {
     <div className="fb-rise">
       <PageHeader title="Refer & Earn" subtitle={d ? `Share your code. You get ${d.referrerBonusCoins} FreshBhoj Coins, your friend gets ${d.refereeBonusCoins}, the moment they sign up.` : "Share your code and you both earn FreshBhoj Coins."} />
       {ref.error ? <ErrorState message={ref.error} onRetry={ref.reload} /> : (
-        <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-6 items-start">
+        <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-6 lg:gap-8 items-start">
           <div className="flex flex-col gap-6">
-            <section aria-label="Your referral code" className="rounded-[2rem] text-white p-7 lg:p-9" style={{ background: GRADIENT }}>
-              <p className="text-sm font-bold text-white/80 flex items-center gap-2"><Gift size={16} /> Your code</p>
-              {ref.loading ? <Skeleton className="h-14 w-56 mt-3 !bg-white/25" /> : <p className="text-4xl lg:text-5xl font-extrabold tracking-[0.18em] mt-2 break-all">{d?.code}</p>}
-              <div className="flex flex-wrap gap-3 mt-6">
-                <button type="button" onClick={() => void copy()} disabled={!d} className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-white text-[#0C4A38] font-extrabold hover:bg-[#EEFBF4] disabled:opacity-60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                  {copied ? <><Check size={18} /> Copied</> : <><Copy size={18} /> Copy code</>}
-                </button>
-                <button type="button" onClick={() => void share()} disabled={!d} className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-white/15 font-bold hover:bg-white/25 disabled:opacity-60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Share2 size={18} /> Invite friends</button>
+            <section aria-label="Your referral code" className="relative overflow-hidden rounded-3xl text-white p-6 sm:p-9 text-center sm:text-left" style={{ background: GRADIENT }}>
+              <span aria-hidden className="pointer-events-none absolute -right-16 -top-16 w-60 h-60 rounded-full bg-white/10" />
+              <span aria-hidden className="pointer-events-none absolute -left-12 -bottom-24 w-56 h-56 rounded-full bg-white/[0.06]" />
+              <div className="relative">
+                <span className="inline-flex w-14 h-14 rounded-2xl bg-white/15 items-center justify-center"><Gift size={28} /></span>
+                <p className="text-sm font-semibold text-white/85 mt-4">Your referral code</p>
+                {ref.loading ? <Skeleton className="h-14 w-56 mt-3 !bg-white/25 mx-auto sm:mx-0" /> : (
+                  <p className="mt-2 inline-block rounded-2xl border-2 border-dashed border-white/50 bg-white/10 px-5 py-3 text-3xl sm:text-5xl font-extrabold tracking-[0.14em] break-all select-all">{d?.code}</p>
+                )}
+                <div className="grid sm:flex gap-3 mt-6">
+                  <button type="button" onClick={() => void copy()} disabled={!d} className="inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-white text-[#0C4A38] font-extrabold hover:bg-[#EEFBF4] disabled:opacity-60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                    {copied ? <><Check size={18} /> Copied</> : <><Copy size={18} /> Copy code</>}
+                  </button>
+                  <button type="button" onClick={() => void share()} disabled={!d} className="inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-white/15 ring-1 ring-white/30 font-bold hover:bg-white/25 disabled:opacity-60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Share2 size={18} /> Invite friends</button>
+                </div>
               </div>
             </section>
 
-            <div className="grid grid-cols-2 gap-4">
-              <Card className="p-5"><span className="w-11 h-11 rounded-2xl bg-[#FFF6D6] text-[#B88400] flex items-center justify-center"><Coins size={20} /></span><p className="text-sm font-bold text-slate-500 mt-3">Coins balance</p>{ref.loading ? <Skeleton className="h-8 w-16" /> : <p className="text-3xl font-extrabold text-[#0C4A38]">{d?.coinsBalance ?? 0}</p>}</Card>
-              <Card className="p-5"><span className="w-11 h-11 rounded-2xl bg-[#EEFBF4] text-[#12865F] flex items-center justify-center"><Users size={20} /></span><p className="text-sm font-bold text-slate-500 mt-3">Friends joined</p>{ref.loading ? <Skeleton className="h-8 w-16" /> : <p className="text-3xl font-extrabold text-[#0C4A38]">{d?.invitesCount ?? 0}</p>}</Card>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <Card className="p-4 sm:p-5 flex items-center gap-3 sm:gap-4"><span className="hidden min-[400px]:flex w-11 h-11 rounded-xl bg-[#FFF6D6] text-[#B88400] items-center justify-center shrink-0"><Coins size={20} /></span><span><span className="block text-xs sm:text-sm font-semibold text-slate-500">Coins balance</span>{ref.loading ? <Skeleton className="h-7 w-14" /> : <span className="block text-2xl font-extrabold text-[#0C4A38] leading-tight">{d?.coinsBalance ?? 0}</span>}</span></Card>
+              <Card className="p-4 sm:p-5 flex items-center gap-3 sm:gap-4"><span className="hidden min-[400px]:flex w-11 h-11 rounded-xl bg-[#EEFBF4] text-[#12865F] items-center justify-center shrink-0"><Users size={20} /></span><span><span className="block text-xs sm:text-sm font-semibold text-slate-500">Friends joined</span>{ref.loading ? <Skeleton className="h-7 w-14" /> : <span className="block text-2xl font-extrabold text-[#0C4A38] leading-tight">{d?.invitesCount ?? 0}</span>}</span></Card>
             </div>
           </div>
 

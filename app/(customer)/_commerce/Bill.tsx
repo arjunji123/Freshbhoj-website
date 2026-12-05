@@ -5,7 +5,7 @@ import { Row, card, inr } from "./ui";
 export default function Bill({ pricing, couponCode, coinsApplied, title = "Bill details" }: { pricing: PriceBreakdown; couponCode?: string | null; coinsApplied?: number; title?: string }) {
   const quoted = pricing.isQuoted !== false;
   return (
-    <section className={`${card} p-5`} aria-label={title}>
+    <section className={`${card} p-5 sm:p-6`} aria-label={title}>
       <h2 className="font-extrabold text-lg mb-4">{title}</h2>
       <div className="grid gap-2.5">
         <Row label="Items total" value={inr(pricing.itemsTotal)} />
@@ -16,7 +16,7 @@ export default function Bill({ pricing, couponCode, coinsApplied, title = "Bill 
           label="Delivery fee"
           value={!quoted ? "Calculated at checkout" : pricing.freeDeliveryApplied || pricing.deliveryFee === 0 ? <span className="text-[#12865F] font-extrabold">Free</span> : inr(pricing.deliveryFee)}
         />
-        <div className="h-px bg-slate-100 my-1" />
+        <div className="border-t border-dashed border-slate-200 my-1.5" />
         <Row strong label={quoted ? "To pay" : "Subtotal"} value={inr(pricing.totalAmount)} />
       </div>
       {quoted && !pricing.freeDeliveryApplied && pricing.amountToFreeDelivery > 0 ? (

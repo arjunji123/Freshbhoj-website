@@ -87,7 +87,7 @@ export default function SubscriptionPlanCard({ plan, kitchenId }: { plan: Subscr
   };
 
   return (
-    <article className={`${card} p-5 flex flex-col`}>
+    <article className={`${card} p-5 sm:p-6 flex flex-col ${plan.isPopular ? "ring-2 ring-[#12865F]/70" : ""}`}>
       {plan.isPopular ? <span className="self-start mb-2 inline-flex items-center h-6 px-2.5 rounded-full bg-[#12865F] text-white text-[11px] font-extrabold">Popular</span> : null}
       <h3 className="text-lg font-extrabold leading-snug">{plan.name}</h3>
       <p className="mt-2 flex items-baseline gap-2">
@@ -145,7 +145,7 @@ export default function SubscriptionPlanCard({ plan, kitchenId }: { plan: Subscr
               <PaymentPicker value={payment} onChange={setPayment} />
             </div>
 
-            <div className="h-px bg-slate-100" />
+            <div className="border-t border-dashed border-slate-200" />
             <Row strong label="Billing" value={`${inr(plan.priceRs)} / ${cycle}`} />
             <p className="text-sm text-slate-500 font-medium">The kitchen still needs to confirm this — you&apos;ll see it as pending until they approve it.</p>
             <InlineError>{error}</InlineError>

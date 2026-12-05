@@ -72,7 +72,7 @@ export default function EditProfilePage() {
   };
 
   return (
-    <div className="fb-rise max-w-2xl">
+    <div className="fb-rise max-w-2xl mx-auto">
       <PageHeader title="Edit profile" subtitle="Your name and photo show on your reviews and orders." back="/profile" />
       <Card className="p-6 lg:p-8">
         <div className="flex items-center gap-5 mb-8">

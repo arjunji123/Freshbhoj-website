@@ -2,11 +2,25 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Bell, ChevronRight, Coins, CreditCard, HeartHandshake, Heart, LifeBuoy, LogOut, MapPin, Pencil, Receipt, Settings, Sparkles, UserCheck, Wallet, Gift } from "lucide-react";
+import type { ComponentType, ReactNode } from "react";
+import { Bell, ChevronRight, CreditCard, Gift, Heart, HeartHandshake, LifeBuoy, LogOut, MapPin, Pencil, Receipt, Repeat, Settings, ShieldCheck, Sparkles, UserCheck, Wallet, Coins, RotateCcw, Trash2, ScrollText } from "lucide-react";
 import { useCustomerAuth } from "../../../lib/CustomerAuthProvider";
 import { profileApi, referralApi, walletApi } from "../../../lib/accountApi";
 import { WHATS_NEW } from "../../../lib/whatsNew";
-import { Avatar, Card, GRADIENT, RowLink, Skeleton, formatINR, useLoad } from "../_account/ui";
+import { Avatar, Card, RowLink, Skeleton, formatINR, useLoad } from "../_account/ui";
+
+type Row = { href: string; icon: ComponentType<{ size?: number; className?: string }>; title: string; subtitle?: string };
+
+function Group({ title, rows }: { title: string; rows: Row[] }) {
+  return (
+    <section aria-label={title}>
+      <h2 className="px-1 mb-2 text-sm font-bold text-slate-500">{title}</h2>
+      <Card className="divide-y divide-slate-100/80 overflow-hidden">
+        {rows.map((r) => <RowLink key={r.href + r.title} {...r} />)}
+      </Card>
+    </section>
+  );
+}
 
 export default function ProfilePage() {
   const { user, logout } = useCustomerAuth();
@@ -15,84 +29,105 @@ export default function ProfilePage() {
   const referral = useLoad(() => referralApi.me(), []);
   const [out, setOut] = useState(false);
 
-  const circles = [
+  const quick = [
     { label: "Orders", value: stats.data?.orderCount, href: "/orders", icon: Receipt },
     { label: "Favourites", value: stats.data?.favoriteCount, href: "/favourites", icon: Heart },
     { label: "Addresses", value: stats.data?.addressCount, href: "/profile/addresses", icon: MapPin },
     { label: "Following", value: stats.data?.followingCount, href: "/following", icon: UserCheck },
   ];
 
+  const account: Row[] = [
+    { href: "/profile/edit", icon: Pencil, title: "Edit profile", subtitle: "Name, email and photo" },
+    { href: "/profile/addresses", icon: MapPin, title: "Saved addresses", subtitle: "Where we deliver" },
+    { href: "/profile/payment-methods", icon: CreditCard, title: "Payment methods", subtitle: "Cards, UPI IDs and wallet" },
+    { href: "/profile/settings", icon: Settings, title: "Settings", subtitle: "Notifications, privacy and account" },
+  ];
+  const activity: Row[] = [
+    { href: "/orders", icon: Receipt, title: "Orders", subtitle: "Track and reorder" },
+    { href: "/subscriptions", icon: Repeat, title: "Meal plans", subtitle: "Your subscriptions" },
+    { href: "/my-fit", icon: HeartHandshake, title: "Bhoj Fit", subtitle: "Your daily targets and fit meals" },
+    { href: "/notifications", icon: Bell, title: "Notifications", subtitle: "Orders, meal plans and wallet" },
+    { href: "/referral", icon: Gift, title: "Refer & Earn", subtitle: referral.data ? `${referral.data.coinsBalance} FreshBhoj Coins` : "Invite friends, earn coins" },
+  ];
+  const help: Row[] = [
+    { href: "/profile/help", icon: LifeBuoy, title: "Help & Support", subtitle: "Contact us, read the FAQs" },
+    { href: "/profile/whats-new", icon: Sparkles, title: "What’s New", subtitle: WHATS_NEW[0]?.headline },
+  ];
+  const legal: Row[] = [
+    { href: "/terms-of-service", icon: ScrollText, title: "Terms of Service" },
+    { href: "/privacy-policy", icon: ShieldCheck, title: "Privacy Policy" },
+    { href: "/refund-policy", icon: RotateCcw, title: "Refund Policy" },
+    { href: "/delete-account", icon: Trash2, title: "Delete account" },
+  ];
+
   return (
-    <div className="fb-rise grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-6 items-start">
-      <section aria-label="Your profile" className="rounded-[2rem] text-white p-7 lg:p-9 lg:sticky lg:top-24" style={{ background: GRADIENT }}>
-        <div className="flex items-center gap-5">
-          <Avatar name={user?.fullName ?? null} image={user?.profileImage ?? null} size={88} />
-          <div className="min-w-0">
-            <h1 className="text-2xl lg:text-3xl font-extrabold truncate">{user?.fullName || "Welcome"}</h1>
-            <p className="text-white/80 font-semibold">{user?.phone}</p>
-            {user?.email ? <p className="text-white/70 text-sm truncate">{user.email}</p> : null}
+    <div className="fb-rise max-w-5xl mx-auto">
+      {/* Header */}
+      <section aria-label="Your profile" className="relative overflow-hidden rounded-3xl text-white px-5 py-6 sm:px-8 sm:py-8" style={{ background: "linear-gradient(135deg,#2BBE82 0%,#12865F 55%,#0C5A42 100%)" }}>
+        <span aria-hidden className="pointer-events-none absolute -right-16 -top-20 w-64 h-64 rounded-full bg-white/10" />
+        <span aria-hidden className="pointer-events-none absolute right-24 -bottom-24 w-56 h-56 rounded-full bg-white/[0.07]" />
+        <div className="relative flex items-center gap-4 sm:gap-6">
+          <span className="shrink-0 rounded-full ring-4 ring-white/30 overflow-hidden"><Avatar name={user?.fullName ?? null} image={user?.profileImage ?? null} size={80} /></span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight truncate">{user?.fullName || "Welcome"}</h1>
+            <p className="text-white/85 font-medium text-sm sm:text-base truncate">{user?.phone}{user?.email ? ` · ${user.email}` : ""}</p>
+            <Link href="/profile/edit" className="mt-3 inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-white text-[#0C4A38] text-sm font-bold hover:bg-[#EEFBF4] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+              <Pencil size={14} /> Edit profile
+            </Link>
           </div>
         </div>
-        <Link href="/profile/edit" className="mt-5 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white/15 hover:bg-white/25 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-          <Pencil size={16} /> Edit profile
-        </Link>
-        <div className="grid grid-cols-4 gap-3 mt-8">
-          {circles.map((c) => (
-            <Link key={c.label} href={c.href} className="group flex flex-col items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white rounded-2xl">
-              <span className="w-16 h-16 lg:w-[72px] lg:h-[72px] rounded-full bg-white/15 group-hover:bg-white/25 border border-white/25 flex flex-col items-center justify-center transition-colors">
-                {stats.loading ? <Skeleton className="w-7 h-5 !bg-white/25 !rounded-md" /> : <span className="text-xl font-extrabold leading-none">{c.value ?? "-"}</span>}
-              </span>
-              <span className="text-xs font-bold text-white/85 inline-flex items-center gap-1"><c.icon size={12} />{c.label}</span>
-            </Link>
+        <ul className="relative mt-6 grid grid-cols-4 rounded-2xl bg-white/12 backdrop-blur-sm divide-x divide-white/15">
+          {quick.map((c) => (
+            <li key={c.label}>
+              <Link href={c.href} className="flex flex-col items-center py-3 hover:bg-white/10 transition-colors first:rounded-l-2xl last:rounded-r-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white">
+                {stats.loading ? <Skeleton className="w-6 h-5 !bg-white/25 !rounded-md" /> : <span className="text-lg sm:text-xl font-extrabold leading-tight">{c.value ?? "-"}</span>}
+                <span className="text-[11px] sm:text-xs font-semibold text-white/85 mt-0.5">{c.label}</span>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
-      <div className="flex flex-col gap-6">
-        <div className="grid sm:grid-cols-2 gap-4">
-          <BalanceTile href="/wallet" icon={Wallet} label="Wallet" loading={wallet.loading} value={wallet.data ? formatINR(wallet.data.balanceRs) : "-"} />
-          <BalanceTile href="/referral" icon={Coins} label="FreshBhoj Coins" loading={referral.loading} value={referral.data ? String(referral.data.coinsBalance) : "-"} />
+      {/* Wallet + coins */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-4 sm:mt-5">
+        <Balance href="/wallet" icon={Wallet} label="Wallet balance" loading={wallet.loading} value={wallet.data ? formatINR(wallet.data.balanceRs) : "-"} />
+        <Balance href="/referral" icon={Coins} label="FreshBhoj Coins" tone="gold" loading={referral.loading} value={referral.data ? String(referral.data.coinsBalance) : "-"} />
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6 mt-7 items-start">
+        <div className="flex flex-col gap-6">
+          <Group title="Account" rows={account} />
+          <Group title="Help" rows={help} />
         </div>
+        <div className="flex flex-col gap-6">
+          <Group title="Activity" rows={activity} />
+          <Group title="Legal" rows={legal} />
+        </div>
+      </div>
 
-        <Card className="divide-y divide-slate-100 overflow-hidden">
-          <RowLink href="/profile/addresses" icon={MapPin} title="Saved addresses" subtitle="Where we deliver" />
-          <RowLink href="/profile/payment-methods" icon={CreditCard} title="Payment methods" subtitle="Cards, UPI IDs and wallet" />
-          <RowLink href="/referral" icon={Gift} title="Refer & Earn" subtitle={referral.data ? `${referral.data.coinsBalance} FreshBhoj Coins` : "Invite friends, earn coins"} />
-          <RowLink href="/notifications" icon={Bell} title="Notifications" subtitle="Orders, meal plans and wallet" />
-          <RowLink href="/my-fit" icon={HeartHandshake} title="Bhoj Fit" subtitle="Your daily targets and fit meals" />
-        </Card>
-
-        <Card className="divide-y divide-slate-100 overflow-hidden">
-          <RowLink href="/profile/settings" icon={Settings} title="Settings" subtitle="Notifications, privacy and account" />
-          <RowLink href="/profile/whats-new" icon={Sparkles} title="What’s New" subtitle={WHATS_NEW[0]?.headline} />
-          <RowLink href="/profile/help" icon={LifeBuoy} title="Help & Support" subtitle="Contact us, read the FAQs" />
-        </Card>
-
-        <Card className="overflow-hidden">
-          <button
-            type="button"
-            disabled={out}
-            onClick={async () => { setOut(true); await logout(); }}
-            className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-red-50 transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-500"
-          >
-            <span className="w-11 h-11 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center"><LogOut size={20} /></span>
-            <span className="font-bold text-red-600">{out ? "Signing out…" : "Log out"}</span>
-          </button>
-        </Card>
+      <div className="mt-6 flex justify-center">
+        <button
+          type="button"
+          disabled={out}
+          onClick={async () => { setOut(true); await logout(); }}
+          className="inline-flex items-center justify-center gap-2 h-12 w-full sm:w-auto sm:px-10 rounded-full bg-white text-red-600 font-bold shadow-[0_1px_2px_rgba(16,42,32,0.05)] ring-1 ring-red-100 hover:bg-red-50 transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
+        >
+          <LogOut size={18} /> {out ? "Signing out…" : "Log out"}
+        </button>
       </div>
     </div>
   );
 }
 
-function BalanceTile({ href, icon: Icon, label, value, loading }: { href: string; icon: typeof Wallet; label: string; value: string; loading: boolean }) {
+function Balance({ href, icon: Icon, label, value, loading, tone }: { href: string; icon: typeof Wallet; label: string; value: string; loading: boolean; tone?: "gold" }): ReactNode {
   return (
-    <Link href={href} className="group rounded-3xl bg-white border border-slate-200/70 p-5 hover:border-[#12865F]/40 hover:shadow-[0_24px_50px_-28px_rgba(12,74,56,0.4)] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
-      <span className="flex items-center justify-between">
-        <span className="w-11 h-11 rounded-2xl bg-[#EEFBF4] text-[#12865F] flex items-center justify-center"><Icon size={20} /></span>
-        <ChevronRight size={18} className="text-slate-300 group-hover:text-[#12865F] transition-colors" />
+    <Link href={href} className="group flex items-center gap-3 sm:gap-4 rounded-2xl bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(16,42,32,0.05),0_10px_30px_-14px_rgba(16,42,32,0.14)] ring-1 ring-slate-900/[0.04] hover:ring-[#12865F]/40 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
+      <span className={`hidden min-[400px]:flex w-11 h-11 rounded-xl items-center justify-center shrink-0 ${tone === "gold" ? "bg-[#FFF6D6] text-[#B88400]" : "bg-[#EEFBF4] text-[#12865F]"}`}><Icon size={20} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs sm:text-sm font-semibold text-slate-500 truncate">{label}</span>
+        {loading ? <Skeleton className="h-7 w-20 mt-1" /> : <span className="block text-xl sm:text-2xl font-extrabold text-[#0C4A38] leading-tight">{value}</span>}
       </span>
-      <span className="block text-sm font-bold text-slate-500 mt-4">{label}</span>
-      {loading ? <Skeleton className="h-8 w-24 mt-1" /> : <span className="block text-3xl font-extrabold text-[#0C4A38]">{value}</span>}
+      <ChevronRight size={18} className="text-slate-300 group-hover:text-[#12865F] transition-colors shrink-0" />
     </Link>
   );
 }

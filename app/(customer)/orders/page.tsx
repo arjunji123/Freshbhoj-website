@@ -80,24 +80,26 @@ export default function OrdersPage() {
       {pending.length ? (
         <section className="mb-6 grid gap-3 md:grid-cols-3" aria-label="Orders waiting for a review">
           {pending.map((p) => (
-            <Link key={p.orderId} href={`/orders/${p.orderId}#review`} className={`${card} p-4 flex items-center gap-3 hover:border-[#12865F] transition-colors`}>
-              <Thumb src={p.highlightItem?.imageUrl ?? p.kitchen.logoUrl} size={48} />
+            <Link key={p.orderId} href={`/orders/${p.orderId}#review`} className={`${card} p-3.5 flex items-center gap-3 hover:shadow-[0_8px_24px_-8px_rgba(18,134,95,0.25)] transition-shadow focus-visible:outline-2 focus-visible:outline-[#12865F]`}>
+              <Thumb src={p.highlightItem?.imageUrl ?? p.kitchen.logoUrl} size={52} />
               <div className="min-w-0 flex-1">
                 <p className="font-extrabold truncate">How was {p.kitchen.name}?</p>
                 <p className="text-xs text-slate-500 font-semibold truncate">{p.highlightItem?.name ?? `Order ${p.orderNumber}`}</p>
               </div>
-              <span className="inline-flex items-center gap-1 text-sm font-extrabold text-[#12865F]"><Star size={15} /> Rate</span>
+              <span className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-[#FFF6D6] text-sm font-extrabold text-[#8A5A00]"><Star size={14} className="fill-current" /> Rate</span>
             </Link>
           ))}
         </section>
       ) : null}
 
-      <div className="flex flex-wrap gap-2 mb-6" role="tablist" aria-label="Filter orders">
-        {FILTERS.map((f, i) => (
-          <button key={f.label} type="button" role="tab" aria-selected={filter === i} onClick={() => setFilter(i)} className={`h-10 px-5 rounded-full border-2 text-sm font-bold transition-colors ${filter === i ? "border-[#12865F] bg-[#EEFBF4] text-[#0C4A38]" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}>
-            {f.label}
-          </button>
-        ))}
+      <div className="-mx-4 px-4 sm:mx-0 sm:px-0 mb-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex gap-2 w-max" role="tablist" aria-label="Filter orders">
+          {FILTERS.map((f, i) => (
+            <button key={f.label} type="button" role="tab" aria-selected={filter === i} onClick={() => setFilter(i)} className={`h-10 px-5 rounded-full text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${filter === i ? "bg-[#0D1B1E] text-white" : "bg-white ring-1 ring-slate-200 text-slate-600 hover:ring-slate-300"}`}>
+              {f.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {notice ? (
@@ -110,36 +112,41 @@ export default function OrdersPage() {
       {error && !orders ? (
         <ErrorState message={error} onRetry={() => void load(1, true)} />
       ) : orders === null ? (
-        <div className="grid gap-4 xl:grid-cols-2" aria-busy="true">
-          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-40" />)}
+        <div className="grid gap-4 lg:grid-cols-2" aria-busy="true">
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-44" />)}
         </div>
       ) : orders.length === 0 ? (
-        <EmptyState icon={<Receipt size={36} />} title={filter === 0 ? "No orders yet" : `No ${FILTERS[filter].label.toLowerCase()} orders`} text="When you order, it shows up here so you can track it and order again in one tap." href="/explore" cta="Find a meal" />
+        <EmptyState icon={<Receipt size={44} strokeWidth={1.6} />} title={filter === 0 ? "No orders yet" : `No ${FILTERS[filter].label.toLowerCase()} orders`} text="When you order, it shows up here so you can track it and order again in one tap." href="/explore" cta="Explore meals" />
       ) : (
         <>
-          <ul className="grid gap-4 xl:grid-cols-2">
+          <ul className="grid gap-4 lg:grid-cols-2">
             {orders.map((o) => (
-              <li key={o.id} className={`${card} p-5 flex flex-col`}>
-                <Link href={`/orders/${o.id}`} className="flex gap-4 group">
-                  <div className="flex -space-x-3 shrink-0">
-                    {(o.thumbnails.length ? o.thumbnails.slice(0, 3) : [null]).map((t, i) => <span key={i} className="rounded-2xl ring-2 ring-white"><Thumb src={t} size={64} /></span>)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="font-extrabold truncate group-hover:text-[#12865F]">{o.kitchen.name}</p>
-                      <StatusPill status={o.status} label={o.statusLabel} />
+              <li key={o.id} className={`${card} overflow-hidden flex flex-col hover:shadow-[0_10px_28px_-10px_rgba(15,23,42,0.18)] transition-shadow`}>
+                <Link href={`/orders/${o.id}`} className="flex gap-4 p-4 sm:p-5 group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#12865F]">
+                  <div className="relative shrink-0 w-[88px] h-[88px] sm:w-[104px] sm:h-[104px]">
+                    <div className="w-full h-full [&>*]:!w-full [&>*]:!h-full">
+                      <Thumb src={o.thumbnails[0] ?? null} size={104} round="rounded-2xl" />
                     </div>
-                    <p className="text-sm text-slate-500 font-medium truncate mt-0.5">{o.itemSummary}</p>
-                    <p className="text-xs text-slate-400 font-semibold mt-1">#{o.orderNumber} · {formatDateTime(o.placedAt)}</p>
+                    {o.thumbnails.length > 1 ? (
+                      <span className="absolute -bottom-1.5 -right-1.5 h-6 min-w-6 px-1.5 rounded-full bg-white shadow ring-1 ring-slate-900/10 text-[11px] font-extrabold text-slate-600 flex items-center justify-center">+{o.thumbnails.length - 1}</span>
+                    ) : null}
+                  </div>
+                  <div className="min-w-0 flex-1 flex flex-col">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-extrabold text-[17px] leading-tight truncate group-hover:text-[#12865F] transition-colors">{o.kitchen.name}</p>
+                    </div>
+                    <div className="mt-1.5"><StatusPill status={o.status} label={o.statusLabel} /></div>
+                    <p className="text-sm text-slate-500 font-medium line-clamp-2 mt-2">{o.itemSummary}</p>
+                    <p className="text-xs text-slate-400 font-semibold mt-auto pt-1.5">#{o.orderNumber} · {formatDateTime(o.placedAt)}</p>
                   </div>
                 </Link>
-                <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                <div className="mt-auto px-4 sm:px-5 py-3 bg-slate-50/70 flex items-center justify-between gap-3">
                   <p className="font-extrabold text-lg tabular-nums">{inr(o.totalAmount)}</p>
                   <div className="flex gap-2">
                     {o.isActive ? <Link href={`/orders/${o.id}`} className={`${btnGhost} !h-10`}>Track</Link> : null}
                     {o.status === "DELIVERED" && !o.isRated ? <Link href={`/orders/${o.id}#review`} className={`${btnGhost} !h-10`}><Star size={15} /> Rate</Link> : null}
                     {o.canReorder ? (
-                      <button type="button" disabled={reordering === o.id} onClick={() => void reorder(o)} className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-[#12865F] text-white text-sm font-extrabold hover:bg-[#0f7351] disabled:opacity-60">
+                      <button type="button" disabled={reordering === o.id} onClick={() => void reorder(o)} className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-[#12865F] text-white text-sm font-extrabold hover:bg-[#0f7351] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
                         {reordering === o.id ? <Spinner className="w-4 h-4" /> : <RotateCw size={15} />} Reorder
                       </button>
                     ) : null}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BadgeCheck, ChevronLeft, ChevronRight, Heart, Pause, Play, ShoppingBag, X } from "lucide-react";
 import { rupees as rupeesOf, storiesApi } from "../../../lib/browseApi";
 import type { KitchenStoryGroup } from "../../../lib/browseTypes";
-import { Img, Skeleton } from "./ui";
+import { Img, InitialsMark, Skeleton } from "./ui";
 
 export function StoriesRailSkeleton() {
   return (
@@ -23,7 +23,7 @@ export function StoriesRailSkeleton() {
 export function StoriesRail({ groups, onOpen }: { groups: KitchenStoryGroup[]; onOpen: (index: number) => void }) {
   if (groups.length === 0) return null;
   return (
-    <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1 [scrollbar-width:none]" role="list" aria-label="Kitchen stories">
+    <div className="fb-rail !gap-3 sm:!gap-4 pb-2 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0" role="list" aria-label="Kitchen stories">
       {groups.map((g, i) => (
         <button
           key={g.kitchen.id}
@@ -34,8 +34,8 @@ export function StoriesRail({ groups, onOpen }: { groups: KitchenStoryGroup[]; o
           aria-label={`${g.kitchen.name}, ${g.storyCount} stories${g.hasUnseen ? ", new" : ""}`}
         >
           <span className={`p-[3px] rounded-full ${g.hasUnseen ? "bg-[conic-gradient(from_180deg,#2BBE82,#12865F,#FFC21A,#2BBE82)]" : "bg-slate-300"}`}>
-            <span className="block p-[3px] rounded-full bg-[#F3F8F8]">
-              <Img src={g.kitchen.logoUrl || g.coverImage} alt="" className="w-[68px] h-[68px] rounded-full object-cover group-hover:scale-105 transition-transform" />
+            <span className="block p-[3px] rounded-full bg-[#FAFCFB]">
+              <Img src={g.kitchen.logoUrl || g.coverImage} alt="" fallback={<InitialsMark name={g.kitchen.name} className="text-xl" />} className="w-[68px] h-[68px] rounded-full object-cover group-hover:scale-105 transition-transform motion-reduce:transition-none" />
             </span>
           </span>
           <span className="text-xs font-bold text-slate-700 truncate w-full text-center">{g.kitchen.name}</span>

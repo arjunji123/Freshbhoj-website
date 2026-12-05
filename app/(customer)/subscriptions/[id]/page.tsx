@@ -8,12 +8,12 @@ import { favouritesApi } from "../../../../lib/accountApi";
 import { subscriptionsApi } from "../../../../lib/commerceApi";
 import type { CustomerSubscriptionDetail, SubscriptionDeliveryEntry } from "../../../../lib/commerceTypes";
 import SwapMealModal from "../../_commerce/SwapMealModal";
-import { dayMonth } from "../../_commerce/subsShared";
+import { WeekStrip, dayMonth } from "../../_commerce/subsShared";
 import { DAY_SHORT, ErrorState, InlineError, Modal, Row, Skeleton, Spinner, SubStatusPill, Thumb, btnGhost, btnPrimary, card, errMsg, formatDate, humanize, inr } from "../../_commerce/ui";
 
 const DOT: Record<SubscriptionDeliveryEntry["status"], string> = { SCHEDULED: "bg-slate-300", DISPATCHED: "bg-[#12865F]", SKIPPED: "bg-red-500" };
 const PAUSE_DAYS = [7, 14, 30];
-const dayChip = (on: boolean) => `h-10 px-5 rounded-full border-2 text-sm font-bold ${on ? "border-[#12865F] bg-[#EEFBF4] text-[#0C4A38]" : "border-slate-200 text-slate-600"}`;
+const dayChip = (on: boolean) => `h-10 px-5 rounded-full text-sm font-bold transition-colors ${on ? "bg-[#12865F] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200/80"}`;
 
 export default function SubscriptionDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -66,16 +66,16 @@ export default function SubscriptionDetailPage() {
   const kitchenFavs = sub ? favs.filter((f) => f.kitchenId === sub.kitchen.id) : [];
 
   const back = (
-    <Link href="/subscriptions" className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-[#12865F] mb-3">
+    <Link href="/subscriptions" className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-[#12865F] mt-1">
       <ArrowLeft size={16} /> All meal plans
     </Link>
   );
 
   if (!sub)
     return error ? (
-      <div>{back}<ErrorState message={error} onRetry={() => void load()} /></div>
+      <div>{back}<div className="mt-6"><ErrorState message={error} onRetry={() => void load()} /></div></div>
     ) : (
-      <div aria-busy="true">{back}<Skeleton className="h-10 w-72 mb-6" /><div className="grid gap-6 lg:grid-cols-[1fr_380px]"><Skeleton className="h-96" /><Skeleton className="h-64" /></div></div>
+      <div aria-busy="true">{back}<Skeleton className="h-10 w-72 mb-6" /><div className="grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_380px]"><Skeleton className="h-96" /><Skeleton className="h-64" /></div></div>
     );
 
   const cycle = sub.billingCycle === "WEEKLY" ? "week" : "month";
@@ -87,26 +87,34 @@ export default function SubscriptionDetailPage() {
   return (
     <div>
       {back}
-      <div className="flex flex-wrap items-center gap-3 mb-6">
-        <Thumb src={sub.kitchen.logoUrl} size={52} />
-        <div className="min-w-0">
-          <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight">{sub.kitchen.name}</h1>
-          <p className="text-sm text-slate-500 font-semibold">{sub.planName}</p>
-          <p className="text-sm text-slate-500 font-medium">{sub.mealsPerDay}× daily · {humanize(sub.deliveryTime)} · {inr(sub.pricePerCycle)}/{cycle}</p>
+      <div className={`${card} overflow-hidden mt-3 mb-6`}>
+        <div className="flex items-center gap-4 p-4 sm:p-6 bg-gradient-to-r from-[#EAF8F0] via-[#F4FBF7] to-white">
+          <Thumb src={sub.kitchen.logoUrl} size={68} round="rounded-2xl" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-[22px] sm:text-3xl font-extrabold tracking-tight leading-tight">{sub.kitchen.name}</h1>
+              <SubStatusPill status={sub.status} />
+            </div>
+            <p className="text-[15px] text-slate-600 font-bold mt-0.5">{sub.planName}</p>
+            <p className="text-sm text-slate-500 font-medium">{sub.mealsPerDay}× daily · {humanize(sub.deliveryTime)} · {inr(sub.pricePerCycle)}/{cycle}</p>
+          </div>
         </div>
-        <SubStatusPill status={sub.status} />
+        <div className="px-4 sm:px-6 py-3 border-t border-slate-100 flex items-center gap-3 flex-wrap">
+          <span className="text-xs font-extrabold uppercase tracking-wide text-slate-400">Delivers</span>
+          <WeekStrip days={sub.deliveryDays} />
+        </div>
       </div>
       {sub.status === "REJECTED" && sub.rejectionReason ? <p className="text-sm font-semibold text-red-700 bg-red-50 rounded-2xl px-4 py-3 mb-4">{sub.rejectionReason}</p> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
-        <div className="grid gap-5">
+      <div className="grid gap-6 lg:gap-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_380px] items-start">
+        <div className="grid gap-5 grid-cols-[minmax(0,1fr)]">
           {sub.deliverySchedule.length > 0 ? (
-            <section className={`${card} p-5 lg:p-6`} aria-label="Delivery schedule">
+            <section className={`${card} p-5 sm:p-6`} aria-label="Delivery schedule">
               <h2 className="flex items-center gap-2 font-extrabold text-lg mb-4"><CalendarDays size={17} className="text-slate-500" /> Delivery schedule</h2>
-              <ul className="flex gap-4 overflow-x-auto pb-1" aria-label="Delivery calendar">
+              <ul className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1" aria-label="Delivery calendar">
                 {sub.deliverySchedule.map((d) => (
-                  <li key={d.date} className="flex flex-col items-center gap-1 shrink-0">
-                    <span className="text-xs text-slate-400 font-semibold">{new Date(d.date).toLocaleDateString("en-IN", { weekday: "short" })}</span>
+                  <li key={d.date} className={`flex flex-col items-center gap-1 shrink-0 w-12 py-2 rounded-2xl ${d.status === "SCHEDULED" ? "bg-slate-50" : d.status === "DISPATCHED" ? "bg-[#EEFBF4]" : "bg-red-50"}`}>
+                    <span className="text-[11px] text-slate-400 font-bold uppercase">{new Date(d.date).toLocaleDateString("en-IN", { weekday: "short" })}</span>
                     <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold text-white ${DOT[d.status]}`} title={humanize(d.status)}>{new Date(d.date).getDate()}</span>
                   </li>
                 ))}
@@ -119,10 +127,10 @@ export default function SubscriptionDetailPage() {
             </section>
           ) : null}
 
-          <section className={`${card} p-5 lg:p-6`} aria-label="Next delivery">
+          <section className={`${card} p-5 sm:p-6`} aria-label="Next delivery">
             <h2 className="text-xs font-extrabold uppercase tracking-wide text-slate-400 mb-3">{nextDelivery ? "Next delivery" : "Delivery"}</h2>
             <div className="flex items-center gap-4">
-              <Thumb src={nextDelivery?.meal?.images?.[0]} size={56} />
+              <Thumb src={nextDelivery?.meal?.images?.[0]} size={72} round="rounded-2xl" />
               <div className="min-w-0 flex-1">
                 <p className="font-extrabold">{nextDelivery?.meal?.name ?? "Kitchen's choice"}</p>
                 <p className="text-xs text-slate-400 font-semibold mt-0.5">{nextDelivery ? dayMonth(nextDelivery.date) : "No upcoming delivery scheduled"}</p>
@@ -132,7 +140,7 @@ export default function SubscriptionDetailPage() {
           </section>
 
           {kitchenFavs.length > 0 ? (
-            <section className={`${card} p-5 lg:p-6`} aria-label="Swap with a favourite">
+            <section className={`${card} p-5 sm:p-6`} aria-label="Swap with a favourite">
               <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-400 mb-2"><Heart size={14} /> Swap with a favourite</h2>
               <ul className="divide-y divide-slate-100">
                 {kitchenFavs.map((m) => (
@@ -147,7 +155,7 @@ export default function SubscriptionDetailPage() {
           ) : null}
 
           {upcoming.length > 0 ? (
-            <section className={`${card} p-5 lg:p-6`} aria-label="Upcoming deliveries">
+            <section className={`${card} p-5 sm:p-6`} aria-label="Upcoming deliveries">
               <h2 className="font-extrabold text-lg mb-2">Upcoming deliveries</h2>
               <ul className="divide-y divide-slate-100">
                 {upcoming.map((d) => (
@@ -169,7 +177,7 @@ export default function SubscriptionDetailPage() {
           ) : null}
 
           {sub.billingHistory.length ? (
-            <section className={`${card} p-5 lg:p-6`} aria-label="Billing history">
+            <section className={`${card} p-5 sm:p-6`} aria-label="Billing history">
               <h2 className="font-extrabold text-lg mb-3">Billing</h2>
               <ul className="divide-y divide-slate-100">
                 {sub.billingHistory.map((b) => (
@@ -183,20 +191,20 @@ export default function SubscriptionDetailPage() {
           ) : null}
         </div>
 
-        <aside className="grid gap-5 lg:sticky lg:top-[92px]">
+        <aside className="grid gap-5 grid-cols-[minmax(0,1fr)] lg:sticky lg:top-24">
           {["ACTIVE", "PAUSED", "PENDING"].includes(sub.status) ? (
-            <section className={`${card} p-5 grid gap-3`} aria-label="Manage">
+            <section className={`${card} p-5 sm:p-6 grid gap-3`} aria-label="Manage">
               {sub.status === "PENDING" ? <p className="text-sm font-semibold text-amber-700 bg-amber-50 rounded-2xl px-4 py-3">Waiting for the kitchen to confirm. You can cancel until then.</p> : null}
               {sub.status === "ACTIVE" ? <button type="button" onClick={() => { setActionError(null); setPauseOpen(true); }} className={btnGhost}><Pause size={16} /> Pause</button> : null}
               {sub.status === "PAUSED" ? (
                 <button type="button" disabled={busy === "resume"} onClick={() => void run("resume")} className={btnPrimary}>{busy === "resume" ? <Spinner /> : <Play size={16} />} {busy === "resume" ? "Resuming…" : "Resume"}</button>
               ) : null}
-              <button type="button" disabled={busy === "cancel"} onClick={() => { setActionError(null); setCancelOpen(true); }} className="inline-flex items-center justify-center gap-2 h-11 rounded-full border-2 border-red-200 text-red-600 font-bold text-sm hover:bg-red-50 disabled:opacity-60"><XCircle size={16} /> {busy === "cancel" ? "Cancelling…" : "Cancel plan"}</button>
+              <button type="button" disabled={busy === "cancel"} onClick={() => { setActionError(null); setCancelOpen(true); }} className="inline-flex items-center justify-center gap-2 h-11 rounded-full border border-red-200 text-red-600 font-bold text-sm hover:bg-red-50 disabled:opacity-60"><XCircle size={16} /> {busy === "cancel" ? "Cancelling…" : "Cancel plan"}</button>
               {!pauseOpen && !cancelOpen ? <InlineError>{actionError}</InlineError> : null}
             </section>
           ) : null}
 
-          <section className={`${card} p-5`} aria-label="Plan details">
+          <section className={`${card} p-5 sm:p-6`} aria-label="Plan details">
             <h2 className="font-extrabold text-lg mb-4">Plan details</h2>
             <div className="grid gap-2.5">
               <Row label="Diet" value={humanize(sub.foodType)} />
@@ -205,7 +213,7 @@ export default function SubscriptionDetailPage() {
               <Row label="Slot" value={humanize(sub.deliveryTime)} />
               <Row label="Starts" value={formatDate(sub.startDate)} />
               <Row label="Payment" value={sub.paymentMethod === "COD" ? "Cash on delivery" : humanize(sub.paymentMethod)} />
-              <div className="h-px bg-slate-100 my-1" />
+              <div className="border-t border-dashed border-slate-200 my-1.5" />
               <Row strong label={`Per ${cycle}`} value={inr(sub.pricePerCycle)} />
             </div>
             {sub.status === "PAUSED" ? <p className="mt-4 text-xs font-bold text-slate-500 bg-slate-50 rounded-xl px-3 py-2">{sub.pausedUntil ? `Paused until ${dayMonth(sub.pausedUntil)}` : "Paused indefinitely"}</p> : null}

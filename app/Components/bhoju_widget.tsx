@@ -222,7 +222,7 @@ export default function BhojuWidget() {
   if (pathname.startsWith("/partner")) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 md:bottom-5 md:right-5 z-[110] flex flex-col items-end gap-3 font-sans">
+    <div className="fb-bhoju-fab fixed bottom-4 right-4 md:bottom-5 md:right-5 z-[110] flex flex-col items-end gap-3 font-sans">
       {open && (
         <div role="dialog" aria-label="Chat with Bhoju" className="flex flex-col w-[min(370px,calc(100vw-2rem))] h-[min(580px,calc(100dvh-2rem))] overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_-20px_rgba(7,38,27,0.55)] ring-1 ring-brand-900/10">
           <div className="relative h-[36%] shrink-0 bg-[radial-gradient(circle_at_50%_55%,#12865F_0%,#0C4A38_45%,#07261B_100%)]">

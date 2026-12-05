@@ -7,7 +7,7 @@ import { notificationsApi } from "../../../lib/accountApi";
 import { useRouter } from "next/navigation";
 import { setUnreadTotal } from "../../../lib/useNotificationUnread";
 import type { CustomerNotification, NotificationCategory, NotificationReadResult } from "../../../lib/accountTypes";
-import { Card, EmptyState, ErrorState, LoadMore, PageHeader, SkeletonList, errMsg, usePaged, useToast } from "../_account/ui";
+import { Card, EmptyState, ErrorState, LoadMore, PageHeader, Pills, SkeletonList, errMsg, usePaged, useToast } from "../_account/ui";
 
 type Filter = "ALL" | NotificationCategory;
 const FILTERS: Array<{ key: Filter; label: string }> = [
@@ -98,26 +98,28 @@ export default function NotificationsPage() {
     }
   };
 
+  const groups: Array<{ label: string; items: CustomerNotification[] }> = [];
+  for (const n of list.items) {
+    const label = dayLabel(n.createdAt);
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.items.push(n);
+    else groups.push({ label, items: [n] });
+  }
   const total = filter === "ALL" ? counts.ALL ?? 0 : counts[filter] ?? 0;
   return (
-    <div className="fb-rise max-w-4xl">
+    <div className="fb-rise max-w-3xl mx-auto">
       <PageHeader
         title="Notifications"
         subtitle={total > 0 ? `${total} unread${filter === "ALL" ? "" : " here"}` : "Updates on your orders, meal plans and wallet."}
         action={total > 0 ? (
-          <button type="button" onClick={() => void markAll()} disabled={marking} className="shrink-0 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#EEFBF4] text-[#0C4A38] font-bold hover:bg-[#dff6ea] disabled:opacity-60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
+          <button type="button" onClick={() => void markAll()} disabled={marking} className="shrink-0 inline-flex items-center gap-2 h-10 px-4 sm:px-5 rounded-full bg-[#EEFBF4] text-[#0C4A38] text-sm font-bold hover:bg-[#dff6ea] disabled:opacity-60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
             <CheckCheck size={17} /> {marking ? "Marking…" : filter === "ALL" ? "Mark all read" : "Mark these read"}
           </button>
         ) : undefined}
       />
 
-      <div role="tablist" aria-label="Notification categories" className="flex gap-2 overflow-x-auto pb-1 mb-6">
-        {FILTERS.map((f) => (
-          <button key={f.key} role="tab" type="button" aria-selected={filter === f.key} onClick={() => setFilter(f.key)} className={`shrink-0 inline-flex items-center gap-2 h-11 px-5 rounded-full text-sm font-bold border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${filter === f.key ? "bg-[#12865F] border-[#12865F] text-white" : "bg-white border-slate-200 text-slate-700 hover:border-[#12865F]"}`}>
-            {f.label}
-            {counts[f.key] ? <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-extrabold flex items-center justify-center ${filter === f.key ? "bg-white text-[#0C4A38]" : "bg-[#FFC21A] text-[#0D1B1E]"}`}>{counts[f.key]}</span> : null}
-          </button>
-        ))}
+      <div className="mb-6">
+        <Pills label="Notification categories" items={FILTERS.map((f) => ({ key: f.key, label: f.label, badge: counts[f.key] }))} value={filter} onChange={setFilter} />
       </div>
 
       <div role="tabpanel">
@@ -125,34 +127,33 @@ export default function NotificationsPage() {
           <EmptyState icon={Bell} title="You are all caught up" text="Order updates, meal plan reminders and wallet activity will land here." />
         ) : (
           <>
-            <Card className="overflow-hidden">
-              {list.items.map((n, i) => {
-                const showDay = i === 0 || dayLabel(n.createdAt) !== dayLabel(list.items[i - 1].createdAt);
-                const Icon = ICON[n.category] ?? Bell;
-                const href = target(n);
-                const body = (
-                  <div className="flex items-start gap-4 px-5 py-4">
-                    <span className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${n.isRead ? "bg-slate-100 text-slate-400" : "bg-[#EEFBF4] text-[#12865F]"}`}><Icon size={20} /></span>
-                    <div className="min-w-0 flex-1">
-                      <p className={`font-bold ${n.isRead ? "text-slate-600" : "text-[#0D1B1E]"}`}>{n.title}</p>
-                      <p className="text-sm text-slate-500 mt-0.5">{n.body}</p>
-                      <p className="text-xs text-slate-400 mt-1.5">{new Date(n.createdAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</p>
-                    </div>
-                    {!n.isRead ? <span aria-label="Unread" className="w-2.5 h-2.5 rounded-full bg-[#12865F] mt-2 shrink-0" /> : null}
-                  </div>
-                );
-                return (
-                  <div key={n.id}>
-                    {showDay ? <p className="px-5 pt-4 pb-1 text-xs font-extrabold uppercase tracking-widest text-slate-400 bg-slate-50/60">{dayLabel(n.createdAt)}</p> : null}
-                    <div className="border-b border-slate-100 last:border-0">
-                      {href || !n.isRead ? (
-                        <button type="button" onClick={() => open(n, href)} className="block w-full text-left hover:bg-[#EEFBF4]/50 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#12865F]">{body}</button>
-                      ) : body}
-                    </div>
-                  </div>
-                );
-              })}
-            </Card>
+            <div className="flex flex-col gap-5">
+              {groups.map((g) => (
+                <div key={g.label}>
+                  <p className="px-1 mb-2 text-sm font-bold text-slate-500">{g.label}</p>
+                  <Card className="divide-y divide-slate-100/80 overflow-hidden">
+                    {g.items.map((n) => {
+                      const Icon = ICON[n.category] ?? Bell;
+                      const href = target(n);
+                      const body = (
+                        <div className={`flex items-start gap-3 sm:gap-4 px-4 sm:px-5 py-4 ${n.isRead ? "" : "bg-[#F6FCF9]"}`}>
+                          <span className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${n.isRead ? "bg-slate-100 text-slate-400" : "bg-[#EEFBF4] text-[#12865F]"}`}><Icon size={19} /></span>
+                          <div className="min-w-0 flex-1">
+                            <p className={`font-semibold leading-snug ${n.isRead ? "text-slate-600" : "text-[#0D1B1E]"}`}>{n.title}</p>
+                            <p className="text-sm text-slate-500 mt-0.5 break-words">{n.body}</p>
+                            <p className="text-xs text-slate-400 mt-1.5">{new Date(n.createdAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</p>
+                          </div>
+                          {!n.isRead ? <span role="img" aria-label="Unread" className="w-2.5 h-2.5 rounded-full bg-[#12865F] mt-2 shrink-0" /> : null}
+                        </div>
+                      );
+                      return href || !n.isRead ? (
+                        <button key={n.id} type="button" onClick={() => open(n, href)} className="block w-full text-left hover:bg-[#EEFBF4]/60 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#12865F]">{body}</button>
+                      ) : <div key={n.id}>{body}</div>;
+                    })}
+                  </Card>
+                </div>
+              ))}
+            </div>
             <LoadMore hasMore={list.hasMore} loading={list.more} onClick={() => void list.loadMore()} />
           </>
         )}

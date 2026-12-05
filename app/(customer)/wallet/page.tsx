@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Clock, Coins, Plus, Receipt, Wallet as WalletIcon } from "lucide-react";
 import { walletApi } from "../../../lib/accountApi";
 import type { WalletTransactionReason } from "../../../lib/accountTypes";
-import { Card, EmptyState, ErrorState, Field, GRADIENT, GhostBtn, LoadMore, Modal, PageHeader, PrimaryBtn, Skeleton, SkeletonList, errMsg, formatDateTime, formatINR, inputCls, usePaged, useLoad, useToast } from "../_account/ui";
+import { Card, EmptyState, ErrorState, Field, GRADIENT, GhostBtn, LoadMore, Modal, PageHeader, PrimaryBtn, SectionTitle, Skeleton, SkeletonList, errMsg, formatINR, inputCls, usePaged, useLoad, useToast } from "../_account/ui";
 
 const REASON: Record<WalletTransactionReason, string> = {
   TOPUP: "Wallet top-up",
@@ -16,90 +16,129 @@ const REASON: Record<WalletTransactionReason, string> = {
 };
 const PRESETS = [200, 500, 1000, 2000];
 
+function dayLabel(iso: string): string {
+  const d = new Date(iso);
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  if (d.toDateString() === new Date().toDateString()) return "Today";
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function groupByDay<T extends { createdAt: string }>(items: T[]): Array<{ label: string; items: T[] }> {
+  const out: Array<{ label: string; items: T[] }> = [];
+  for (const it of items) {
+    const label = dayLabel(it.createdAt);
+    const last = out[out.length - 1];
+    if (last && last.label === label) last.items.push(it);
+    else out.push({ label, items: [it] });
+  }
+  return out;
+}
+
 export default function WalletPage() {
   const summary = useLoad(() => walletApi.summary(), []);
   const withdrawals = useLoad(() => walletApi.withdrawals(1, 20), []);
   const txns = usePaged((page) => walletApi.transactions(page, 20));
   const [dialog, setDialog] = useState<"topup" | "withdraw" | null>(null);
+  const [preset, setPreset] = useState<number | null>(null);
   const toast = useToast();
 
   const refreshAll = () => { summary.reload(); withdrawals.reload(); txns.reload(); };
   const pending = (withdrawals.data?.items ?? []).filter((w) => w.status === "REQUESTED" || w.status === "PROCESSING");
   const balance = summary.data?.balanceRs ?? 0;
 
+  const groups = groupByDay(txns.items);
+
   return (
     <div className="fb-rise">
       <PageHeader title="Wallet" subtitle="Your FreshBhoj balance for orders and meal plans." />
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-6 items-start">
+      <div className="grid lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)] gap-6 lg:gap-10 items-start">
         <div className="flex flex-col gap-4 lg:sticky lg:top-24">
-          <section aria-label="Wallet balance" className="rounded-[2rem] text-white p-7 lg:p-8" style={{ background: GRADIENT }}>
-            <p className="text-sm font-bold text-white/80 flex items-center gap-2"><WalletIcon size={16} /> Available balance</p>
-            {summary.loading ? <Skeleton className="h-12 w-40 mt-3 !bg-white/25" /> : summary.error ? (
-              <p className="mt-3 text-white/90">We couldn&apos;t load your balance. <button type="button" onClick={summary.reload} className="underline font-bold">Retry</button></p>
-            ) : <p className="text-5xl font-extrabold mt-2 tracking-tight">{formatINR(balance)}</p>}
-            {summary.data ? (
-              <div className="grid grid-cols-2 gap-3 mt-6">
-                <div className="rounded-2xl bg-white/12 p-3.5"><p className="text-xs font-bold text-white/70">Total added</p><p className="font-extrabold text-lg">{formatINR(summary.data.totalCreditsRs)}</p></div>
-                <div className="rounded-2xl bg-white/12 p-3.5"><p className="text-xs font-bold text-white/70">Spent this month</p><p className="font-extrabold text-lg">{formatINR(summary.data.thisMonthSpentRs)}</p></div>
+          <section aria-label="Wallet balance" className="relative overflow-hidden rounded-3xl text-white p-6 sm:p-8" style={{ background: GRADIENT }}>
+            <span aria-hidden className="pointer-events-none absolute -right-14 -top-16 w-56 h-56 rounded-full bg-white/10" />
+            <span aria-hidden className="pointer-events-none absolute -left-10 -bottom-24 w-56 h-56 rounded-full bg-white/[0.06]" />
+            <div className="relative">
+              <p className="text-sm font-semibold text-white/85 flex items-center gap-2"><WalletIcon size={16} /> Available balance</p>
+              {summary.loading ? <Skeleton className="h-12 w-40 mt-3 !bg-white/25" /> : summary.error ? (
+                <p className="mt-3 text-white/90">We couldn&apos;t load your balance. <button type="button" onClick={summary.reload} className="underline font-bold">Retry</button></p>
+              ) : <p className="text-5xl sm:text-6xl font-extrabold mt-2 tracking-tight">{formatINR(balance)}</p>}
+              {summary.data ? (
+                <p className="mt-3 text-sm text-white/80">{formatINR(summary.data.totalCreditsRs)} added in total · {formatINR(summary.data.thisMonthSpentRs)} spent this month</p>
+              ) : null}
+              <div className="mt-6">
+                <p className="text-xs font-semibold text-white/75 mb-2">Quick add</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {PRESETS.map((p) => (
+                    <button key={p} type="button" onClick={() => { setPreset(p); setDialog("topup"); }} className="h-10 rounded-full bg-white/15 hover:bg-white/25 ring-1 ring-white/25 font-bold text-[13px] sm:text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">+{formatINR(p)}</button>
+                  ))}
+                </div>
               </div>
-            ) : null}
-            <div className="flex gap-3 mt-6">
-              <button type="button" onClick={() => setDialog("topup")} className="flex-1 inline-flex items-center justify-center gap-2 h-12 rounded-full bg-white text-[#0C4A38] font-extrabold hover:bg-[#EEFBF4] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Plus size={18} /> Add money</button>
-              <button type="button" onClick={() => setDialog("withdraw")} disabled={balance <= 0} className="flex-1 inline-flex items-center justify-center gap-2 h-12 rounded-full bg-white/15 text-white font-bold hover:bg-white/25 disabled:opacity-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Withdraw</button>
+              <div className="flex gap-3 mt-6">
+                <button type="button" onClick={() => { setPreset(null); setDialog("topup"); }} className="flex-1 inline-flex items-center justify-center gap-2 h-12 rounded-full bg-white text-[#0C4A38] font-extrabold hover:bg-[#EEFBF4] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Plus size={18} /> Add money</button>
+                <button type="button" onClick={() => setDialog("withdraw")} disabled={balance <= 0} className="flex-1 inline-flex items-center justify-center gap-2 h-12 rounded-full bg-white/15 ring-1 ring-white/25 text-white font-bold hover:bg-white/25 disabled:opacity-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Withdraw</button>
+              </div>
             </div>
           </section>
 
-          <Link href="/referral" className="group flex items-center gap-4 rounded-3xl bg-white border border-slate-200/70 p-5 hover:border-[#12865F]/40 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
-            <span className="w-12 h-12 rounded-2xl bg-[#FFF6D6] text-[#B88400] flex items-center justify-center"><Coins size={22} /></span>
-            <span className="flex-1"><span className="block font-extrabold text-[#0D1B1E]">FreshBhoj Coins</span><span className="block text-sm text-slate-500">Earn coins by inviting friends</span></span>
+          <Link href="/referral" className="group flex items-center gap-4 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(16,42,32,0.05),0_10px_30px_-14px_rgba(16,42,32,0.14)] ring-1 ring-slate-900/[0.04] hover:ring-[#12865F]/40 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
+            <span className="w-11 h-11 rounded-xl bg-[#FFF6D6] text-[#B88400] flex items-center justify-center shrink-0"><Coins size={20} /></span>
+            <span className="flex-1 min-w-0"><span className="block font-bold text-[#0D1B1E]">FreshBhoj Coins</span><span className="block text-sm text-slate-500">Earn coins by inviting friends</span></span>
             <span className="text-[#12865F] font-bold text-sm group-hover:underline">View</span>
           </Link>
 
           {pending.length > 0 ? (
-            <Card className="p-5 !border-amber-200 !bg-amber-50/60">
-              <p className="font-extrabold text-amber-800 flex items-center gap-2"><Clock size={16} /> Withdrawal in progress</p>
+            <Card className="p-5 !bg-amber-50/70">
+              <p className="font-bold text-amber-800 flex items-center gap-2"><Clock size={16} /> Withdrawal in progress</p>
               {pending.map((w) => <p key={w.id} className="text-sm text-amber-900/80 mt-1.5">{formatINR(w.amountRs)} to {w.destination.upiId ?? "your account"} · {w.status === "PROCESSING" ? "Processing" : "Requested"}</p>)}
             </Card>
           ) : null}
         </div>
 
-        <section aria-label="Transactions">
-          <h2 className="text-xl font-extrabold text-[#0D1B1E] mb-4">Transactions</h2>
+        <section aria-label="Transactions" className="min-w-0">
+          <SectionTitle>Transactions</SectionTitle>
           {txns.loading ? <SkeletonList rows={6} /> : txns.error && !txns.items.length ? <ErrorState message={txns.error} onRetry={txns.reload} /> : !txns.items.length ? (
             <EmptyState icon={Receipt} title="No transactions yet" text="Top-ups and payments will show up here." />
           ) : (
             <>
-              <Card className="divide-y divide-slate-100 overflow-hidden">
-                {txns.items.map((t) => {
-                  const credit = t.type === "CREDIT";
-                  return (
-                    <div key={t.id} className="flex items-center gap-4 px-5 py-4">
-                      <span className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${credit ? "bg-[#EEFBF4] text-[#12865F]" : "bg-slate-100 text-slate-500"}`}>{credit ? <ArrowDownLeft size={19} /> : <ArrowUpRight size={19} />}</span>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-bold text-[#0D1B1E] truncate">{REASON[t.reason] ?? t.reason}</p>
-                        <p className="text-sm text-slate-500 truncate">{t.description ? `${t.description} · ` : ""}{formatDateTime(t.createdAt)}</p>
-                      </div>
-                      <span className={`font-extrabold ${credit ? "text-[#12865F]" : "text-[#0D1B1E]"}`}>{credit ? "+" : "-"}{formatINR(t.amountRs)}</span>
-                    </div>
-                  );
-                })}
-              </Card>
+              <div className="flex flex-col gap-5">
+                {groups.map((g) => (
+                  <div key={g.label}>
+                    <p className="px-1 mb-2 text-sm font-bold text-slate-500">{g.label}</p>
+                    <Card className="divide-y divide-slate-100/80 overflow-hidden">
+                      {g.items.map((t) => {
+                        const credit = t.type === "CREDIT";
+                        return (
+                          <div key={t.id} className="flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-3.5">
+                            <span className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${credit ? "bg-[#EEFBF4] text-[#12865F]" : "bg-slate-100 text-slate-500"}`}>{credit ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}</span>
+                            <div className="min-w-0 flex-1">
+                              <p className="font-semibold text-[#0D1B1E] truncate">{REASON[t.reason] ?? t.reason}</p>
+                              <p className="text-sm text-slate-500 truncate">{t.description ? `${t.description} · ` : ""}{new Date(t.createdAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</p>
+                            </div>
+                            <span className={`font-extrabold shrink-0 ${credit ? "text-[#12865F]" : "text-[#0D1B1E]"}`}>{credit ? "+" : "-"}{formatINR(t.amountRs)}</span>
+                          </div>
+                        );
+                      })}
+                    </Card>
+                  </div>
+                ))}
+              </div>
               <LoadMore hasMore={txns.hasMore} loading={txns.more} onClick={() => void txns.loadMore()} />
             </>
           )}
         </section>
       </div>
 
-      {dialog === "topup" ? <TopUp onClose={() => setDialog(null)} onDone={() => { setDialog(null); toast.show("Money added to your wallet"); refreshAll(); }} /> : null}
+      {dialog === "topup" ? <TopUp initial={preset} onClose={() => setDialog(null)} onDone={() => { setDialog(null); toast.show("Money added to your wallet"); refreshAll(); }} /> : null}
       {dialog === "withdraw" ? <Withdraw balance={balance} onClose={() => setDialog(null)} onDone={() => { setDialog(null); toast.show("Withdrawal requested"); refreshAll(); }} /> : null}
       {toast.node}
     </div>
   );
 }
 
-function TopUp({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
-  const [amount, setAmount] = useState("");
+function TopUp({ initial, onClose, onDone }: { initial: number | null; onClose: () => void; onDone: () => void }) {
+  const [amount, setAmount] = useState(initial ? String(initial) : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submit = async () => {

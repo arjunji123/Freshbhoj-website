@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, Coins, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Check, CheckCircle2, Coins, Search } from "lucide-react";
 import { kitchenSearchApi, subscriptionsApi } from "../../../../lib/commerceApi";
 import { kitchensApi } from "../../../../lib/browseApi";
 import type { Address, BillingCycle, DayOfWeek, FoodType, KitchenLite, MealSlot, PaymentMethod, SubscriptionQuoteResult, WalletSummary } from "../../../../lib/commerceTypes";
@@ -106,9 +106,9 @@ export default function NewSubscriptionPage() {
 
   if (done)
     return (
-      <div className="max-w-xl mx-auto text-center fb-rise">
+      <div className="max-w-xl mx-auto text-center fb-rise pt-4 sm:pt-10">
         <div className={`${card} p-8 lg:p-12`}>
-          <div className="mx-auto w-20 h-20 rounded-full bg-[#EEFBF4] text-[#12865F] flex items-center justify-center"><CheckCircle2 size={44} /></div>
+          <div className="mx-auto w-24 h-24 rounded-full bg-[#12865F] text-white flex items-center justify-center shadow-[0_18px_36px_-12px_rgba(18,134,95,0.7)] motion-safe:animate-[fb-rise_0.6s_ease-out_both]"><CheckCircle2 size={52} strokeWidth={1.8} /></div>
           <h1 className="mt-5 text-2xl lg:text-3xl font-extrabold">Request sent</h1>
           <p className="mt-2 text-slate-500 font-medium">The kitchen will confirm your subscription shortly.</p>
           <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
@@ -120,21 +120,35 @@ export default function NewSubscriptionPage() {
     );
 
   return (
-    <div>
-      <Link href="/subscriptions" className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-[#12865F] mb-3"><ArrowLeft size={16} /> Subscriptions</Link>
-      <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight mb-6">Set Up a Meal Plan</h1>
+    <div className="pb-36 lg:pb-8">
+      <Link href="/subscriptions" className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-[#12865F] mt-1"><ArrowLeft size={16} /> Meal Plans</Link>
+      <h1 className="text-[26px] sm:text-3xl font-extrabold tracking-tight mt-2 mb-5 sm:mb-7">Set Up a Meal Plan</h1>
 
-      <ol className="flex flex-wrap gap-2 mb-8" aria-label="Progress">
+      {/* Mobile: compact progress. */}
+      <div className="sm:hidden mb-6" role="group" aria-label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}>
+        <div className="flex items-baseline justify-between mb-2">
+          <p className="font-extrabold text-[#0D1B1E]">{STEPS[step]}</p>
+          <p className="text-xs font-bold text-slate-400">Step {step + 1} of {STEPS.length}</p>
+        </div>
+        <div className="flex gap-1.5" aria-hidden>
+          {STEPS.map((s, i) => <span key={s} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= step ? "bg-[#12865F]" : "bg-slate-200"}`} />)}
+        </div>
+      </div>
+      {/* Tablet and up: numbered stepper. */}
+      <ol className="hidden sm:flex items-center mb-8" aria-label="Progress">
         {STEPS.map((s, i) => (
-          <li key={s} aria-current={i === step ? "step" : undefined} className={`flex items-center gap-2 h-10 pl-1.5 pr-4 rounded-full text-sm font-extrabold ${i === step ? "bg-[#12865F] text-white" : i < step ? "bg-[#EEFBF4] text-[#0C4A38]" : "bg-slate-200/60 text-slate-500"}`}>
-            <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs ${i === step ? "bg-white/20" : "bg-white/70"}`}>{i < step ? "✓" : i + 1}</span>
-            {s}
+          <li key={s} aria-current={i === step ? "step" : undefined} className={`flex items-center ${i < STEPS.length - 1 ? "flex-1" : ""}`}>
+            <span className="flex items-center gap-2.5 shrink-0">
+              <span className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-extrabold transition-colors ${i === step ? "bg-[#12865F] text-white ring-4 ring-[#12865F]/15" : i < step ? "bg-[#12865F] text-white" : "bg-slate-100 text-slate-400"}`}>{i < step ? <Check size={17} strokeWidth={3} aria-label="Completed" /> : i + 1}</span>
+              <span className={`text-sm font-extrabold ${i === step ? "text-[#0D1B1E]" : i < step ? "text-[#0C4A38]" : "text-slate-400"}`}>{s}</span>
+            </span>
+            {i < STEPS.length - 1 ? <span aria-hidden className={`flex-1 h-0.5 mx-3 rounded-full ${i < step ? "bg-[#12865F]" : "bg-slate-200"}`} /> : null}
           </li>
         ))}
       </ol>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
-        <section className={`${card} p-5 lg:p-7`} aria-label={STEPS[step]}>
+      <div className="grid gap-6 lg:gap-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_380px] items-start">
+        <section className={`${card} p-4 sm:p-6 lg:p-7`} aria-label={STEPS[step]}>
           {step === 0 ? <KitchenStep selected={kitchen} onSelect={setKitchen} /> : null}
 
           {step === 1 ? (
@@ -143,7 +157,7 @@ export default function NewSubscriptionPage() {
                 {FOOD_TYPES.map((f) => <button key={f} type="button" aria-pressed={foodType === f} onClick={() => setFoodType(f)} className={chip(foodType === f)}>{DIET_LABEL[f]}</button>)}
               </Group>
               <Group label="Meals per day">
-                <div className="inline-flex items-center h-11 rounded-full border-2 border-[#12865F] bg-[#EEFBF4]">
+                <div className="inline-flex items-center h-11 rounded-full bg-[#EEFBF4] ring-1 ring-[#12865F]/25">
                   <button type="button" aria-label="Fewer meals" disabled={mealsPerDay <= 1} onClick={() => setMealsPerDay((n) => n - 1)} className="w-11 h-full text-xl font-bold text-[#12865F] disabled:opacity-30">−</button>
                   <span className="w-10 text-center font-extrabold" aria-live="polite">{mealsPerDay}</span>
                   <button type="button" aria-label="More meals" disabled={mealsPerDay >= 3} onClick={() => setMealsPerDay((n) => n + 1)} className="w-11 h-full text-xl font-bold text-[#12865F] disabled:opacity-30">+</button>
@@ -184,7 +198,7 @@ export default function NewSubscriptionPage() {
             <div className="grid gap-6">
               <div>
                 <h2 className="font-extrabold text-lg mb-2">Delivering to</h2>
-                <div className="rounded-2xl border-2 border-slate-200 p-4">
+                <div className="rounded-xl ring-1 ring-slate-200 p-4">
                   {selectedAddress ? (
                     <>
                       <p className="font-extrabold">{addressTitle(selectedAddress)}</p>
@@ -206,9 +220,9 @@ export default function NewSubscriptionPage() {
               <div>
                 <h2 className="font-extrabold text-lg mb-2">Price details</h2>
                 {quoting && !quote ? <Skeleton className="h-36" /> : quoteError || !quote ? (
-                  <p role="alert" className="rounded-2xl border-2 border-slate-200 p-4 text-sm text-slate-500 font-medium">Could not load pricing. Go back and try again.</p>
+                  <p role="alert" className="rounded-xl ring-1 ring-slate-200 p-4 text-sm text-slate-500 font-medium">Could not load pricing. Go back and try again.</p>
                 ) : (
-                  <div className="rounded-2xl border-2 border-slate-200 p-4 grid gap-2.5">
+                  <div className="rounded-xl ring-1 ring-slate-200 p-4 grid gap-2.5">
                     <Row label="Price per cycle" value={inr(quote.pricePerCycle)} />
                     {payment === "WALLET" && quote.coinsEligible && quote.coinsBalance > 0 ? (
                       <label className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 cursor-pointer">
@@ -218,7 +232,7 @@ export default function NewSubscriptionPage() {
                       </label>
                     ) : null}
                     {quote.coinsDiscount > 0 ? <Row tone="green" label="FreshBhoj Coins" value={`- ${inr(quote.coinsDiscount)}`} /> : null}
-                    <div className="h-px bg-slate-100 my-1" />
+                    <div className="border-t border-dashed border-slate-200 my-1.5" />
                     <Row strong label="Total for first cycle" value={inr(quote.firstCycleAmount)} />
                     {quote.coinsDiscount > 0 ? <p className="text-xs text-slate-500 font-medium">Renews at {inr(quote.pricePerCycle)} every {cycle === "WEEKLY" ? "week" : "month"} after the first cycle.</p> : null}
                   </div>
@@ -229,17 +243,17 @@ export default function NewSubscriptionPage() {
             </div>
           ) : null}
 
-          <div className="flex items-center justify-between gap-3 mt-8 pt-5 border-t border-slate-100">
-            <button type="button" onClick={() => setStep((s) => s - 1)} disabled={step === 0} className={`${btnGhost} ${step === 0 ? "invisible" : ""}`}><ArrowLeft size={16} /> Back</button>
+          <div className="fixed inset-x-3 sm:inset-x-6 bottom-[calc(88px+env(safe-area-inset-bottom))] z-30 lg:static lg:z-auto flex items-center justify-between gap-3 rounded-2xl bg-white/95 backdrop-blur p-2.5 shadow-[0_10px_30px_-8px_rgba(15,23,42,0.35)] ring-1 ring-slate-900/[0.06] lg:rounded-none lg:bg-transparent lg:p-0 lg:pt-5 lg:mt-8 lg:shadow-none lg:ring-0 lg:border-t lg:border-slate-100">
+            <button type="button" onClick={() => setStep((s) => s - 1)} disabled={step === 0} className={`${btnGhost} ${step === 0 ? "max-lg:hidden lg:invisible" : ""}`}><ArrowLeft size={16} /> Back</button>
             {step < 3 ? (
-              <button type="button" onClick={() => setStep((s) => s + 1)} disabled={!canNext} className={btnPrimary}>Continue <ArrowRight size={17} /></button>
+              <button type="button" onClick={() => setStep((s) => s + 1)} disabled={!canNext} className={`${btnPrimary} max-lg:flex-1`}>Continue <ArrowRight size={17} /></button>
             ) : (
-              <button type="button" onClick={() => void submit()} disabled={!canNext || submitting} className={btnPrimary}>{submitting ? <Spinner /> : null} {submitting ? "Sending…" : "Confirm & Pay"}</button>
+              <button type="button" onClick={() => void submit()} disabled={!canNext || submitting} className={`${btnPrimary} max-lg:flex-1`}>{submitting ? <Spinner /> : null} {submitting ? "Sending…" : "Confirm & Pay"}</button>
             )}
           </div>
         </section>
 
-        <aside className={`${card} p-5 lg:sticky lg:top-[92px]`} aria-label="Plan summary">
+        <aside className={`${card} p-5 sm:p-6 lg:sticky lg:top-24`} aria-label="Plan summary">
           <h2 className="font-extrabold text-lg mb-4">Plan summary</h2>
           <div className="grid gap-2.5">
             <Row label="Kitchen" value={kitchen?.name ?? "Not chosen"} />
@@ -250,7 +264,7 @@ export default function NewSubscriptionPage() {
             <Row label="Billing" value={cycle ? (cycle === "WEEKLY" ? "Weekly" : "Monthly") : "-"} />
             {step === 3 && quote ? (
               <>
-                <div className="h-px bg-slate-100 my-1" />
+                <div className="border-t border-dashed border-slate-200 my-1.5" />
                 <Row strong label="Due now" value={inr(quote.firstCycleAmount)} />
               </>
             ) : null}
@@ -317,13 +331,13 @@ function KitchenStep({ selected, onSelect }: { selected: KitchenLite | null; onS
       ) : items && items.length === 0 ? (
         <p className="text-sm text-slate-500 py-6 text-center">No kitchens match that search.</p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Kitchens">
+        <ul className="grid gap-3 grid-cols-[minmax(0,1fr)] sm:grid-cols-2" role="radiogroup" aria-label="Kitchens">
           {items?.map((k) => (
-            <li key={k.id}>
-              <button type="button" role="radio" aria-checked={selected?.id === k.id} onClick={() => onSelect(k)} className={`w-full flex items-center gap-3 text-left rounded-2xl border-2 p-3 transition-all ${selected?.id === k.id ? "border-[#12865F] bg-[#EEFBF4]" : "border-slate-200 bg-white hover:border-slate-300"}`}>
-                <Thumb src={k.logoUrl} size={52} />
+            <li key={k.id} className="min-w-0">
+              <button type="button" role="radio" aria-checked={selected?.id === k.id} onClick={() => onSelect(k)} className={`w-full flex items-center gap-3 text-left rounded-xl p-3 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${selected?.id === k.id ? "bg-[#EEFBF4] ring-2 ring-[#12865F]" : "bg-white ring-1 ring-slate-200 hover:ring-slate-300"}`}>
+                <Thumb src={k.logoUrl} size={56} round="rounded-xl" />
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 font-extrabold truncate">{k.name}{k.isVerified ? <BadgeCheck size={15} className="text-[#12865F] shrink-0" /> : null}</span>
+                  <span className="flex items-center gap-1.5 font-extrabold min-w-0"><span className="truncate">{k.name}</span>{k.isVerified ? <BadgeCheck size={15} className="text-[#12865F] shrink-0" /> : null}</span>
                   <span className="block text-xs text-slate-500 font-semibold truncate">{[k.locality, k.city].filter(Boolean).join(", ")}{k.rating > 0 ? ` · ${k.rating.toFixed(1)}★` : ""}</span>
                 </span>
               </button>

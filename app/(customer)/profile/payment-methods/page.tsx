@@ -51,7 +51,7 @@ export default function PaymentMethodsPage() {
 
   const cardList = cards.data ?? [];
   return (
-    <div className="fb-rise max-w-2xl">
+    <div className="fb-rise max-w-2xl mx-auto">
       <PageHeader title="Payment methods" subtitle="Cards, UPI IDs and your wallet in one place." back="/profile" />
 
       {cards.loading || cardList.length > 0 ? (

@@ -51,20 +51,32 @@ export function useAsync<T>(fn: () => Promise<T>, key: string, enabled = true): 
 
 // ── Primitives ────────────────────────────────────────────────────────────
 
-export function Img({ src, alt = "", className = "", ...rest }: { src: string | null | undefined; alt?: string; className?: string } & Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src" | "alt" | "className">) {
-  if (!src) {
+export function Img({ src, alt = "", className = "", fallback, ...rest }: { src: string | null | undefined; alt?: string; className?: string; fallback?: ReactNode } & Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src" | "alt" | "className">) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!src || failed === src) {
     return (
       <div className={`flex items-center justify-center bg-[linear-gradient(135deg,#EEFBF4,#cdeedd)] text-[#12865F]/50 ${className}`} aria-hidden>
-        <Leaf size={28} />
+        {fallback ?? <Leaf size={28} />}
       </div>
     );
   }
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} loading="lazy" className={className} {...rest} />;
+  return <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(src)} className={className} {...rest} />;
+}
+
+/** Soft green tile with the first letters of a name; used when an image is missing or broken. */
+export function initialsOf(name: string | null | undefined, n = 2): string {
+  const words = (name ?? "").replace(/[^\p{L}\p{N} ]/gu, "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "FB";
+  return words.slice(0, n).map((w) => w[0]!.toUpperCase()).join("");
+}
+
+export function InitialsMark({ name, className = "" }: { name: string | null | undefined; className?: string }) {
+  return <span className={`font-extrabold tracking-tight text-[#12865F]/70 ${className}`}>{initialsOf(name)}</span>;
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-xl bg-slate-200/70 ${className}`} aria-hidden />;
+  return <div className={`fb-skeleton rounded-xl ${className}`} aria-hidden />;
 }
 
 export function SectionHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
@@ -130,30 +142,39 @@ export function RatingPill({ rating, count }: { rating: number | null | undefine
 
 // ── Cards ─────────────────────────────────────────────────────────────────
 
-export function MealTile({ meal, onFavorite }: { meal: MealCard; onFavorite?: (m: MealCard) => void }) {
+export function MealTile({ meal, onFavorite, variant = "auto" }: { meal: MealCard; onFavorite?: (m: MealCard) => void; variant?: "auto" | "card" }) {
+  const row = variant === "auto";
+  const unavailable = !meal.isOrderable;
   return (
-    <div className="group relative rounded-3xl bg-white border border-slate-200/70 overflow-hidden hover:shadow-[0_24px_50px_-28px_rgba(12,74,56,0.45)] hover:-translate-y-0.5 transition-all">
-      <Link href={`/meal/${meal.id}`} className="block focus-visible:outline-2 focus-visible:outline-[#12865F]">
-        <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
-          <Img src={meal.image} alt={meal.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-          {meal.isBestseller ? <span className="absolute top-3 left-3 rounded-full bg-[#FFC21A] text-[#0D1B1E] text-[11px] font-extrabold px-2.5 py-1">Bestseller</span> : null}
-          {!meal.isOrderable ? <span className="absolute inset-0 bg-white/60 flex items-center justify-center text-sm font-extrabold text-slate-700">Currently unavailable</span> : null}
+    <div className="group relative h-full flex flex-col rounded-3xl bg-white border border-slate-200/70 overflow-hidden hover:shadow-[0_24px_50px_-28px_rgba(12,74,56,0.45)] hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-300 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+      <Link href={`/meal/${meal.id}`} className={`flex flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] rounded-3xl ${row ? "flex-row sm:flex-col" : "flex-col"}`}>
+        <div className={`relative bg-slate-100 overflow-hidden ${row ? "w-[118px] sm:w-auto aspect-square sm:aspect-[4/3] shrink-0 m-3 sm:m-0 rounded-2xl sm:rounded-none" : "aspect-[4/3]"}`}>
+          <Img
+            src={meal.image}
+            alt={meal.name}
+            sizes="(min-width:1280px) 290px, (min-width:1024px) 30vw, (min-width:640px) 45vw, 92vw"
+            fallback={<InitialsMark name={meal.name} className="text-4xl" />}
+            className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none ${unavailable ? "grayscale opacity-70" : ""}`}
+          />
+          {meal.isBestseller ? <span className={`absolute top-2 left-2 sm:top-3 sm:left-3 rounded-full bg-[#FFC21A] text-[#0D1B1E] text-[11px] font-extrabold px-2.5 py-1 shadow-sm ${row ? "hidden sm:block" : ""}`}>Bestseller</span> : null}
+          {unavailable ? <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 rounded-full bg-slate-900/80 text-white text-[10px] sm:text-[11px] font-bold px-2 sm:px-2.5 py-1">Unavailable</span> : null}
         </div>
-        <div className="p-4">
+        <div className={`flex flex-col flex-1 min-w-0 ${row ? "py-3 pr-3 pl-0 sm:p-4" : "p-4"}`}>
           <div className="flex items-start justify-between gap-2">
-            <h3 className="font-extrabold text-[#0D1B1E] leading-snug line-clamp-2">{meal.name}</h3>
-            <FoodTypeMark type={meal.foodType} />
+            <h3 className="font-extrabold text-[#0D1B1E] leading-snug line-clamp-2 sm:min-h-[2.75rem]">{meal.name}</h3>
+            <span className="mt-0.5"><FoodTypeMark type={meal.foodType} /></span>
           </div>
+          {row && meal.isBestseller ? <span className="sm:hidden mt-1 self-start rounded-full bg-[#FFC21A] text-[#0D1B1E] text-[10px] font-extrabold px-2 py-0.5">Bestseller</span> : null}
           <p className="text-xs text-slate-500 mt-1 truncate flex items-center gap-1">
-            {meal.kitchen.name}
+            <span className="truncate">{meal.kitchen.name}</span>
             {meal.kitchen.isVerified ? <BadgeCheck size={13} className="text-[#12865F] shrink-0" /> : null}
           </p>
-          <div className="mt-3 flex items-center justify-between">
-            <p className="font-extrabold text-[#0D1B1E]">
+          <div className="mt-auto pt-3 flex items-center justify-between gap-2">
+            <p className="font-extrabold text-[#0D1B1E] whitespace-nowrap">
               {rupees(meal.price)}
               {meal.mrp && meal.mrp > meal.price ? <span className="ml-1.5 text-xs font-semibold text-slate-400 line-through">{rupees(meal.mrp)}</span> : null}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <span className="text-xs text-slate-500 inline-flex items-center gap-1"><Clock size={12} />{meal.prepTimeMins}m</span>
               <RatingPill rating={meal.rating} count={meal.ratingCount} />
             </div>
@@ -166,7 +187,7 @@ export function MealTile({ meal, onFavorite }: { meal: MealCard; onFavorite?: (m
           onClick={() => onFavorite(meal)}
           aria-label={meal.isFavorite ? `Remove ${meal.name} from favourites` : `Save ${meal.name} to favourites`}
           aria-pressed={meal.isFavorite}
-          className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 backdrop-blur flex items-center justify-center shadow hover:scale-110 transition-transform"
+          className={`absolute ${row ? "left-[88px] top-4 w-8 h-8 sm:left-auto sm:right-3 sm:top-3 sm:w-9 sm:h-9" : "top-3 right-3 w-9 h-9"} rounded-full bg-white/95 backdrop-blur flex items-center justify-center shadow hover:scale-110 active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#12865F]`}
         >
           <Heart size={17} className={meal.isFavorite ? "fill-red-500 text-red-500" : "text-slate-600"} />
         </button>
@@ -179,16 +200,16 @@ export function KitchenTile({ kitchen }: { kitchen: KitchenCard }) {
   return (
     <Link
       href={`/k/${kitchen.slug}`}
-      className="group block rounded-3xl bg-white border border-slate-200/70 overflow-hidden hover:shadow-[0_24px_50px_-28px_rgba(12,74,56,0.45)] hover:-translate-y-0.5 transition-all focus-visible:outline-2 focus-visible:outline-[#12865F]"
+      className="group block h-full rounded-3xl bg-white border border-slate-200/70 overflow-hidden active:scale-[0.99] hover:shadow-[0_24px_50px_-28px_rgba(12,74,56,0.45)] hover:-translate-y-0.5 transition-all focus-visible:outline-2 focus-visible:outline-[#12865F]"
     >
-      <div className="relative h-32 bg-slate-100">
-        <Img src={kitchen.coverImage} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+      <div className="relative h-36 bg-slate-100 overflow-hidden">
+        <Img src={kitchen.coverImage} alt="" sizes="(min-width:1280px) 290px, (min-width:640px) 45vw, 92vw" fallback={<InitialsMark name={kitchen.name} className="text-3xl" />} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none" />
         <span className={`absolute top-3 right-3 rounded-full text-[11px] font-extrabold px-2.5 py-1 ${kitchen.isOpenNow ? "bg-[#12865F] text-white" : "bg-slate-800/80 text-white"}`}>
           {kitchen.isOpenNow ? "Open" : "Closed"}
         </span>
       </div>
       <div className="px-4 pb-4 -mt-7 relative">
-        <Img src={kitchen.logoUrl} alt="" className="w-14 h-14 rounded-2xl object-cover border-4 border-white bg-white shadow" />
+        <Img src={kitchen.logoUrl} alt="" fallback={<InitialsMark name={kitchen.name} className="text-base" />} className="w-14 h-14 rounded-2xl object-cover border-4 border-white bg-white shadow" />
         <div className="mt-2 flex items-center gap-1.5">
           <h3 className="font-extrabold text-[#0D1B1E] truncate">{kitchen.name}</h3>
           {kitchen.isVerified ? <BadgeCheck size={15} className="text-[#12865F] shrink-0" /> : null}
@@ -205,7 +226,7 @@ export function KitchenTile({ kitchen }: { kitchen: KitchenCard }) {
 
 export function MealGridSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4" aria-busy aria-label="Loading dishes">
+    <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5" aria-busy aria-label="Loading dishes">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="rounded-3xl bg-white border border-slate-200/70 p-3">
           <Skeleton className="aspect-[4/3] mb-3 rounded-2xl" />
@@ -219,7 +240,7 @@ export function MealGridSkeleton({ count = 8 }: { count?: number }) {
 
 export function KitchenGridSkeleton({ count = 4 }: { count?: number }) {
   return (
-    <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4" aria-busy aria-label="Loading kitchens">
+    <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5" aria-busy aria-label="Loading kitchens">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="rounded-3xl bg-white border border-slate-200/70 overflow-hidden">
           <Skeleton className="h-32 rounded-none" />

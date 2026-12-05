@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "What’s New" };
 
 export default function WhatsNewPage() {
   return (
-    <div className="fb-rise max-w-3xl">
+    <div className="fb-rise max-w-3xl mx-auto">
       <PageHeader title="What’s New" subtitle="The story of FreshBhoj so far, from day one. Every update, month by month, newest first." back="/profile" />
       <ol className="relative">
         {WHATS_NEW.map((entry, i) => (

@@ -110,7 +110,7 @@ export default function SwapMealModal({ open, onClose, subscriptionId, kitchenId
             const meta = [m.nutrition?.calories ? `${m.nutrition.calories} kcal` : null, m.nutrition?.proteinG ? `${m.nutrition.proteinG}g protein` : null, m.prepTimeMins ? `${m.prepTimeMins} min` : null].filter(Boolean).join(" · ");
             return (
               <li key={m.id}>
-                <button type="button" role="radio" aria-checked={on} onClick={() => setSelected(m.id)} className={`w-full flex items-center gap-3 text-left rounded-2xl border-2 p-2.5 transition-colors ${on ? "border-[#12865F] bg-[#EEFBF4]" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+                <button type="button" role="radio" aria-checked={on} onClick={() => setSelected(m.id)} className={`w-full flex items-center gap-3 text-left rounded-xl p-2.5 transition-all ${on ? "bg-[#EEFBF4] ring-2 ring-[#12865F]" : "bg-white ring-1 ring-slate-200 hover:ring-slate-300"}`}>
                   <Thumb src={m.image} size={52} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold truncate">{m.name}</span>

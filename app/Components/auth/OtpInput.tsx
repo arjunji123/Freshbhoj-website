@@ -83,7 +83,7 @@ export default function OtpInput({
           aria-label={`Digit ${i + 1} of ${LENGTH}`}
           aria-invalid={hasError || undefined}
           aria-describedby={describedBy}
-          className={`w-full aspect-[4/5] max-w-[56px] text-center text-2xl font-extrabold rounded-2xl bg-white border-2 outline-none transition-all text-[#0D1B1E] focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/15 disabled:opacity-60 ${
+          className={`min-w-0 flex-1 aspect-[4/5] max-w-[56px] text-center text-xl sm:text-2xl font-extrabold rounded-xl sm:rounded-2xl bg-white border-2 outline-none transition-all text-[#0D1B1E] focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/15 disabled:opacity-60 ${
             value[i] ? "border-[#12865F]/60 bg-[#EEFBF4]" : hasError ? "border-red-300" : "border-slate-200"
           }`}
         />

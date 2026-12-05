@@ -30,7 +30,7 @@ export default function FollowingGrid() {
   if (list.items.length === 0) return <EmptyState icon={UserCheck} title="You aren't following any kitchens yet" text="Follow kitchens you love and their new dishes and reels will show up for you." cta={{ href: "/explore", label: "Discover kitchens" }} />;
   return (
     <>
-      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
         {list.items.map((k) => (
           <KitchenTile
             key={k.id}

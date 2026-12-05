@@ -33,7 +33,7 @@ export default function AuthShell({
   brandText: string;
 }) {
   return (
-    <div className="min-h-screen w-full grid lg:grid-cols-[1.1fr_1fr] bg-[#F3F8F8] lg:bg-white font-sans">
+    <div className="min-h-screen w-full grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[1.1fr_1fr] overflow-x-clip bg-[#F3F8F8] lg:bg-white font-sans">
       {/* Brand panel */}
       <aside className="relative overflow-hidden text-white bg-[linear-gradient(160deg,#2BBE82_0%,#12865F_45%,#0C4A38_100%)] px-6 pt-7 pb-24 lg:pb-10 lg:px-12 lg:py-10 flex flex-col lg:sticky lg:top-0 lg:h-screen">
         <div className="pointer-events-none absolute -top-24 -left-20 w-96 h-96 rounded-full bg-[#5EE6D0]/30 blur-3xl animate-[drift_14s_ease-in-out_infinite]" />
@@ -50,7 +50,7 @@ export default function AuthShell({
         </div>
 
         <div className="relative mt-8 lg:mt-14 fb-rise">
-          <h2 className="text-3xl lg:text-4xl xl:text-5xl font-extrabold leading-[1.08] mb-3 max-w-xl">{brandTitle}</h2>
+          <h2 className="text-[1.65rem] sm:text-3xl lg:text-4xl xl:text-5xl font-extrabold leading-[1.08] mb-3 max-w-xl">{brandTitle}</h2>
           <p className="text-white/80 text-sm lg:text-lg max-w-md leading-relaxed">{brandText}</p>
           <ul className="hidden lg:flex flex-col gap-3 mt-8">
             {POINTS.map(({ icon: Icon, text }, i) => (
@@ -81,7 +81,7 @@ export default function AuthShell({
           <ArrowLeft size={16} /> Back to home
         </Link>
         <div className="fb-rise w-full max-w-md rounded-[2rem] bg-white p-6 sm:p-8 shadow-[0_30px_80px_-30px_rgba(12,74,56,0.35)] lg:shadow-none lg:p-0 lg:rounded-none">
-          <h1 className="text-3xl md:text-4xl font-extrabold text-[#0D1B1E] mb-2">{heading}</h1>
+          <h1 className="text-[1.75rem] sm:text-3xl md:text-4xl font-extrabold text-[#0D1B1E] mb-2">{heading}</h1>
           {subheading ? <p className="text-slate-500 mb-7">{subheading}</p> : <div className="mb-7" />}
           {children}
           <div className="mt-7 flex items-start gap-3 rounded-2xl bg-[#EEFBF4] border border-[#12865F]/10 p-4">

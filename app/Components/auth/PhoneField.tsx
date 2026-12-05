@@ -26,8 +26,8 @@ export default function PhoneField({
           error ? "border-red-300" : "border-slate-200"
         }`}
       >
-        <span className="flex items-center gap-2 pl-4 pr-3 py-4 border-r border-slate-200 font-bold text-[#0D1B1E]">
-          <Smartphone size={18} className="text-[#12865F]" aria-hidden /> +91
+        <span className="flex items-center gap-1.5 sm:gap-2 pl-3 sm:pl-4 pr-2.5 sm:pr-3 py-4 border-r border-slate-200 font-bold text-[#0D1B1E]">
+          <Smartphone size={18} className="hidden min-[360px]:block text-[#12865F]" aria-hidden /> +91
         </span>
         <input
           id="auth-phone"
@@ -41,9 +41,9 @@ export default function PhoneField({
           disabled={disabled}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "auth-phone-error" : undefined}
-          className="flex-1 min-w-0 px-4 py-4 text-lg font-semibold tracking-wide bg-transparent outline-none placeholder:text-slate-300 placeholder:font-medium disabled:opacity-60"
+          className="flex-1 min-w-0 px-3 sm:px-4 py-4 text-base sm:text-lg font-semibold sm:tracking-wide bg-transparent outline-none placeholder:text-slate-300 placeholder:font-medium disabled:opacity-60"
         />
-        {isValidPhone(value) ? <BadgeCheck size={20} className="text-[#12865F] mr-4 shrink-0" aria-hidden /> : null}
+        {isValidPhone(value) ? <BadgeCheck size={20} className="text-[#12865F] mr-3 sm:mr-4 shrink-0" aria-hidden /> : null}
       </div>
       <p id="auth-phone-error" role="alert" aria-live="polite" className={error ? "text-sm font-semibold text-red-600 mt-2 ml-1" : "sr-only"}>
         {error ?? ""}

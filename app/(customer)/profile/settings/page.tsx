@@ -53,7 +53,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="fb-rise max-w-3xl">
+    <div className="fb-rise max-w-3xl mx-auto">
       <PageHeader title="Settings" subtitle="Choose what we notify you about, and manage your account." back="/profile" />
 
       {prefs.error ? <ErrorState message={prefs.error} onRetry={prefs.reload} /> : (

@@ -198,3 +198,29 @@ section[id] { scroll-margin-top: 96px; }
 
 /* "FreshBhoj" wherever the name is written */
 .font-paytone { font-family: var(--font-paytone), system-ui, sans-serif; font-weight: 400; letter-spacing: 0.02em; }
+
+
+/* ───────── Customer web: shell + browse utilities ───────── */
+.fb-bleed { width: 100vw; margin-left: calc(50% - 50vw); }
+html, body { overflow-x: clip; }
+@keyframes fb-pop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+.fb-pop { animation: fb-pop 0.18s ease-out both; }
+@keyframes fb-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.fb-skeleton { background: linear-gradient(90deg,#eef2f1 25%,#f7faf9 50%,#eef2f1 75%); background-size: 200% 100%; animation: fb-shimmer 1.6s linear infinite; }
+@layer components {
+.fb-rail { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-padding-inline: 1rem; }
+  @media (min-width: 640px) { .fb-rail { scroll-padding-inline: 1.5rem; } }
+  @media (min-width: 1024px) { .fb-rail { scroll-padding-inline: 0; } }
+.fb-rail::-webkit-scrollbar { display: none; }
+.fb-rail > * { scroll-snap-align: start; flex-shrink: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fb-pop, .fb-skeleton { animation: none; }
+}
+
+/* Mobile/tablet customer pages have a floating bottom tab bar: lift the Bhoju bubble above it. */
+@media (max-width: 1023px) {
+  body.fb-has-tabbar .fb-bhoju-fab {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}

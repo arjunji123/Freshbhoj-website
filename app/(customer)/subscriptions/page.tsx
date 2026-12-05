@@ -6,7 +6,7 @@ import { CalendarHeart, ChevronRight, Palmtree, Plus } from "lucide-react";
 import { subscriptionsApi } from "../../../lib/commerceApi";
 import type { CustomerSubscriptionSummary } from "../../../lib/commerceTypes";
 import OrdersTabs from "../_commerce/OrdersTabs";
-import { dayMonth } from "../_commerce/subsShared";
+import { WeekStrip, dayMonth } from "../_commerce/subsShared";
 import { EmptyState, ErrorState, InlineError, Modal, PageTitle, Skeleton, Spinner, SubStatusPill, Thumb, btnGhost, btnPrimary, card, errMsg, humanize, inr } from "../_commerce/ui";
 
 /** Same line as the app's hub row. */
@@ -62,17 +62,18 @@ export default function SubscriptionsPage() {
 
   const Item = ({ s }: { s: CustomerSubscriptionSummary }) => (
     <li>
-      <Link href={`/subscriptions/${s.id}`} className={`${card} p-5 flex items-center gap-4 hover:border-[#12865F] transition-colors group`}>
-        <Thumb src={s.kitchen.logoUrl} size={56} />
+      <Link href={`/subscriptions/${s.id}`} className={`${card} p-4 sm:p-5 flex items-center gap-4 hover:shadow-[0_10px_28px_-10px_rgba(15,23,42,0.18)] transition-shadow group focus-visible:outline-2 focus-visible:outline-[#12865F]`}>
+        <Thumb src={s.kitchen.logoUrl} size={64} round="rounded-2xl" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="font-extrabold truncate group-hover:text-[#12865F]">{s.kitchen.name}</p>
+            <p className="font-extrabold text-[17px] truncate group-hover:text-[#12865F] transition-colors">{s.kitchen.name}</p>
             <SubStatusPill status={s.status} />
           </div>
-          <p className="text-sm text-slate-500 font-medium truncate">{s.planName}</p>
+          <p className="text-sm text-slate-500 font-semibold truncate mt-0.5">{s.planName}</p>
           <p className="text-xs text-slate-400 font-semibold mt-0.5">{subHint(s)}</p>
+          {s.status === "ACTIVE" || s.status === "PAUSED" ? <div className="mt-2.5"><WeekStrip days={s.deliveryDays} /></div> : null}
         </div>
-        <ChevronRight size={18} className="text-slate-300" />
+        <ChevronRight size={20} className="text-slate-300 shrink-0 group-hover:text-[#12865F] transition-colors" />
       </Link>
     </li>
   );
@@ -82,7 +83,7 @@ export default function SubscriptionsPage() {
       <PageTitle
         title="Meal Plans"
         subtitle="Recurring meals from kitchens you trust."
-        right={<Link href="/subscriptions/new" className={btnPrimary}><Plus size={17} /> Set Up a Meal Plan</Link>}
+        right={<Link href="/subscriptions/new" className={`${btnPrimary} !h-11 !px-4 sm:!px-6`}><Plus size={17} /> <span className="max-sm:hidden">Set Up a Meal Plan</span><span className="sm:hidden">New plan</span></Link>}
       />
       <OrdersTabs active="subscriptions" />
 
@@ -91,24 +92,24 @@ export default function SubscriptionsPage() {
       {error && !subs ? (
         <ErrorState message={error} onRetry={() => void load()} />
       ) : subs === null ? (
-        <div className="grid gap-4" aria-busy="true"><Skeleton className="h-24" /><Skeleton className="h-24" /></div>
+        <div className="grid gap-4 lg:grid-cols-2" aria-busy="true"><Skeleton className="h-32" /><Skeleton className="h-32" /></div>
       ) : subs.length === 0 ? (
-        <EmptyState icon={<CalendarHeart size={36} />} title="No meal plans yet" text="Set up a recurring plan with a kitchen you love and never think about today's meal again." href="/subscriptions/new" cta="Set Up a Meal Plan" />
+        <EmptyState icon={<CalendarHeart size={44} strokeWidth={1.6} />} title="No meal plans yet" text="Set up a recurring plan with a kitchen you love and never think about today's meal again." href="/subscriptions/new" cta="Set Up a Meal Plan" />
       ) : (
-        <div className="grid gap-8 max-w-4xl">
+        <div className="grid gap-8">
           {hasActive ? (
-            <button type="button" onClick={() => setVacation(true)} className={`${card} p-4 flex items-center gap-3 text-left hover:border-[#12865F]`}>
+            <button type="button" onClick={() => setVacation(true)} className={`${card} p-4 sm:p-5 flex items-center gap-3 text-left bg-gradient-to-r from-[#F2FBF6] to-white hover:shadow-[0_10px_28px_-10px_rgba(15,23,42,0.18)] transition-shadow focus-visible:outline-2 focus-visible:outline-[#12865F]`}>
               <span className="w-10 h-10 rounded-full bg-[#EEFBF4] text-[#12865F] flex items-center justify-center"><Palmtree size={19} /></span>
               <span className="flex-1"><span className="block font-extrabold">Going away?</span><span className="block text-sm text-slate-500 font-medium">Pause all your active meal plans for a vacation</span></span>
-              <span className="hidden sm:inline-flex items-center h-10 px-5 rounded-full border-2 border-slate-200 bg-white text-sm font-bold text-slate-700">Pause All for Vacation</span>
+              <span className="hidden sm:inline-flex items-center h-10 px-5 rounded-full ring-1 ring-slate-200 bg-white text-sm font-bold text-slate-700">Pause All for Vacation</span>
               <ChevronRight size={18} className="text-slate-300 sm:hidden" />
             </button>
           ) : null}
-          {current.length ? <section aria-label="Current subscriptions"><ul className="grid gap-3">{current.map((s) => <Item key={s.id} s={s} />)}</ul></section> : null}
+          {current.length ? <section aria-label="Current subscriptions"><ul className="grid gap-4 lg:grid-cols-2">{current.map((s) => <Item key={s.id} s={s} />)}</ul></section> : null}
           {past.length ? (
             <section aria-label="Past subscriptions">
               <h2 className="font-extrabold text-slate-500 text-sm uppercase tracking-wide mb-3">Past</h2>
-              <ul className="grid gap-3 opacity-80">{past.map((s) => <Item key={s.id} s={s} />)}</ul>
+              <ul className="grid gap-4 lg:grid-cols-2 opacity-80">{past.map((s) => <Item key={s.id} s={s} />)}</ul>
             </section>
           ) : null}
         </div>
@@ -119,7 +120,7 @@ export default function SubscriptionsPage() {
         <p className="text-sm text-slate-600">Every active subscription pauses together and resumes automatically on the date below.</p>
         <div className="flex gap-2 mt-4" role="radiogroup" aria-label="Pause length">
           {[7, 14, 30].map((d) => (
-            <button key={d} type="button" role="radio" aria-checked={days === d} onClick={() => setDays(d)} className={`h-10 px-5 rounded-full border-2 text-sm font-bold ${days === d ? "border-[#12865F] bg-[#EEFBF4] text-[#0C4A38]" : "border-slate-200 text-slate-600"}`}>{d} days</button>
+            <button key={d} type="button" role="radio" aria-checked={days === d} onClick={() => setDays(d)} className={`h-10 px-5 rounded-full text-sm font-bold ${days === d ? "bg-[#12865F] text-white" : "bg-slate-100 text-slate-600"}`}>{d} days</button>
           ))}
         </div>
         {vErr ? <InlineError>{`Could not pause: ${vErr}`}</InlineError> : null}

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, ChevronDown, LogOut, MapPin, Search, ShoppingBag } from "lucide-react";
+import { Bell, ChevronDown, LogOut, MapPin, Search, ShoppingBag, X, HelpCircle, Gift } from "lucide-react";
 import BrandLogo from "../Components/BrandLogo";
 import RequireCustomer from "../../lib/RequireCustomer";
 import { useCustomerAuth } from "../../lib/CustomerAuthProvider";
@@ -36,7 +36,7 @@ function LocationChip() {
   return (
     <Link
       href={CUSTOMER_ROUTES.profile}
-      className="group inline-flex items-center gap-2 h-11 max-w-[220px] sm:max-w-[300px] pl-3 pr-4 rounded-full bg-[#EEFBF4] text-[#0C4A38] hover:bg-[#dff6ea] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]"
+      className="group inline-flex items-center gap-2 h-10 min-w-0 shrink max-w-[104px] min-[400px]:max-w-[150px] sm:max-w-[220px] xl:max-w-[260px] pl-2.5 pr-3.5 rounded-full bg-[#EEFBF4] text-[#0C4A38] hover:bg-[#dff6ea] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]"
       aria-label={label ? `Delivery location: ${label}. Change` : "Set your delivery location"}
     >
       <MapPin size={17} className="shrink-0 text-[#12865F]" />
@@ -50,7 +50,7 @@ function IconLink({ href, label, count, unit = "items", children }: { href: stri
     <Link
       href={href}
       aria-label={count ? `${label}, ${count} ${unit}` : label}
-      className="relative w-11 h-11 rounded-full flex items-center justify-center text-slate-600 hover:bg-[#12865F]/10 hover:text-[#12865F] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]"
+      className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-slate-600 hover:bg-[#12865F]/10 hover:text-[#12865F] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]"
     >
       {children}
       {count ? (
@@ -61,6 +61,11 @@ function IconLink({ href, label, count, unit = "items", children }: { href: stri
     </Link>
   );
 }
+
+const MENU_EXTRA = [
+  { key: "referral", label: "Referral", href: "/referral", icon: Gift },
+  { key: "help", label: "Help", href: "/contact-us", icon: HelpCircle },
+];
 
 function ProfileMenu() {
   const { user, logout } = useCustomerAuth();
@@ -83,61 +88,74 @@ function ProfileMenu() {
     };
   }, [open]);
 
+  const items = [
+    ...CUSTOMER_NAV.filter((n) => n.key === "profile" || n.key === "favourites" || n.key === "following" || n.key === "wallet"),
+    MENU_EXTRA[0],
+    CUSTOMER_NAV.find((n) => n.key === "subscriptions")!,
+    MENU_EXTRA[1],
+  ];
+
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative hidden lg:block">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-label="Account menu"
         className="flex items-center gap-1.5 h-11 pl-1 pr-2 rounded-full hover:bg-[#12865F]/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]"
       >
-        <Avatar name={user?.fullName ?? null} image={user?.profileImage ?? null} />
-        <ChevronDown size={15} className={`hidden sm:block text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
+        <Avatar name={user?.fullName ?? null} image={user?.profileImage ?? null} size={34} />
+        <ChevronDown size={15} className={`text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open ? (
-        <div role="menu" className="fb-rise absolute right-0 top-[calc(100%+8px)] w-64 rounded-2xl bg-white border border-slate-200 shadow-[0_24px_60px_-20px_rgba(12,74,56,0.35)] p-2 z-50">
+        <div role="menu" className="fb-pop absolute right-0 top-[calc(100%+10px)] w-64 rounded-2xl bg-white border border-slate-100 shadow-[0_24px_60px_-20px_rgba(12,74,56,0.35)] p-2 z-50">
           <div className="px-3 py-2.5 border-b border-slate-100 mb-1">
             <p className="font-extrabold text-[#0D1B1E] truncate">{user?.fullName || "Welcome"}</p>
             <p className="text-xs text-slate-500 truncate">{user?.phone}</p>
           </div>
-          {CUSTOMER_NAV.filter((n) => ["profile", "orders", "subscriptions", "wallet", "favourites"].includes(n.key)).map((n) => (
-            <Link key={n.key} href={n.href} role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-[#EEFBF4] hover:text-[#12865F]">
+          {items.map((n) => (
+            <Link key={n.key} href={n.href} role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-[#EEFBF4] hover:text-[#12865F] focus-visible:outline-2 focus-visible:outline-[#12865F]">
               <n.icon size={17} /> {n.label}
             </Link>
           ))}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              void logout();
-            }}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50"
-          >
-            <LogOut size={17} /> Sign out
-          </button>
+          <div className="border-t border-slate-100 mt-1 pt-1">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                void logout();
+              }}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50"
+            >
+              <LogOut size={17} /> Sign out
+            </button>
+          </div>
         </div>
       ) : null}
     </div>
   );
 }
 
-function SearchBox({ className = "" }: { className?: string }) {
+function SearchBox({ className = "", autoFocus = false, onDone }: { className?: string; autoFocus?: boolean; onDone?: () => void }) {
   const router = useRouter();
   const [q, setQ] = useState("");
+  const id = useId();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const text = q.trim();
     router.push(text ? `${CUSTOMER_ROUTES.search}?q=${encodeURIComponent(text)}` : CUSTOMER_ROUTES.search);
+    onDone?.();
   };
   return (
     <form onSubmit={submit} role="search" className={className}>
-      <label htmlFor="customer-search" className="sr-only">Search dishes and kitchens</label>
-      <div className="flex items-center h-11 rounded-full bg-slate-100 border-2 border-transparent focus-within:bg-white focus-within:border-[#12865F] focus-within:ring-4 focus-within:ring-[#12865F]/10 transition-all">
+      <label htmlFor={id} className="sr-only">Search dishes and kitchens</label>
+      <div className="flex items-center h-11 rounded-full bg-slate-100/90 border-2 border-transparent focus-within:bg-white focus-within:border-[#12865F] focus-within:ring-4 focus-within:ring-[#12865F]/10 transition-all">
         <Search size={18} className="ml-4 text-slate-400 shrink-0" />
         <input
-          id="customer-search"
+          id={id}
+          autoFocus={autoFocus}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search dishes, kitchens, cuisines"
@@ -148,83 +166,138 @@ function SearchBox({ className = "" }: { className?: string }) {
   );
 }
 
+const FOOTER_LINKS = [
+  { label: "About", href: "/info" },
+  { label: "Contact", href: "/contact-us" },
+  { label: "Privacy", href: "/privacy-policy" },
+  { label: "Terms", href: "/terms-of-service" },
+  { label: "Refund policy", href: "/refund-policy" },
+];
+
+function Footer() {
+  return (
+    <footer className="mt-12 bg-[#0C2E24] text-white/80 pb-32 lg:pb-0">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10 grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div>
+          <BrandLogo variant="white" className="w-[130px]" />
+          <p className="mt-3 text-sm text-white/65 max-w-xs leading-relaxed">Fresh food from inspected kitchens, delivered to your door.</p>
+        </div>
+        <nav aria-label="Company" className="flex flex-wrap md:flex-col gap-x-5 gap-y-2 text-sm font-semibold">
+          {FOOTER_LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className="hover:text-white transition-colors">{l.label}</Link>
+          ))}
+        </nav>
+        <div>
+          <p className="text-sm font-extrabold text-white">Run a kitchen?</p>
+          <p className="text-sm text-white/65 mt-1">Reach hungry customers near you.</p>
+          <Link href="/signup?as=kitchen" className="inline-flex mt-3 h-10 items-center px-5 rounded-full bg-[#2BBE82] text-[#062A1E] text-sm font-extrabold hover:bg-[#4ad39a] transition-colors">
+            Register your kitchen
+          </Link>
+        </div>
+      </div>
+      <div className="border-t border-white/10">
+        <p className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-4 text-xs text-white/50">&copy; {new Date().getFullYear()} FreshBhoj. All rights reserved.</p>
+      </div>
+    </footer>
+  );
+}
+
 function ShellFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const cartCount = useCartCount();
   const unreadCount = useNotificationUnread();
+  const [scrolled, setScrolled] = useState(false);
+  const [searchPath, setSearchPath] = useState<string | null>(null);
+  const searchOpen = searchPath !== null && searchPath === pathname;
+  const setSearchOpen = (v: boolean | ((o: boolean) => boolean)) => setSearchPath((cur) => ((typeof v === "function" ? v(cur !== null && cur === pathname) : v) ? pathname : null));
+
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+
+  // Tells floating widgets (the Bhoju chat bubble) to sit above the mobile bottom tab bar.
+  useEffect(() => {
+    document.body.classList.add("fb-has-tabbar");
+    return () => document.body.classList.remove("fb-has-tabbar");
+  }, []);
+
+  const showFooter = !(pathname?.startsWith("/feed") || pathname?.startsWith("/checkout"));
+  const primary = CUSTOMER_NAV.filter((n) => n.placement === "primary");
 
   return (
-    <div className="min-h-screen bg-[#F3F8F8] text-[#0D1B1E]">
-      {/* Sidebar (desktop) */}
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-[264px] flex-col bg-white border-r border-slate-200/80 px-4 py-6 z-30" aria-label="Sidebar">
-        <Link href={CUSTOMER_ROUTES.home} aria-label="FreshBhoj home" className="px-3 mb-8">
-          <BrandLogo variant="color" className="w-[150px]" />
-        </Link>
-        <nav className="flex flex-col gap-1" aria-label="Main">
-          {CUSTOMER_NAV.map((item) => {
-            const active = isNavActive(pathname, item.href);
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-3 h-12 px-3.5 rounded-2xl text-[15px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${
-                  active ? "bg-[#12865F] text-white shadow-[0_12px_24px_-12px_rgba(18,134,95,0.7)]" : "text-slate-600 hover:bg-[#EEFBF4] hover:text-[#12865F]"
-                }`}
-              >
-                <item.icon size={item.key === "bhoj-fit" ? 22 : 20} className="shrink-0" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="mt-auto rounded-2xl bg-[linear-gradient(160deg,#2BBE82,#12865F_55%,#0C4A38)] text-white p-4">
-          <p className="font-extrabold leading-snug">Eat fresh, eat verified.</p>
-          <p className="text-xs text-white/80 mt-1">Every kitchen on FreshBhoj is inspected in person.</p>
+    <div className="min-h-screen bg-[#FAFCFB] text-[#0D1B1E] flex flex-col">
+      <a href="#customer-main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-white focus:px-4 focus:py-2 focus:rounded-lg">Skip to content</a>
+      <header className={`sticky top-0 z-40 bg-white transition-shadow duration-300 ${scrolled ? "shadow-[0_8px_24px_-12px_rgba(12,74,56,0.22)]" : "border-b border-slate-100"}`}>
+        <div className="flex items-center gap-2 sm:gap-3 h-16 lg:h-[72px] px-3 sm:px-6 lg:px-8 max-w-[1536px] mx-auto">
+          <Link href={CUSTOMER_ROUTES.home} aria-label="FreshBhoj home" className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
+            <BrandLogo variant="color" className="w-[100px] sm:w-[118px] lg:w-[132px]" />
+          </Link>
+          <LocationChip />
+
+          <nav aria-label="Main" className="hidden lg:flex items-center gap-1 ml-2 xl:ml-4">
+            {primary.map((item) => {
+              const active = isNavActive(pathname, item.href);
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative h-10 px-3 xl:px-4 whitespace-nowrap inline-flex items-center rounded-full text-[15px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${
+                    active ? "text-[#0C6B4A] bg-[#12865F]/10" : "text-slate-600 hover:text-[#12865F] hover:bg-slate-50"
+                  }`}
+                >
+                  {item.label}
+                  <span className={`absolute left-4 right-4 -bottom-[1px] h-[3px] rounded-full bg-[#12865F] origin-center transition-transform duration-300 ${active ? "scale-x-100" : "scale-x-0"}`} />
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex-1" />
+          <SearchBox className="hidden md:block lg:hidden xl:block w-full max-w-[300px] 2xl:max-w-[380px]" />
+          <button
+            type="button"
+            onClick={() => setSearchOpen((v) => !v)}
+            aria-label={searchOpen ? "Close search" : "Search"}
+            aria-expanded={searchOpen}
+            className="md:hidden lg:inline-flex xl:hidden w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-slate-600 hover:bg-[#12865F]/10 hover:text-[#12865F] transition-colors"
+          >
+            {searchOpen ? <X size={21} /> : <Search size={21} />}
+          </button>
+          <IconLink href={CUSTOMER_ROUTES.notifications} label="Notifications" count={unreadCount} unit="unread">
+            <Bell size={21} />
+          </IconLink>
+          <IconLink href={CUSTOMER_ROUTES.cart} label="Cart" count={cartCount}>
+            <ShoppingBag size={21} />
+          </IconLink>
+          <ProfileMenu />
         </div>
-      </aside>
-
-      <div className="lg:pl-[264px] flex flex-col min-h-screen">
-        {/* Top bar */}
-        <header className="sticky top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-200/70">
-          <div className="flex items-center gap-2 sm:gap-3 h-[68px] px-3 sm:px-5 lg:px-8 max-w-[1700px] mx-auto">
-            <Link href={CUSTOMER_ROUTES.home} aria-label="FreshBhoj home" className="lg:hidden shrink-0">
-              <BrandLogo variant="color" className="w-[104px] sm:w-[124px]" />
-            </Link>
-            <LocationChip />
-            <SearchBox className="hidden md:block flex-1 max-w-2xl mx-auto" />
-            <div className="flex-1 md:hidden" />
-            <IconLink href={CUSTOMER_ROUTES.notifications} label="Notifications" count={unreadCount} unit="unread">
-              <Bell size={21} />
-            </IconLink>
-            <IconLink href={CUSTOMER_ROUTES.cart} label="Cart" count={cartCount}>
-              <ShoppingBag size={21} />
-            </IconLink>
-            <ProfileMenu />
+        {searchOpen ? (
+          <div className="fb-pop md:hidden lg:block xl:hidden border-t border-slate-100 px-3 sm:px-6 lg:px-8 py-2.5 max-w-[1536px] mx-auto">
+            <SearchBox autoFocus onDone={() => setSearchOpen(false)} />
           </div>
-          <div className="md:hidden px-3 sm:px-5 pb-3">
-            <SearchBox />
-          </div>
-        </header>
+        ) : null}
+      </header>
 
-        <main id="customer-main" className="flex-1 w-full max-w-[1700px] mx-auto px-3 sm:px-5 lg:px-8 py-6 lg:py-8 pb-28 lg:pb-10">{children}</main>
-      </div>
+      <main id="customer-main" className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-8 pb-28 lg:pb-14">{children}</main>
+      {showFooter ? <Footer /> : null}
 
-      {/* Bottom tab bar (mobile / tablet) */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200 pb-[env(safe-area-inset-bottom)]" aria-label="Main">
-        <ul className="grid grid-flow-col auto-cols-fr max-w-xl mx-auto">
-          {CUSTOMER_NAV.filter((n) => n.mobileTab).map((item) => {
+      {/* Floating pill tab bar (mobile / tablet) */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pointer-events-none" aria-label="Main">
+        <ul className="pointer-events-auto grid grid-cols-5 max-w-md mx-auto rounded-full bg-white/95 backdrop-blur-xl border border-slate-200/70 shadow-[0_14px_40px_-12px_rgba(12,74,56,0.4)] p-1.5">
+          {CUSTOMER_NAV.filter((n) => ["explore", "feed", "orders", "subscriptions", "profile"].includes(n.key)).map((item) => {
             const active = isNavActive(pathname, item.href);
             return (
               <li key={item.key}>
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center justify-center gap-1 h-16 text-[11px] font-bold transition-colors ${active ? "text-[#12865F]" : "text-slate-400"}`}
+                  className={`flex flex-col items-center justify-center gap-0.5 h-[52px] rounded-full text-[10.5px] font-bold transition-all duration-300 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#12865F] ${active ? "bg-[#12865F] text-white" : "text-slate-500"}`}
                 >
-                  <span className={`w-12 h-7 rounded-full flex items-center justify-center transition-colors ${active ? "bg-[#12865F]/12" : ""}`}>
-                    <item.icon size={20} strokeWidth={active ? 2.5 : 2} />
-                  </span>
+                  <item.icon size={19} strokeWidth={active ? 2.4 : 2} />
                   {item.shortLabel ?? item.label}
                 </Link>
               </li>
