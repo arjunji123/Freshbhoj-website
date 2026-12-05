@@ -60,6 +60,7 @@ export function DocumentsForm({ onSaved, documents }: { onSaved: () => Promise<v
               <TextInput
                 className="mt-2"
                 placeholder="Licence / registration number (optional)"
+                maxLength={40}
                 value={numbers[type] ?? ""}
                 onChange={(e) => setNumbers((prev) => ({ ...prev, [type]: e.target.value }))}
               />

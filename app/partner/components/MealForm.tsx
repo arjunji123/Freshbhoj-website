@@ -246,6 +246,9 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
       const prep = Number(prepTimeMins);
       if (!Number.isInteger(prep) || prep < 1 || prep > 180) return "Prep time must be a whole number of minutes between 1 and 180.";
     }
+    const countList = (t: string) => t.split(",").map((x) => x.trim()).filter(Boolean).length;
+    if (countList(ingredientsText) > 30) return "List at most 30 ingredients.";
+    if (countList(allergensText) > 15) return "List at most 15 allergens.";
     const badGroup = customizationGroups.find((g) => g.options.length === 0 || g.maxSelect < 1 || g.minSelect > g.maxSelect);
     if (badGroup) {
       return `Check the "${badGroup.name}" customization: each group needs at least one option, a max of 1 or more, and a min that is not above the max.`;
@@ -587,7 +590,7 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
           <TextInput inputMode="numeric" value={fiberG} onChange={(e) => setFiberG(e.target.value.replace(/\D/g, ""))} />
         </Field>
         <Field label="Serving size">
-          <TextInput value={servingSize} onChange={(e) => setServingSize(e.target.value)} placeholder="1 bowl (350g)" />
+          <TextInput value={servingSize} onChange={(e) => setServingSize(e.target.value)} placeholder="1 bowl (350g)" maxLength={80} />
         </Field>
       </div>
 

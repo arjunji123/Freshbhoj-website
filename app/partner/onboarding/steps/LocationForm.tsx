@@ -182,7 +182,7 @@ export function LocationForm({ onSaved }: { onSaved: () => Promise<void> }) {
       {locateError ? <p className="text-xs font-semibold text-amber-600 -mt-3">{locateError}</p> : null}
 
       <Field label="Address line">
-        <TextInput value={addressLine} onChange={(e) => setAddressLine(e.target.value)} placeholder="Shop 4, Malviya Nagar Market" />
+        <TextInput value={addressLine} onChange={(e) => setAddressLine(e.target.value)} placeholder="Shop 4, Malviya Nagar Market" maxLength={200} />
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Locality">

@@ -20,9 +20,6 @@ export const metadata: Metadata = {
     },
     manifest: "/manifest.json",
 
-    alternates: {
-        canonical: "https://freshbhoj.com",
-    },
 
     openGraph: {
         title: "FreshBhoj – Reel Based Food Discovery",

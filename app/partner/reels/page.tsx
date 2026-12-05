@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Clapperboard, Eye, Heart, Music, Pause, Pencil, Play, Plus, Scissors, Share2, ShoppingBag, SlidersHorizontal, Sparkles, Trash2, X } from "lucide-react";
 import { ApiError, kitchenMenuApi, kitchenReelsApi, kitchenUploadApi, premiumApi } from "../../../lib/kitchenApi";
 import type { KitchenReel, MealDetail } from "../../../lib/types";
-import { Badge, Button, Card, ConfirmDialog, EmptyState, Field, PageHeader, Spinner, TextArea, TextInput, Select } from "../components/ui";
+import { Badge, Button, Card, ConfirmDialog, EmptyState, Field, HideLikeCountOption, PageHeader, Spinner, TextArea, TextInput, Select } from "../components/ui";
 
 const CAPTION_MAX = 150;
 const MAX_HASHTAGS = 10; // backend allows at most 10 hashtags
@@ -289,6 +289,7 @@ export default function ReelsPage() {
 function EditReel({ reel, onSaved, onCancel }: { reel: KitchenReel; onSaved: (updated: KitchenReel) => void; onCancel: () => void }) {
   const [caption, setCaption] = useState(reel.caption ?? "");
   const [hashtagsInput, setHashtagsInput] = useState(reel.hashtags.map((t) => `#${t}`).join(" "));
+  const [hideLikeCount, setHideLikeCount] = useState(Boolean(reel.hideLikeCount));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -296,7 +297,7 @@ function EditReel({ reel, onSaved, onCancel }: { reel: KitchenReel; onSaved: (up
     setError(null);
     setIsSaving(true);
     try {
-      const updated = await kitchenReelsApi.update(reel.id, { caption: caption.trim(), hashtags: parseHashtags(hashtagsInput) });
+      const updated = await kitchenReelsApi.update(reel.id, { caption: caption.trim(), hashtags: parseHashtags(hashtagsInput), hideLikeCount });
       onSaved(updated);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not save, please try again");
@@ -319,6 +320,7 @@ function EditReel({ reel, onSaved, onCancel }: { reel: KitchenReel; onSaved: (up
       <Field label={`Hashtags (up to ${MAX_HASHTAGS}, comma or space separated)`}>
         <TextInput value={hashtagsInput} onChange={(e) => setHashtagsInput(e.target.value)} placeholder="#homefood #thali" />
       </Field>
+      <HideLikeCountOption checked={hideLikeCount} onChange={setHideLikeCount} disabled={isSaving} />
       {error ? (
         <p role="alert" className="text-xs font-semibold text-red-600">
           {error}
@@ -364,6 +366,7 @@ function ComposeReel({ meals, isElite, onPublished, onCancel }: { meals: MealDet
   const [caption, setCaption] = useState("");
   const [hashtagsInput, setHashtagsInput] = useState("");
   const [mealId, setMealId] = useState("");
+  const [hideLikeCount, setHideLikeCount] = useState(false);
   const [toolNotice, setToolNotice] = useState<string | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -431,6 +434,7 @@ function ComposeReel({ meals, isElite, onPublished, onCancel }: { meals: MealDet
         caption: caption.trim() || undefined,
         hashtags: hashtags.length ? hashtags : undefined,
         mealId: mealId || undefined,
+        hideLikeCount: hideLikeCount || undefined,
         durationSec: durationSec !== null ? Math.round(durationSec) : undefined,
       });
       onPublished();
@@ -518,6 +522,8 @@ function ComposeReel({ meals, isElite, onPublished, onCancel }: { meals: MealDet
           </Select>
         </Field>
       ) : null}
+
+      <HideLikeCountOption checked={hideLikeCount} onChange={setHideLikeCount} disabled={isPublishing} />
 
       {(error ?? durationProblem) ? (
         <p role="alert" className="text-xs font-semibold text-red-600">

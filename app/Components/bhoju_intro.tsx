@@ -30,7 +30,7 @@ export default function BhojuIntro() {
           <div ref={stageRef} className="relative h-[290px] sm:h-[340px] lg:h-[430px] lg:order-2">
             {visible && <BhojuStage background="transparent" />}
             <p className="pointer-events-none absolute top-5 right-5 lg:top-8 lg:right-8 rounded-2xl rounded-bl-sm bg-white px-4 py-2 text-sm font-extrabold text-brand-900 shadow-xl animate-float">
-              <BhojuText>Hi, I'm Bhoju!</BhojuText> 👋
+              <BhojuText>Hi, I&apos;m Bhoju!</BhojuText> 👋
             </p>
           </div>
 

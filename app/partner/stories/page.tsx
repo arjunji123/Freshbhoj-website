@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Eye, Heart, Pencil, Plus, Share2, ShoppingBag, Trash2, Video, X } from "lucide-react";
 import { ApiError, kitchenMenuApi, kitchenStoriesApi, kitchenUploadApi } from "../../../lib/kitchenApi";
 import type { KitchenStory, MealDetail } from "../../../lib/types";
-import { Button, Card, ConfirmDialog, EmptyState, Field, PageHeader, Select, Spinner, TextArea, TextInput } from "../components/ui";
+import { Button, Card, ConfirmDialog, EmptyState, Field, HideLikeCountOption, PageHeader, Select, Spinner, TextArea, TextInput } from "../components/ui";
 
 function timeLeft(expiresAt: string): string {
   const ms = new Date(expiresAt).getTime() - Date.now();
@@ -184,6 +184,7 @@ export default function StoriesPage() {
 
 function EditCaption({ story, onSaved, onCancel }: { story: KitchenStory; onSaved: () => void; onCancel: () => void }) {
   const [caption, setCaption] = useState(story.caption ?? "");
+  const [hideLikeCount, setHideLikeCount] = useState(Boolean(story.hideLikeCount));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -191,7 +192,7 @@ function EditCaption({ story, onSaved, onCancel }: { story: KitchenStory; onSave
     setError(null);
     setIsSaving(true);
     try {
-      await kitchenStoriesApi.updateCaption(story.id, caption.trim());
+      await kitchenStoriesApi.update(story.id, { caption: caption.trim(), hideLikeCount });
       onSaved();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not save, please try again");
@@ -203,17 +204,18 @@ function EditCaption({ story, onSaved, onCancel }: { story: KitchenStory; onSave
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-extrabold text-slate-800">Edit caption</h3>
-        <button onClick={onCancel} className="text-slate-400 hover:text-slate-600">
+        <h3 className="text-sm font-extrabold text-slate-800">Edit story</h3>
+        <button type="button" onClick={onCancel} aria-label="Close editor" className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-slate-600">
           <X size={18} />
         </button>
       </div>
       <Field label={`Caption (${caption.length}/150)`}>
         <TextInput value={caption} onChange={(e) => setCaption(e.target.value.slice(0, 150))} placeholder="Fresh out of the tandoor 🔥" />
       </Field>
-      {error ? <p className="text-xs font-semibold text-red-600">{error}</p> : null}
+      <HideLikeCountOption checked={hideLikeCount} onChange={setHideLikeCount} disabled={isSaving} />
+      {error ? <p role="alert" className="text-xs font-semibold text-red-600">{error}</p> : null}
       <Button onClick={handleSave} loading={isSaving} className="self-start">
-        Save caption
+        Save changes
       </Button>
     </div>
   );
@@ -224,6 +226,7 @@ function ComposeStory({ meals, onPublished }: { meals: MealDetail[]; onPublished
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [caption, setCaption] = useState("");
   const [mealId, setMealId] = useState("");
+  const [hideLikeCount, setHideLikeCount] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -252,6 +255,7 @@ function ComposeStory({ meals, onPublished }: { meals: MealDetail[]; onPublished
         mediaUrl: url,
         caption: caption.trim() || undefined,
         mealId: mealId || undefined,
+        hideLikeCount: hideLikeCount || undefined,
         durationSec: mediaType === "VIDEO" ? 15 : undefined,
       });
       onPublished();
@@ -308,7 +312,9 @@ function ComposeStory({ meals, onPublished }: { meals: MealDetail[]; onPublished
         </Select>
       </Field>
 
-      {error ? <p className="text-xs font-semibold text-red-600">{error}</p> : null}
+      <HideLikeCountOption checked={hideLikeCount} onChange={setHideLikeCount} disabled={isUploading} />
+
+      {error ? <p role="alert" className="text-xs font-semibold text-red-600">{error}</p> : null}
       <Button onClick={handlePublish} disabled={!file} loading={isUploading} className="self-start">
         Publish story
       </Button>

@@ -489,3 +489,30 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
     </div>
   );
 }
+
+/** "Hide like count" option for reels/stories — viewers never see the number; the kitchen still does. */
+export function HideLikeCountOption({
+  checked,
+  onChange,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label className="flex items-start gap-3 cursor-pointer">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 w-4 h-4 accent-[#12865F]"
+      />
+      <span>
+        <span className="block text-sm font-bold text-slate-700">Hide like count</span>
+        <span className="block text-xs font-medium text-slate-400">Viewers will not see the number of likes. You still will.</span>
+      </span>
+    </label>
+  );
+}

@@ -17,7 +17,7 @@ export function OwnerDetailsForm({ onSaved }: { onSaved: () => Promise<void> }) 
     <div className="flex flex-col gap-5">
       <h2 className="text-lg font-extrabold text-slate-900">Owner details</h2>
       <Field label="Your full name">
-        <TextInput value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Rahul Sharma" />
+        <TextInput value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Rahul Sharma" maxLength={100} />
       </Field>
       <Field label="Email (optional)">
         <TextInput type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@kitchen.com" />

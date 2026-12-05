@@ -8,7 +8,9 @@ export type KitchenAccountStatus =
   | 'UNDER_REVIEW'
   | 'ACTIVE'
   | 'REJECTED'
-  | 'SUSPENDED';
+  | 'SUSPENDED'
+  /** Self-deleted by the partner (soft delete). */
+  | 'DELETED';
 
 export type KitchenOnboardingStep =
   | 'PHONE_VERIFIED'
@@ -222,6 +224,7 @@ export interface KitchenStory {
   durationSec: number;
   viewCount: number;
   likeCount: number;
+  hideLikeCount?: boolean;
   shareCount: number;
   orderCount: number;
   mealName: string | null;
@@ -512,6 +515,7 @@ export interface KitchenReel {
   isSponsored: boolean;
   viewCount: number;
   likeCount: number;
+  hideLikeCount?: boolean;
   shareCount: number;
   commentCount: number;
   orderCount: number;

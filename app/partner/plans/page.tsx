@@ -328,6 +328,9 @@ function PlanFormSheet({
 
     if (form.dietOptions.length === 0) return "Pick at least one diet option.";
     if (form.slotOptions.length === 0) return "Pick at least one delivery slot.";
+    if (form.jainAvailable && !form.dietOptions.some((d) => d === "VEG" || d === "VEGAN")) {
+      return "Jain can only be offered when the diet options include Veg or Vegan.";
+    }
 
     const description = form.includesDescription.trim();
     if (description.length < 3 || description.length > 300) return "Describe what's included in 3–300 characters.";

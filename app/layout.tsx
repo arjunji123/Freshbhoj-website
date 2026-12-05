@@ -33,12 +33,6 @@ export default function RootLayout({
               "@type": "WebSite",
               name: "FreshBhoj",
               url: "https://freshbhoj.com",
-              potentialAction: {
-                "@type": "SearchAction",
-                target:
-                  "https://freshbhoj.com/search?q={search_term_string}",
-                "query-input": "required name=search_term_string",
-              },
             }),
           }}
         />

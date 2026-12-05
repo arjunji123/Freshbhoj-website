@@ -2,12 +2,10 @@
 
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, BadgeCheck, ShieldCheck, Smartphone } from "lucide-react";
 import DashboardPreview from "./DashboardPreview";
-import { kitchenAuthApi } from "../../../lib/kitchenApi";
-import { ApiError } from "../../../lib/kitchenApi";
+import { ApiError, kitchenAuthApi } from "../../../lib/kitchenApi";
 import { useKitchenAuth } from "../../../lib/KitchenAuthProvider";
 import { Spinner } from "../components/ui";
 import BrandLogo from "../../Components/BrandLogo";

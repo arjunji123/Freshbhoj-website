@@ -156,8 +156,8 @@ export default function DashboardPage() {
             <Toggle
               checked={summary.isAcceptingOrders}
               onChange={handleToggleAccepting}
-              onLabel="Orders chalu"
-              offLabel="Rukke hue"
+              onLabel="Accepting orders"
+              offLabel="Orders paused"
               disabled={isToggling}
               className="bg-white/15 backdrop-blur-sm hover:bg-white/25 rounded-2xl px-4 py-3"
             />

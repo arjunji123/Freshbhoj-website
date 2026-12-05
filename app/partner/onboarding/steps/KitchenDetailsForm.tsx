@@ -76,7 +76,7 @@ export function KitchenDetailsForm({ onSaved, kitchenUsername }: { onSaved: () =
         kitchenType: kitchenType as KitchenType,
         tagline: tagline.trim() || undefined,
         description: description.trim() || undefined,
-        prepTimeMins: Number(prepTimeMins) || undefined,
+        prepTimeMins: Number(prepTimeMins) ? Math.min(180, Math.max(5, Number(prepTimeMins))) : undefined,
         opensAt,
         closesAt,
         cuisineSlugs: cuisineSlugs.length > 0 ? cuisineSlugs : undefined,
@@ -95,6 +95,7 @@ export function KitchenDetailsForm({ onSaved, kitchenUsername }: { onSaved: () =
             if (!usernameTouched) setUsername(suggestUsername(e.target.value) ?? "");
           }}
           placeholder="Annapurna Kitchen"
+          maxLength={80}
         />
       </Field>
       <UsernameField
@@ -126,10 +127,10 @@ export function KitchenDetailsForm({ onSaved, kitchenUsername }: { onSaved: () =
       />
       {aiNote ? <p className="text-xs font-semibold text-slate-500 -mt-3">{aiNote}</p> : null}
       <Field label="Tagline (optional)">
-        <TextInput value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="Fresh, nutritious meals made daily" />
+        <TextInput value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="Fresh, nutritious meals made daily" maxLength={120} />
       </Field>
       <Field label="Description (optional)">
-        <TextArea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Tell customers what makes your kitchen special" />
+        <TextArea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Tell customers what makes your kitchen special" maxLength={1000} />
       </Field>
       {cuisines.length > 0 ? (
         <Field label="What do you cook? (optional)">

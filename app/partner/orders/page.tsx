@@ -356,6 +356,7 @@ function RejectDialog({
         <TextArea
           rows={3}
           placeholder="e.g. out of stock, kitchen is too busy right now…"
+          maxLength={300}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           className="mb-4"

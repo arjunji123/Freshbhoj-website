@@ -214,6 +214,7 @@ export default function SubscriptionsPage() {
         <TextArea
           rows={3}
           placeholder="e.g. outside our delivery area right now…"
+          maxLength={300}
           value={rejectReason}
           onChange={(e) => setRejectReason(e.target.value)}
           className="mb-4"

@@ -344,6 +344,7 @@ export default function SubscriptionDetailPage() {
         <TextArea
           rows={3}
           placeholder="e.g. outside our delivery area right now…"
+          maxLength={300}
           value={rejectReason}
           onChange={(e) => setRejectReason(e.target.value)}
           className="mb-4"
@@ -370,6 +371,7 @@ export default function SubscriptionDetailPage() {
         <TextArea
           rows={3}
           placeholder="e.g. ingredient shortage…"
+          maxLength={300}
           value={skipReason}
           onChange={(e) => setSkipReason(e.target.value)}
           className="mb-4"

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Deva, Garland } from "./desi";
+import { Garland } from "./desi";
 import BhojFitIcon from "./BhojFitIcon";
 import { getSupportContact } from "../../lib/publicApi";
 import { BhojuText } from "./bhoju_brand";
@@ -97,7 +97,6 @@ export default function Footer() {
           >
             &ldquo;Your Feed is Now{" "}
             <span className="inline-block pr-[0.14em] -mr-[0.14em] bg-gradient-to-r from-[#5EE6D0] to-[#FFC21A] bg-clip-text text-transparent">Your Menu.</span>&rdquo;
-            <span className="block mt-3 text-[#FFE08A] text-xl md:text-2xl lg:text-3xl not-italic"><Deva className="italic">आपकी feed, अब आपकी थाली।</Deva></span>
           </h4>
 
           <div className="w-full max-w-xs h-px bg-gradient-to-r from-transparent via-[#34C98A] to-transparent mb-10" />

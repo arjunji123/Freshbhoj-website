@@ -26,7 +26,6 @@ import type {
   OnboardingStatus,
   OperatingHoursDay,
   OrderChatMessage,
-  OrderDetail,
   OrderStatus,
   Paginated,
   Payout,
@@ -558,7 +557,7 @@ export const kitchenOrdersApi = {
   incoming: () => request<KitchenOrderCard[]>('/partner/orders/incoming'),
   detail: (id: string) => request<KitchenOrderCard>(`/partner/orders/${id}`),
   advanceStatus: (id: string, status: OrderStatus, note?: string) =>
-    request<OrderDetail>(`/partner/orders/${id}/status`, { method: 'POST', body: { status, note } }),
+    request<KitchenOrderCard>(`/partner/orders/${id}/status`, { method: 'POST', body: { status, note } }),
   /** Powers the History view — any date range, any status, paginated. */
   list: (params: { page?: number; limit?: number; status?: OrderStatus[]; dateFrom?: string; dateTo?: string }) => {
     const query = new URLSearchParams();
@@ -581,11 +580,14 @@ export const kitchenStoriesApi = {
     thumbnailUrl?: string;
     caption?: string;
     mealId?: string;
+    hideLikeCount?: boolean;
     durationSec?: number;
   }) => request<KitchenStory>('/partner/stories', { method: 'POST', body: input }),
   deactivate: (id: string) => request<{ id: string }>(`/partner/stories/${id}`, { method: 'DELETE' }),
   updateCaption: (id: string, caption: string) =>
     request<KitchenStory>(`/partner/stories/${id}`, { method: 'PATCH', body: { caption } }),
+  update: (id: string, input: { caption?: string; hideLikeCount?: boolean }) =>
+    request<KitchenStory>(`/partner/stories/${id}`, { method: 'PATCH', body: input }),
 };
 
 // ── Dashboard ─────────────────────────────────────────────────────────────
@@ -700,15 +702,16 @@ export const kitchenReelsApi = {
     caption?: string;
     hashtags?: string[];
     mealId?: string;
+    hideLikeCount?: boolean;
     /** Backend accepts 3-120 seconds; omit when unknown. */
     durationSec?: number;
   }) =>
     request<KitchenReel>('/partner/reels', { method: 'POST', body: input }),
-  update: (id: string, input: { caption?: string; hashtags?: string[] }) =>
+  update: (id: string, input: { caption?: string; hashtags?: string[]; hideLikeCount?: boolean }) =>
     request<KitchenReel>(`/partner/reels/${id}`, { method: 'PATCH', body: input }),
   archive: (id: string) => request<{ id: string }>(`/partner/reels/${id}`, { method: 'DELETE' }),
-  pause: (id: string) => request<null>(`/partner/reels/${id}/pause`, { method: 'POST' }),
-  resume: (id: string) => request<null>(`/partner/reels/${id}/resume`, { method: 'POST' }),
+  pause: (id: string) => request<{ id: string; isPaused: boolean }>(`/partner/reels/${id}/pause`, { method: 'POST' }),
+  resume: (id: string) => request<{ id: string; isPaused: boolean }>(`/partner/reels/${id}/resume`, { method: 'POST' }),
 };
 
 // ── Order Chat ────────────────────────────────────────────────────────────
