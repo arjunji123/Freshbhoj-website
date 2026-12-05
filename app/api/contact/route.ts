@@ -46,10 +46,10 @@ export async function POST(req: Request) {
     await transporter.sendMail(mailOptions);
 
     return NextResponse.json({ message: "Email sent successfully" }, { status: 200 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("SMTP Error:", error);
     return NextResponse.json(
-      { message: "Failed to send email", error: error.message },
+      { message: "Failed to send email", error: error instanceof Error ? error.message : String(error) },
       { status: 500 }
     );
   }

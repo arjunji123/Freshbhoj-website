@@ -15,7 +15,7 @@ import {
   User,
   XCircle,
 } from "lucide-react";
-import { ApiError, fssaiAssistanceApi, kitchenUploadApi, onboardingApi } from "../../../lib/kitchenApi";
+import { ApiError, isPaymentsDisabled, fssaiAssistanceApi, kitchenUploadApi, onboardingApi } from "../../../lib/kitchenApi";
 import { useKitchenAuth } from "../../../lib/KitchenAuthProvider";
 import type {
   FssaiAssistanceDocument,
@@ -24,6 +24,7 @@ import type {
   FssaiAssistanceStatus,
   FssaiAssistanceStatusResponse,
 } from "../../../lib/types";
+import { PAYMENTS_DISABLED_MESSAGE, PaymentsDisabledNotice, usePaymentsEnabled } from "../components/PaymentsNotice";
 import { BackLink, Badge, Button, Card, ConfirmDialog, EmptyState, Field, OptionCard, PageHeader, Spinner, TextInput } from "../components/ui";
 
 const POLL_MS = 30_000;
@@ -500,6 +501,7 @@ function PayScreen({
   onPaid: () => void;
   onCancelled: () => void;
 }) {
+  const paymentsEnabled = usePaymentsEnabled();
   const [isPaying, setIsPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -510,7 +512,7 @@ function PayScreen({
       await fssaiAssistanceApi.confirmPayment();
       onPaid();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not confirm payment, please try again");
+      setError(isPaymentsDisabled(err) ? PAYMENTS_DISABLED_MESSAGE : err instanceof ApiError ? err.message : "Could not confirm payment, please try again");
     } finally {
       setIsPaying(false);
     }
@@ -526,7 +528,8 @@ function PayScreen({
           <div className="h-px bg-slate-100" />
           <PriceRow label="Total" value={request.totalFee} bold />
         </div>
-        <Button onClick={handlePay} loading={isPaying} className="w-full justify-center mb-3">
+        {paymentsEnabled === false ? <PaymentsDisabledNotice what="Paying the FSSAI fees here" className="mb-4" /> : null}
+        <Button onClick={handlePay} loading={isPaying} disabled={paymentsEnabled === false} className="w-full justify-center mb-3">
           Pay ₹{request.totalFee.toLocaleString("en-IN")}
         </Button>
         <p className="text-[11px] text-center text-slate-400">

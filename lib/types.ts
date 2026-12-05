@@ -120,7 +120,7 @@ export interface KitchenProfile {
   coverImage: string | null;
   status: KitchenStatus;
   isVerified: boolean;
-  rating: number;
+  rating: number | null;
   ratingCount: number;
   followerCount: number;
   addressLine: string | null;
@@ -185,7 +185,7 @@ export interface MealDetail {
   servingSize: string | null;
   ingredients: string[];
   allergens: string[];
-  rating: number;
+  rating: number | null;
   ratingCount: number;
   prepTimeMins: number;
   isBestseller: boolean;
@@ -272,7 +272,7 @@ export interface DashboardSummary {
   allTime: {
     orderCount: number;
     revenue: number;
-    rating: number;
+    rating: number | null;
     ratingCount: number;
     followerCount: number;
     activeMealCount: number;
@@ -839,7 +839,7 @@ export interface PublicKitchenDetail {
   logoUrl: string | null;
   coverImage: string | null;
   isVerified: boolean;
-  rating: number;
+  rating: number | null;
   ratingCount: number;
   followerCount: number;
   locality: string | null;

@@ -12,7 +12,7 @@ const CUSTOMER: Row[] = [
 ];
 
 const KITCHEN: Row[] = [
-  { icon: Percent, title: "Free listing, 0% commission at launch", text: "For tiffin services, cloud kitchens, restaurants and cafés." },
+  { icon: Percent, title: "Free to list your kitchen", text: "For tiffin services, cloud kitchens, restaurants and cafés. No joining fee." },
   { icon: Clapperboard, title: "Reels and stories to get discovered", text: "Show your food to nearby customers at no cost." },
   { icon: FileCheck2, title: "FSSAI help", text: "No licence yet? We will help you get it filed." },
   { icon: ListOrdered, title: "Orders and payouts dashboard", text: "Accept orders, track earnings and withdraw to your bank." },

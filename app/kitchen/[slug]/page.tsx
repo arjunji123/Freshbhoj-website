@@ -69,12 +69,14 @@ export default function PublicKitchenPage() {
 
           <div className="flex items-center gap-2 flex-wrap mb-4">
             <Badge tone={kitchen.isOpenNow ? "success" : "neutral"}>{kitchen.isOpenNow ? "Open now" : "Closed"}</Badge>
-            {kitchen.rating > 0 ? (
+            {kitchen.rating && kitchen.rating > 0 && kitchen.ratingCount > 0 ? (
               <span className="inline-flex items-center gap-1 text-sm font-bold text-slate-600">
                 <Star size={11} className="text-amber-400 fill-amber-400" />
                 {kitchen.rating.toFixed(1)} ({kitchen.ratingCount})
               </span>
-            ) : null}
+            ) : (
+              <span className="inline-flex items-center gap-1 text-sm font-bold text-slate-500">New kitchen</span>
+            )}
           </div>
 
           {kitchen.description ? <p className="text-sm text-slate-600 mb-5 leading-relaxed">{kitchen.description}</p> : null}

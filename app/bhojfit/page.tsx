@@ -7,6 +7,7 @@ import {
 import { Navbar, Footer } from "../Components";
 import FitCalculator from "./FitCalculator";
 import BhojFitIcon from "../Components/BhojFitIcon";
+import { getTopFitMeal, type FitMeal } from "../../lib/publicApi";
 
 const TITLE = "Bhoj Fit: Eat to Your Goal";
 const DESCRIPTION =
@@ -75,66 +76,69 @@ function Accent({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Sample macro card + cart meter, pure CSS/SVG. */
-function SampleCard() {
-  const r = 34;
-  const c = 2 * Math.PI * r;
+/** Real top-protein dish from the live menu (GET /meals/fit). Falls back to the brand mark when none is available. */
+function SampleCard({ meal }: { meal: FitMeal | null }) {
+  if (!meal) {
+    return (
+      <div className="relative w-full max-w-sm mx-auto flex items-center justify-center py-10" aria-hidden>
+        <div className="absolute -inset-6 rounded-[3rem] bg-[#34C98A]/25 blur-3xl" />
+        <BhojFitIcon size={160} />
+      </div>
+    );
+  }
+  const { calories, proteinG, carbsG, fatG } = meal.nutrition;
   const macros = [
-    { label: "Protein", v: 34, unit: "g", pct: 0.72, tone: "bg-[#12865F]" },
-    { label: "Carbs", v: 42, unit: "g", pct: 0.5, tone: "bg-[#FFC21A]" },
-    { label: "Fat", v: 16, unit: "g", pct: 0.3, tone: "bg-[#0C4A38]" },
-  ];
+    { label: "Protein", v: proteinG, tone: "bg-[#12865F]" },
+    { label: "Carbs", v: carbsG, tone: "bg-[#FFC21A]" },
+    { label: "Fat", v: fatG, tone: "bg-[#0C4A38]" },
+  ].filter((m): m is { label: string; v: number; tone: string } => m.v != null);
+  const maxMacro = Math.max(1, ...macros.map((m) => m.v));
   return (
     <div className="relative w-full max-w-sm mx-auto">
       <div className="absolute -inset-6 rounded-[3rem] bg-[#34C98A]/25 blur-3xl" aria-hidden />
       <div className="relative rounded-[2rem] bg-white text-[#0D1B1E] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.6)] overflow-hidden">
-        <div className="relative h-36 bg-[linear-gradient(135deg,#2BBE82,#12865F_55%,#0C4A38)] overflow-hidden" aria-hidden>
-          <span className="absolute -right-6 -bottom-10 w-44 h-44 rounded-full bg-white/10" />
-          <span className="absolute right-10 top-6 w-20 h-20 rounded-full bg-[#FFC21A]/90" />
-          <span className="absolute right-[4.4rem] top-[3.1rem] w-28 h-28 rounded-full border-[10px] border-white/90 bg-[#EEFBF4]" />
+        <div className="relative h-36 bg-[linear-gradient(135deg,#2BBE82,#12865F_55%,#0C4A38)] overflow-hidden">
+          {meal.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={meal.image} alt={meal.name} className="absolute inset-0 w-full h-full object-cover" />
+          ) : null}
         </div>
         <div className="p-5">
           <div className="flex items-start justify-between gap-3 mb-4">
-            <div>
-              <h3 className="font-extrabold text-lg leading-tight">Paneer tikka power bowl</h3>
-              <p className="text-xs text-slate-500 mt-1 inline-flex items-center gap-1"><BadgeCheck size={13} className="text-[#1E7BD8]" /> Sample Bhoj Fit kitchen</p>
+            <div className="min-w-0">
+              <h3 className="font-extrabold text-lg leading-tight">{meal.name}</h3>
+              {meal.kitchen?.name ? (
+                <p className="text-xs text-slate-500 mt-1 inline-flex items-center gap-1">
+                  {meal.kitchen.isVerified ? <BadgeCheck size={13} className="text-[#1E7BD8]" /> : null} {meal.kitchen.name}
+                </p>
+              ) : null}
             </div>
-            <div className="relative w-20 h-20 shrink-0">
-              <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90" role="img" aria-label="Protein covers 34 of 40 grams target for this meal">
-                <circle cx="40" cy="40" r={r} fill="none" stroke="#E2E8F0" strokeWidth="8" />
-                <circle cx="40" cy="40" r={r} fill="none" stroke="#12865F" strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - 0.85)} />
-              </svg>
-              <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-                <span className="text-lg font-extrabold">480</span>
+            {calories != null ? (
+              <span className="shrink-0 flex flex-col items-center justify-center w-20 h-20 rounded-full border-4 border-[#12865F]/20 leading-none">
+                <span className="text-lg font-extrabold">{calories}</span>
                 <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">kcal</span>
               </span>
-            </div>
+            ) : null}
           </div>
           <ul className="grid gap-2.5">
             {macros.map((m) => (
               <li key={m.label} className="flex items-center gap-3 text-sm">
                 <span className="w-14 font-bold text-slate-600">{m.label}</span>
-                <span className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><span className={`block h-full rounded-full ${m.tone}`} style={{ width: `${m.pct * 100}%` }} /></span>
-                <span className="w-10 text-right font-extrabold">{m.v}{m.unit}</span>
+                <span className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><span className={`block h-full rounded-full ${m.tone}`} style={{ width: `${(m.v / maxMacro) * 100}%` }} /></span>
+                <span className="w-10 text-right font-extrabold">{m.v}g</span>
               </li>
             ))}
           </ul>
         </div>
       </div>
-
-      <div className="relative -mt-5 ml-6 -mr-2 sm:-mr-6 rounded-2xl bg-[#0D1B1E] text-white border border-white/10 p-4 shadow-[0_30px_50px_-20px_rgba(0,0,0,0.6)] animate-float">
-        <div className="flex items-center justify-between text-xs font-bold mb-2">
-          <span className="inline-flex items-center gap-1.5 text-[#5EE6D0]"><Gauge size={14} /> Your cart today</span>
-          <span className="text-white/60">1,320 / 2,400 kcal</span>
-        </div>
-        <div className="h-2 rounded-full bg-white/10 overflow-hidden mb-2.5"><span className="block h-full w-[55%] rounded-full" style={{ background: "linear-gradient(90deg,#34C98A,#FFC21A)" }} /></div>
-        <p className="text-[11px] text-white/70">Protein <span className="font-extrabold text-white">98g</span> of 140g. Add a high protein side to close the gap.</p>
-      </div>
     </div>
   );
 }
 
-export default function FitPage() {
+export const revalidate = 300;
+
+export default async function FitPage() {
+  const topMeal = await getTopFitMeal();
   return (
     <main className="font-sans bg-[#F3F8F8]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
@@ -175,7 +179,7 @@ export default function FitPage() {
               </a>
             </div>
           </div>
-          <SampleCard />
+          <SampleCard meal={topMeal} />
         </div>
       </section>
 

@@ -116,7 +116,7 @@ export default function PartnerLoginPage() {
 
         <div className="relative mt-6 lg:mt-5">
           <h1 className="text-3xl md:text-4xl xl:text-[2.6rem] font-extrabold leading-[1.08] mb-2">
-            Your kitchen's{" "}
+            Your kitchen&apos;s{" "}
             <span className="text-[#FFC21A] italic" style={{ fontFamily: "var(--font-instrument), Georgia, serif" }}>command centre.</span>
           </h1>
           <p className="text-white/80 text-sm lg:text-base max-w-xl leading-relaxed">

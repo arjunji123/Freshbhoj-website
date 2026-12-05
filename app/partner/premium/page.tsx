@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Crown, Sparkles } from "lucide-react";
-import { ApiError, premiumApi } from "../../../lib/kitchenApi";
+import { ApiError, isPaymentsDisabled, premiumApi } from "../../../lib/kitchenApi";
 import type { PremiumSubscription, PremiumTier, PremiumTierCatalog } from "../../../lib/types";
 import { Badge, Button, Card, ConfirmDialog, EmptyState, GRADIENT_BG, PageHeader, Spinner } from "../components/ui";
 import { pricingChecklist } from "./shared";
+import { PAYMENTS_DISABLED_MESSAGE, PaymentsDisabledNotice, usePaymentsEnabled } from "../components/PaymentsNotice";
 
 const TIER_LABEL: Record<PremiumTier, string> = { BASIC: "Basic", PRO: "Pro", ELITE: "Elite" };
 const TIER_ORDER: PremiumTier[] = ["BASIC", "PRO", "ELITE"];
@@ -19,6 +20,7 @@ function changeKind(current: PremiumTier | null, target: PremiumTier): "choose" 
 }
 
 export default function PremiumPricingPage() {
+  const paymentsEnabled = usePaymentsEnabled();
   const router = useRouter();
   const [tiers, setTiers] = useState<PremiumTierCatalog[]>([]);
   const [subscription, setSubscription] = useState<PremiumSubscription | null>(null);
@@ -56,7 +58,7 @@ export default function PremiumPricingPage() {
       setConfirmTier(null);
       router.push("/partner/premium/subscription");
     } catch (err) {
-      setPurchaseError(err instanceof ApiError ? err.message : "Could not complete purchase, please try again");
+      setPurchaseError(isPaymentsDisabled(err) ? PAYMENTS_DISABLED_MESSAGE : err instanceof ApiError ? err.message : "Could not complete purchase, please try again");
     } finally {
       setIsPurchasing(false);
     }
@@ -97,6 +99,8 @@ export default function PremiumPricingPage() {
         }
       />
 
+      {paymentsEnabled === false ? <PaymentsDisabledNotice what="Buying a Premium plan" className="mb-6" /> : null}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {tiers.map((catalogTier) => {
           const isCurrent = isActive && subscription?.tier === catalogTier.tier;
@@ -135,7 +139,7 @@ export default function PremiumPricingPage() {
                 {isCurrent ? (
                   <Badge tone="success">Current Plan</Badge>
                 ) : (
-                  <Button className="w-full justify-center" variant={catalogTier.isMostPopular ? "primary" : "outline"} onClick={() => setConfirmTier(catalogTier)}>
+                  <Button className="w-full justify-center" variant={catalogTier.isMostPopular ? "primary" : "outline"} disabled={paymentsEnabled === false} onClick={() => setConfirmTier(catalogTier)}>
                     <Sparkles size={14} />{" "}
                     {{ choose: "Choose plan", upgrade: `Upgrade to ${TIER_LABEL[catalogTier.tier]}`, switch: `Switch to ${TIER_LABEL[catalogTier.tier]}` }[changeKind(currentTier, catalogTier.tier)]}
                   </Button>

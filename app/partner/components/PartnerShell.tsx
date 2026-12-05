@@ -22,6 +22,8 @@ import {
   Crown,
   Layers,
   Clapperboard,
+  Star,
+  LifeBuoy,
 } from "lucide-react";
 import { useState } from "react";
 import { useKitchenAuth } from "../../../lib/KitchenAuthProvider";
@@ -47,6 +49,7 @@ const NAV_SECTIONS = [
   {
     title: "Grow",
     items: [
+      { href: "/partner/reviews", label: "Reviews", icon: Star, requiresActive: true },
       { href: "/partner/stories", label: "Stories", icon: Sparkles, requiresActive: false },
       { href: "/partner/reels", label: "Reels", icon: Clapperboard, requiresActive: true },
       { href: "/partner/ads", label: "Ads", icon: Megaphone, requiresActive: true },
@@ -63,6 +66,7 @@ const NAV_SECTIONS = [
       { href: "/partner/wallet", label: "Wallet", icon: Wallet, requiresActive: true },
       { href: "/partner/premium", label: "Premium", icon: Crown, requiresActive: true },
       { href: "/partner/profile", label: "Kitchen Profile", icon: Store, requiresActive: true },
+      { href: "/partner/support", label: "Help & Support", icon: LifeBuoy, requiresActive: false },
     ],
   },
 ];

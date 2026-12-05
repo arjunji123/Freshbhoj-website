@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Calendar, Check, IndianRupee, Plus, TrendingUp, Wallet } from "lucide-react";
-import { ApiError, walletApi } from "../../../lib/kitchenApi";
+import { ApiError, isPaymentsDisabled, walletApi } from "../../../lib/kitchenApi";
+import { PAYMENTS_DISABLED_MESSAGE, PaymentsDisabledNotice, usePaymentsEnabled } from "../components/PaymentsNotice";
 import type { WalletSummary, WalletTopupResult, WalletTransaction } from "../../../lib/types";
 import { Badge, BottomSheet, Button, Card, EmptyState, Field, GRADIENT_BG, PageHeader, Spinner, TextInput } from "../components/ui";
 
@@ -17,6 +18,7 @@ function formatDate(iso: string) {
 }
 
 export default function WalletPage() {
+  const paymentsEnabled = usePaymentsEnabled();
   const [summary, setSummary] = useState<WalletSummary | null>(null);
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [hasNextPage, setHasNextPage] = useState(false);
@@ -89,11 +91,12 @@ export default function WalletPage() {
         title="Wallet"
         subtitle="Fund Boost campaigns and Premium plans from one balance"
         action={
-          <Button onClick={() => setShowAddMoney(true)}>
+          <Button onClick={() => setShowAddMoney(true)} disabled={paymentsEnabled === false}>
             <Plus size={15} /> Add Money
           </Button>
         }
       />
+      {paymentsEnabled === false ? <PaymentsDisabledNotice what="Adding money to your wallet" className="mb-6" /> : null}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <Card className="!p-5">
@@ -215,7 +218,7 @@ function AddMoneySheet({
       setResult(res);
       onSuccess(res);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not add money, please try again");
+      setError(isPaymentsDisabled(err) ? PAYMENTS_DISABLED_MESSAGE : err instanceof ApiError ? err.message : "Could not add money, please try again");
     } finally {
       setIsSubmitting(false);
     }

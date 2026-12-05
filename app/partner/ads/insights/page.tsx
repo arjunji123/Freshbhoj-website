@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BarChart3, History, RefreshCw, Sparkles } from "lucide-react";
-import { ApiError, suggestionsApi } from "../../../../lib/kitchenApi";
+import { ApiError, isPaymentsDisabled, suggestionsApi } from "../../../../lib/kitchenApi";
 import type { CampaignSuggestion, SuggestionImpact } from "../../../../lib/types";
+import { PAYMENTS_DISABLED_MESSAGE } from "../../components/PaymentsNotice";
 import { Badge, BackLink, BottomSheet, Button, Card, EmptyState, PageHeader, Spinner } from "../../components/ui";
 import { SuggestionCard } from "./SuggestionCard";
 import { EFFORT_TONE, formatSignedPct } from "./shared";
@@ -91,7 +92,7 @@ export default function AiInsightsPage() {
         return next;
       });
     } catch (err) {
-      setLoadError(err instanceof ApiError ? err.message : "Could not apply this suggestion, please try again");
+      setLoadError(isPaymentsDisabled(err) ? PAYMENTS_DISABLED_MESSAGE : err instanceof ApiError ? err.message : "Could not apply this suggestion, please try again");
     } finally {
       setBusyId(null);
     }
@@ -124,7 +125,7 @@ export default function AiInsightsPage() {
       setSelected(new Set());
       setShowCompare(false);
     } catch (err) {
-      setCompareError(err instanceof ApiError ? err.message : "Could not apply the selected suggestions, please try again");
+      setCompareError(isPaymentsDisabled(err) ? PAYMENTS_DISABLED_MESSAGE : err instanceof ApiError ? err.message : "Could not apply the selected suggestions, please try again");
     } finally {
       setIsApplyingSelected(false);
     }

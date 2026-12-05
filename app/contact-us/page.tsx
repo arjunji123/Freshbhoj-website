@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Script from "next/script";
 import Link from "next/link";
@@ -22,11 +22,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Navbar, Footer } from "../Components";
-import { Torana } from "../Components/desi";
+import { getFaqs, getSupportContact, type FaqItem, type SupportContact } from "../../lib/publicApi";
 
 declare global {
   interface Window {
-    Calendly: any;
+    Calendly?: { initPopupWidget: (opts: { url: string }) => void };
   }
 }
 
@@ -39,12 +39,6 @@ const INTENTS: { icon: LucideIcon; subject: (typeof SUBJECTS)[number]; title: st
   { icon: Sparkles, subject: "Other", title: "Something else", text: "Feedback, ideas, or just a hello.", tone: "from-[#0C4A38] to-[#12865F]" },
 ];
 
-const FAQS = [
-  { q: "How do I register my kitchen?", a: "Open the Partner Portal, log in with your phone number (OTP) and complete the onboarding steps. Any food business can apply: tiffin services, cloud kitchens, restaurants, cafés, dhabas, bakeries and home kitchens." },
-  { q: "What does 'Verified' mean?", a: "The FreshBhoj team visits the kitchen in person and checks hygiene and licences. Kitchens that pass earn a Verified badge and appear in their own section." },
-  { q: "When will the app reach my city?", a: "We are launching city by city. Pre-register as a foodie and we'll tell you the moment we arrive in yours." },
-  { q: "How fast will I get a reply?", a: "Usually within 2–4 hours on working days. For anything urgent, WhatsApp is fastest." },
-] as const;
 
 const SUBJECT_LABEL: Record<(typeof SUBJECTS)[number], string> = {
   "Customer Support": "Customer Support",
@@ -66,6 +60,18 @@ const gradientBg = {
 
 export default function ContactUs() {
   const [qrLoaded, setQrLoaded] = useState(false);
+  const [contact, setContact] = useState<SupportContact | null>(null);
+  const [faqs, setFaqs] = useState<FaqItem[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getSupportContact().then((c) => !cancelled && setContact(c));
+    getFaqs().then((f) => !cancelled && setFaqs(f));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const [msgSubmitted, setMsgSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,8 +114,8 @@ export default function ContactUs() {
       }
 
       setMsgSubmitted(true);
-    } catch (err: any) {
-      setError(err.message || "An error occurred. Please try again.");
+    } catch (err: unknown) {
+      setError(err instanceof Error && err.message ? err.message : "An error occurred. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -146,7 +152,7 @@ export default function ContactUs() {
             <span className="inline-block pr-[0.14em] -mr-[0.14em]" style={gradientText}><span className="italic" style={{ fontFamily: "var(--font-instrument), Georgia, serif" }}>talk.</span></span>
           </h1>
           <p className="text-slate-500 text-lg md:text-2xl font-medium max-w-2xl mx-auto leading-relaxed">
-            Customer, kitchen owner, partner, or just curious? Pick what fits and we'll connect you with the right person.
+            Customer, kitchen owner, partner, or just curious? Pick what fits and we&apos;ll connect you with the right person.
           </p>
         </div>
       </header>
@@ -193,7 +199,7 @@ export default function ContactUs() {
                     </span>
                   </div>
                   <h3 className="text-3xl md:text-4xl font-extrabold text-[#0D1B1E] mb-3">Message sent!</h3>
-                  <p className="text-slate-500 mb-8 max-w-sm">Thanks for reaching out. We've received your message and will reply to your email shortly.</p>
+                  <p className="text-slate-500 mb-8 max-w-sm">Thanks for reaching out. We&apos;ve received your message and will reply to your email shortly.</p>
                   <button onClick={() => setMsgSubmitted(false)} className="px-8 py-4 rounded-full font-bold text-white hover:scale-105 transition-transform" style={gradientBg}>
                     Send another message
                   </button>
@@ -201,7 +207,7 @@ export default function ContactUs() {
               ) : (
                 <>
                   <h2 className="text-3xl md:text-4xl font-extrabold text-[#0D1B1E] mb-2">Send us a <span className="italic text-[#12865F]" style={{ fontFamily: "var(--font-instrument), Georgia, serif" }}>message</span></h2>
-                  <p className="text-slate-500 mb-8">Tell us a little, and we'll take care of the rest.</p>
+                  <p className="text-slate-500 mb-8">Tell us a little, and we&apos;ll take care of the rest.</p>
 
                   <form className="space-y-5" onSubmit={handleSubmit}>
                     <div>
@@ -275,8 +281,12 @@ export default function ContactUs() {
           {/* Channels */}
           <div className="flex flex-col gap-4">
             {[
-              { icon: <MessageCircle size={22} />, label: "WhatsApp / Call", value: "+91 80583 18556", sub: "Mon – Sat · 9am – 7pm", href: "https://wa.me/918058318556" },
-              { icon: <Mail size={22} />, label: "Email", value: "arjun@freshbhoj.com", sub: "Replies within 2–4 hours", href: "mailto:arjun@freshbhoj.com" },
+              ...(contact?.whatsapp
+                ? [{ icon: <MessageCircle size={22} />, label: "WhatsApp / Call", value: contact.phone || contact.whatsapp.number, sub: contact.hours ?? "", href: contact.whatsapp.url }]
+                : []),
+              ...(contact?.email
+                ? [{ icon: <Mail size={22} />, label: "Email", value: contact.email, sub: "We reply as soon as we can", href: `mailto:${contact.email}` }]
+                : []),
               { icon: <Linkedin size={22} />, label: "LinkedIn", value: "Arjun Singh Naruka", sub: "Partnerships & press", href: "https://www.linkedin.com/in/arjun-singh-naruka/" },
             ].map((c) => (
               <a
@@ -325,6 +335,7 @@ export default function ContactUs() {
         </section>
 
         {/* ── FAQ ── */}
+        {faqs.length > 0 ? (
         <section className="max-w-3xl mx-auto mb-20 md:mb-28">
           <div className="text-center mb-10">
             <h2 className="text-4xl md:text-5xl font-extrabold text-[#0D1B1E]">
@@ -333,19 +344,19 @@ export default function ContactUs() {
             </h2>
           </div>
           <div className="flex flex-col gap-3">
-            {FAQS.map((f, i) => {
+            {faqs.map((f, i) => {
               const open = openFaq === i;
               return (
-                <div key={f.q} className={`rounded-3xl border transition-all ${open ? "bg-[#EEFBF4] border-[#12865F]/20" : "bg-white border-slate-100"}`}>
+                <div key={f.id} className={`rounded-3xl border transition-all ${open ? "bg-[#EEFBF4] border-[#12865F]/20" : "bg-white border-slate-100"}`}>
                   <button className="w-full flex items-center justify-between gap-4 text-left p-5 md:p-6" aria-expanded={open} onClick={() => setOpenFaq(open ? null : i)}>
-                    <span className="font-bold text-[#0D1B1E] md:text-lg">{f.q}</span>
+                    <span className="font-bold text-[#0D1B1E] md:text-lg">{f.question}</span>
                     <span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-all ${open ? "rotate-45 text-white" : "bg-[#EEFBF4] text-[#12865F]"}`} style={open ? gradientBg : undefined}>
                       <Plus size={18} />
                     </span>
                   </button>
                   <div className={`grid transition-all duration-300 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                     <div className="overflow-hidden">
-                      <p className="px-5 md:px-6 pb-6 text-slate-500 leading-relaxed">{f.a}</p>
+                      <p className="px-5 md:px-6 pb-6 text-slate-500 leading-relaxed">{f.answer}</p>
                     </div>
                   </div>
                 </div>
@@ -353,6 +364,7 @@ export default function ContactUs() {
             })}
           </div>
         </section>
+        ) : null}
 
         {/* ── Founders call ── */}
         <section className="relative overflow-hidden rounded-[2.5rem] lg:rounded-[3.5rem] text-white bg-[linear-gradient(135deg,#0C4A38_0%,#12865F_60%,#2BBE82_100%)] p-8 md:p-14 lg:p-16 flex flex-col lg:flex-row items-center gap-10 lg:gap-16">

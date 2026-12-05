@@ -63,10 +63,29 @@ interface ApiEnvelope<T> {
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** Machine code from the backend, e.g. PAYMENTS_DISABLED or RATE_LIMITED. */
+  code?: string;
+  /** Seconds until a rate-limited action can be retried (429 RATE_LIMITED). */
+  retryAfterSeconds?: number;
+  constructor(status: number, message: string, extra?: { code?: string; retryAfterSeconds?: number }) {
     super(message);
     this.status = status;
+    this.code = extra?.code;
+    this.retryAfterSeconds = extra?.retryAfterSeconds;
   }
+}
+
+function formatRetry(seconds: number): string {
+  if (seconds < 90) return `${seconds} second${seconds === 1 ? '' : 's'}`;
+  const mins = Math.ceil(seconds / 60);
+  if (mins < 90) return `${mins} minutes`;
+  const hrs = Math.ceil(mins / 60);
+  return `${hrs} hour${hrs === 1 ? '' : 's'}`;
+}
+
+/** True for the backend's "payments are not switched on yet" 400. */
+export function isPaymentsDisabled(err: unknown): boolean {
+  return err instanceof ApiError && err.code === 'PAYMENTS_DISABLED';
 }
 
 function readTokens(): KitchenTokenPair | null {
@@ -191,7 +210,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const envelope: (ApiEnvelope<T> & { errors?: unknown }) | null = await res.json().catch(() => null);
 
   if (!res.ok || !envelope?.success) {
-    throw new ApiError(res.status, errorMessage(envelope, res.status));
+    const extra = envelope as { code?: unknown; retryAfterSeconds?: unknown } | null;
+    const code = typeof extra?.code === 'string' ? extra.code : undefined;
+    const retry = typeof extra?.retryAfterSeconds === 'number' && extra.retryAfterSeconds > 0 ? Math.ceil(extra.retryAfterSeconds) : undefined;
+    let message = errorMessage(envelope, res.status);
+    if (res.status === 429 && retry) message = `Too many attempts. Please try again in ${formatRetry(retry)}.`;
+    else if (res.status === 429 && !envelope?.message) message = 'Too many attempts. Please wait a bit and try again.';
+    throw new ApiError(res.status, message, { code, retryAfterSeconds: retry });
   }
 
   return envelope.data;
@@ -285,7 +310,146 @@ export const onboardingApi = {
 
 // ── Profile ───────────────────────────────────────────────────────────────
 
+// ── AI draft ──────────────────────────────────────────────────────────────
+// Contract: POST /partner/profile/ai-draft (kitchen JWT). Everything in the
+// response is optional and untrusted: it is normalised here and only ever lands
+// in editable fields, never saved without the owner pressing Save.
+
+export interface AiDraftRequest {
+  kitchenName: string;
+  cuisine?: string;
+  kitchenType?: string;
+  city?: string;
+  area?: string;
+  notes?: string;
+  language?: 'en' | 'hi' | 'hinglish';
+  includeMenu?: boolean;
+}
+
+export interface AiDraftHours {
+  dayOfWeek: string;
+  isClosed: boolean;
+  session1Start?: string | null;
+  session1End?: string | null;
+  session2Start?: string | null;
+  session2End?: string | null;
+}
+
+export interface AiDraftMenuItem {
+  /** Body for POST /partner/menu once images + calories + proteinG are added. */
+  meal: {
+    name: string;
+    description?: string;
+    images: string[];
+    price: number;
+    foodType: string;
+    isJainAvailable?: boolean;
+    categorySlug?: string;
+    cuisineSlug?: string;
+    slots?: string[];
+    prepTimeMins?: number;
+    isAvailable?: boolean;
+  };
+  priceRange: { minRs: number; maxRs: number } | null;
+}
+
+export interface AiDraft {
+  source: 'AI' | 'TEMPLATE';
+  notice: string | null;
+  /** Sent unchanged to PATCH /partner/kitchen. */
+  profile: {
+    tagline?: string;
+    description?: string;
+    cuisineSlugs?: string[];
+    specialities?: string[];
+    prepTimeMins?: number;
+    opensAt?: string;
+    closesAt?: string;
+  };
+  operatingHours: AiDraftHours[];
+  suggestions: { minimumOrderRs: number | null; deliveryRadiusKm: number | null; platformMinimumOrderRs: number | null };
+  menu: AiDraftMenuItem[];
+  menuNeedsBeforeSave: string[];
+  disclaimer: string | null;
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const strList = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
+const hhmm = (v: unknown): string | undefined => (HHMM.test(str(v)) ? str(v) : undefined);
+
+/** Defensive: the draft is only ever shown for review, so bad fields are dropped, never thrown on. */
+export function normalizeAiDraft(raw: unknown): AiDraft {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const p = (r.profile && typeof r.profile === 'object' ? r.profile : {}) as Record<string, unknown>;
+  const sg = (r.suggestions && typeof r.suggestions === 'object' ? r.suggestions : {}) as Record<string, unknown>;
+  const prep = num(p.prepTimeMins);
+  const profile: AiDraft['profile'] = {
+    tagline: str(p.tagline).slice(0, 120) || undefined,
+    description: str(p.description).slice(0, 1000) || undefined,
+    cuisineSlugs: strList(p.cuisineSlugs),
+    specialities: strList(p.specialities),
+    prepTimeMins: prep !== null && prep >= 5 && prep <= 180 ? Math.round(prep) : undefined,
+    opensAt: hhmm(p.opensAt),
+    closesAt: hhmm(p.closesAt),
+  };
+  const operatingHours: AiDraftHours[] = (Array.isArray(r.operatingHours) ? r.operatingHours : [])
+    .map((h): AiDraftHours | null => {
+      const o = (h && typeof h === 'object' ? h : {}) as Record<string, unknown>;
+      const dayOfWeek = str(o.dayOfWeek);
+      if (!dayOfWeek) return null;
+      return {
+        dayOfWeek,
+        isClosed: o.isClosed === true,
+        session1Start: hhmm(o.session1Start) ?? null,
+        session1End: hhmm(o.session1End) ?? null,
+        session2Start: hhmm(o.session2Start) ?? null,
+        session2End: hhmm(o.session2End) ?? null,
+      };
+    })
+    .filter((h): h is AiDraftHours => h !== null);
+  const menu: AiDraftMenuItem[] = [];
+  for (const item of Array.isArray(r.menu) ? r.menu : []) {
+    const o = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const m = (o.meal && typeof o.meal === 'object' ? o.meal : {}) as Record<string, unknown>;
+    const name = str(m.name);
+    if (!name) continue;
+    const pr = (o.priceRange && typeof o.priceRange === 'object' ? o.priceRange : null) as Record<string, unknown> | null;
+    const min = pr ? num(pr.minRs) : null;
+    const max = pr ? num(pr.maxRs) : null;
+    menu.push({
+      meal: {
+        name: name.slice(0, 80),
+        description: str(m.description).slice(0, 500) || undefined,
+        images: [],
+        price: num(m.price) ?? 0,
+        foodType: str(m.foodType) || 'VEG',
+        isJainAvailable: typeof m.isJainAvailable === 'boolean' ? m.isJainAvailable : undefined,
+        categorySlug: str(m.categorySlug) || undefined,
+        cuisineSlug: str(m.cuisineSlug) || undefined,
+        slots: strList(m.slots),
+        prepTimeMins: num(m.prepTimeMins) ?? undefined,
+        isAvailable: false,
+      },
+      priceRange: min !== null && max !== null ? { minRs: min, maxRs: max } : null,
+    });
+  }
+  return {
+    source: r.source === 'AI' ? 'AI' : 'TEMPLATE',
+    notice: str(r.notice) || null,
+    profile,
+    operatingHours,
+    suggestions: { minimumOrderRs: num(sg.minimumOrderRs), deliveryRadiusKm: num(sg.deliveryRadiusKm), platformMinimumOrderRs: num(sg.platformMinimumOrderRs) },
+    menu,
+    menuNeedsBeforeSave: strList(r.menuNeedsBeforeSave),
+    disclaimer: str(r.disclaimer) || null,
+  };
+}
+
 export const kitchenProfileApi = {
+  aiDraft: async (input: AiDraftRequest): Promise<AiDraft> =>
+    normalizeAiDraft(await request<unknown>('/partner/profile/ai-draft', { method: 'POST', body: input })),
   get: () => request<KitchenProfile>('/partner/kitchen'),
   update: (input: Partial<KitchenProfile>) =>
     request<KitchenProfile>('/partner/kitchen', { method: 'PATCH', body: input }),
@@ -656,12 +820,70 @@ export const subscriptionPlansApi = {
 
 // ── Catalog (public) ──────────────────────────────────────────────────────
 
+export interface MealCategoryOption {
+  id: string;
+  slug: string;
+  name: string;
+  slot: string | null;
+}
+
 export const catalogApi = {
   cuisines: () => request<Cuisine[]>('/catalog/cuisines', { skipAuth: true }),
+  categories: () => request<MealCategoryOption[]>('/catalog/categories', { skipAuth: true }),
 };
 
 // ── Kitchens (public) ─────────────────────────────────────────────────────
 
 export const kitchensPublicApi = {
   get: (idOrSlug: string) => request<PublicKitchenDetail>(`/kitchens/${encodeURIComponent(idOrSlug)}`, { skipAuth: true }),
+};
+
+// ── Reviews (public read endpoints, filtered to this kitchen's id) ─────────
+
+export interface KitchenReview {
+  id: string;
+  rating: number;
+  comment: string | null;
+  photos: string[];
+  tags: string[];
+  createdAt: string;
+  meal: { id: string; name: string } | null;
+  author: { name: string; initials: string; avatar: string | null };
+}
+
+export interface ReviewSummary {
+  average: number;
+  total: number;
+  distribution: { star: number; count: number; percent: number }[];
+}
+
+export const kitchenReviewsApi = {
+  summary: (kitchenId: string) =>
+    request<ReviewSummary>(`/kitchens/${encodeURIComponent(kitchenId)}/reviews/summary`, { skipAuth: true }),
+  list: (kitchenId: string, params: { page?: number; limit?: number; sortBy?: string; rating?: number } = {}) => {
+    const query = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined) query.set(k, String(v));
+    const qs = query.toString();
+    return request<Paginated<KitchenReview>>(`/kitchens/${encodeURIComponent(kitchenId)}/reviews${qs ? `?${qs}` : ''}`, { skipAuth: true });
+  },
+};
+
+// ── Support (public) ──────────────────────────────────────────────────────
+
+export const kitchenSupportApi = {
+  contact: () =>
+    request<{
+      whatsapp: { number: string; url: string } | null;
+      email: string | null;
+      phone: string | null;
+      hours: string | null;
+    }>('/config/support', { skipAuth: true }),
+  faqs: () => request<{ id: string; category: string; question: string; answer: string }[]>('/config/faqs', { skipAuth: true }),
+};
+
+// ── Public config (no auth) ───────────────────────────────────────────────
+
+export const kitchenConfigApi = {
+  pricing: () =>
+    request<{ partnerCommissionPercent: number; paymentsEnabled: boolean }>('/config/pricing', { skipAuth: true }),
 };

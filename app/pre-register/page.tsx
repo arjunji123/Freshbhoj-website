@@ -44,7 +44,7 @@ type StateItem = { name: string };
 const BENEFITS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Wallet, title: "₹100 Wallet Credit", text: "Credited straight to your wallet, ready for your first order." },
   { icon: Clapperboard, title: "Early Access to Top Reels", text: "See the best-rated food reels before anyone else." },
-  { icon: Truck, title: "30 Din Free Delivery", text: "Zero delivery fees for your first 30 days." },
+  { icon: Truck, title: "30 Days Free Delivery", text: "Zero delivery fees for your first 30 days." },
   { icon: BellRing, title: "Launch Updates", text: "We'll notify you the moment the app goes live in your city." },
 ];
 
@@ -118,7 +118,6 @@ function PreRegisterContent() {
   });
 
   const [states, setStates] = useState<StateItem[]>([]);
-  const loadingCities = false;
 
   // Validation Helpers
   const validateEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -145,7 +144,8 @@ function PreRegisterContent() {
     // Map UI values to API expected strings
     const mappedAbout = foodieData.aboutSelf.toUpperCase();
     const mappedTaste = foodieData.foodPreference === "veg" ? "VEG" : foodieData.foodPreference === "non-veg" ? "NON_VEG" : "BOTH";
-    const mappedLooking = LOOKING_FOR_API[foodieData.lookingFor[0]] ?? "";
+    const allLooking = foodieData.lookingFor.map((l) => LOOKING_FOR_API[l]).filter(Boolean);
+    const mappedLooking = allLooking[0] ?? "";
 
     const payload = {
       role: "USER",
@@ -159,17 +159,15 @@ function PreRegisterContent() {
       taste: mappedTaste,
       lookingFor: mappedLooking,
     };
-
+    // The waitlist DTO (CreateWebUserDto) is strict and accepts only a single
+    // `lookingFor` value and has no "notify me" field, so only supported fields are sent.
     try {
-      const resp = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/v1/web-waitlist/user`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const url = `${process.env.NEXT_PUBLIC_BASE_URL}/api/v1/web-waitlist/user`;
+      const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
 
       if (!resp.ok) {
-        const errorData = await resp.json();
-        throw new Error(errorData.message || "Failed to submit. Please try again.");
+        const errorData = await resp.json().catch(() => null);
+        throw new Error(errorData?.message || "Failed to submit. Please try again.");
       }
 
       setIsSubmitted(true);
@@ -254,10 +252,10 @@ Pre-register now for early access and launch benefits across FreshBhoj.
             </div>
 
             <h2 className="text-4xl font-bold text-[#0D1B1E] mb-4">
-              You're on the list!
+              You&apos;re on the list!
             </h2>
             <p className="text-lg text-slate-500 mb-10 leading-relaxed max-w-lg mx-auto">
-              Your spot is secured. <span className="font-bold text-[#12865F]">We'll let you know as soon as the app launches</span> in your city.
+              Your spot is secured. <span className="font-bold text-[#12865F]">We&apos;ll let you know as soon as the app launches</span> in your city.
             </p>
 
             <div className="text-left rounded-3xl border border-[#12865F]/15 bg-[#EEFBF4] p-6 md:p-8 mb-10">

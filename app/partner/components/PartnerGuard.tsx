@@ -37,7 +37,8 @@ export default function PartnerGuard({ children }: { children: React.ReactNode }
     (pathname?.startsWith("/partner/menu") ||
       pathname?.startsWith("/partner/stories") ||
       pathname?.startsWith("/partner/fssai-assistance") ||
-      pathname?.startsWith("/partner/bhojai"));
+      pathname?.startsWith("/partner/bhojai") ||
+      pathname?.startsWith("/partner/support"));
 
   useEffect(() => {
     if (isLoading) return;

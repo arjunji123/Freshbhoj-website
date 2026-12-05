@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Torana } from "./desi";
+import { getPublicConfig } from "../../lib/publicApi";
 import { ArrowUpRight, Clapperboard, Megaphone, Percent, Sparkles, Truck, Wallet, Check, BellRing, type LucideIcon } from "lucide-react";
 
 type Perk = { icon: LucideIcon; text: string };
@@ -15,7 +16,7 @@ const FOODIE_PERKS: Perk[] = [
 ];
 
 const KITCHEN_PERKS: Perk[] = [
-  { icon: Percent, text: "0% commission for 3 months" },
+  { icon: Percent, text: "Free to list, no joining fee" },
   { icon: Megaphone, text: "₹5,000 in sponsored credits" },
   { icon: Sparkles, text: "Priority AI Video Production" },
 ];
@@ -29,6 +30,17 @@ const ROADMAP = [
 export default function PreRegistration() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const [commission, setCommission] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPublicConfig().then((c) => {
+      if (!cancelled) setCommission(c?.commissionPercent ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setVisible(true), { threshold: 0.1 });
@@ -93,8 +105,10 @@ export default function PreRegistration() {
             <div className="pointer-events-none absolute -bottom-28 -right-16 w-80 h-80 rounded-full bg-[#0C4A38]/60 blur-3xl animate-[drift_18s_ease-in-out_infinite_reverse]" />
             <h3 className="relative text-xl font-extrabold text-[#FFC21A] mb-4">For kitchens</h3>
             <div className="relative mb-8">
-              <p className="text-7xl lg:text-8xl font-extrabold leading-none bg-gradient-to-br from-[#FFE08A] to-[#FFC21A] bg-clip-text text-transparent">0%</p>
-              <p className="text-white/70 font-semibold mt-2">commission for the first 3 months</p>
+              <p className="text-7xl lg:text-8xl font-extrabold leading-none bg-gradient-to-br from-[#FFE08A] to-[#FFC21A] bg-clip-text text-transparent">Free</p>
+              <p className="text-white/70 font-semibold mt-2">
+                {commission !== null ? `to list. ${commission}% platform commission on delivered orders` : "to list your kitchen"}
+              </p>
               <p className="text-white/50 text-sm mt-1">For tiffin services, cloud kitchens, restaurants and cafés</p>
             </div>
             <ul className="relative flex flex-col gap-3 mb-10">

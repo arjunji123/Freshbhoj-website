@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Clock, Copy, ShieldAlert, X } from "lucide-react";
+import AiDraftPanel from "../components/AiDraftPanel";
 import { ApiError, kitchenAuthApi, kitchenProfileApi, kitchenUploadApi } from "../../../lib/kitchenApi";
+import type { AiDraft } from "../../../lib/kitchenApi";
 import type { KitchenProfile } from "../../../lib/types";
 import { Badge, Button, Card, EmptyState, Field, PageHeader, Spinner, TextArea, TextInput } from "../components/ui";
 
@@ -123,6 +125,30 @@ export default function ProfilePage() {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const applyDraft = (draft: AiDraft) => {
+    // Editable fields only. Nothing is saved until the owner presses Save.
+    const p = draft.profile;
+    if (p.tagline) setTagline(p.tagline);
+    if (p.description) setDescription(p.description);
+    if (p.prepTimeMins) setPrepTimeMins(String(p.prepTimeMins));
+    if (p.opensAt) setOpensAt(p.opensAt);
+    if (p.closesAt) setClosesAt(p.closesAt);
+    const tags = p.specialities ?? [];
+    if (tags.length > 0) {
+      setSpecialities((prev) => {
+        const merged = [...prev];
+        for (const t of tags) {
+          const tag = t.slice(0, 40);
+          if (merged.length >= MAX_SPECIALITIES) break;
+          if (!merged.some((m) => m.toLowerCase() === tag.toLowerCase())) merged.push(tag);
+        }
+        return merged;
+      });
+    }
+    setSaved(false);
+    setError(null);
   };
 
   const handleAddSpeciality = () => {
@@ -269,6 +295,7 @@ export default function ProfilePage() {
           <Field label="Kitchen name">
             <TextInput value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
           </Field>
+          <AiDraftPanel kitchenName={name} city={profile.city} area={profile.locality ?? undefined} onDraft={applyDraft} />
           <Field label="Tagline">
             <TextInput value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={120} placeholder="e.g. Home-style North Indian meals" />
           </Field>

@@ -6,6 +6,7 @@ import { ArrowRight, Leaf, Plus, Sparkles, Trash2, X } from "lucide-react";
 import {
   ApiError,
   catalogApi,
+  type MealCategoryOption,
   kitchenMenuApi,
   kitchenUploadApi,
   type UpsertMealCustomizationGroupInput,
@@ -69,6 +70,8 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
   const [foodType, setFoodType] = useState<FoodType>(initial?.foodType ?? "VEG");
   const [isJainAvailable, setIsJainAvailable] = useState(initial?.isJainAvailable ?? false);
   const jainEligible = foodType === "VEG" || foodType === "VEGAN";
+  const [categorySlug, setCategorySlug] = useState(initial?.category?.slug ?? "");
+  const [categories, setCategories] = useState<MealCategoryOption[]>([]);
   const [cuisineSlug, setCuisineSlug] = useState(initial?.cuisineSlug ?? "");
   const [cuisines, setCuisines] = useState<Cuisine[]>([]);
   const [cuisinesFailed, setCuisinesFailed] = useState(false);
@@ -112,6 +115,13 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
       .then((list) => setCuisines(list))
       .catch(() => setCuisinesFailed(true))
       .finally(() => setIsLoadingCuisines(false));
+  }, []);
+
+  useEffect(() => {
+    catalogApi
+      .categories()
+      .then((list) => setCategories(Array.isArray(list) ? list : []))
+      .catch(() => setCategories([]));
   }, []);
 
   // The backend rejects isJainAvailable:true unless foodType is VEG/VEGAN — flip it
@@ -261,6 +271,8 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
         mrp: mrp ? Number(mrp) : undefined,
         foodType,
         isJainAvailable: jainEligible ? isJainAvailable : false,
+        // Customers filter the menu by category, so always send one: the chosen chip, else the one matching the first meal slot.
+        categorySlug: categorySlug || categories.find((c) => c.slot && slots.includes(c.slot as MealSlot))?.slug || undefined,
         cuisineSlug: cuisineSlug || undefined,
         slots,
         goalTags,
@@ -372,6 +384,21 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
             </button>
           </div>
         </Field>
+
+        {categories.length > 0 ? (
+          <Field label="Category (where customers will find it)">
+            <div className="flex flex-wrap gap-2">
+              {categories.map((c) => (
+                <ChipToggle
+                  key={c.id}
+                  label={c.name}
+                  isActive={categorySlug === c.slug}
+                  onClick={() => setCategorySlug((current) => (current === c.slug ? "" : c.slug))}
+                />
+              ))}
+            </div>
+          </Field>
+        ) : null}
 
         <Field label="Cuisine (optional)">
           {cuisinesFailed ? (

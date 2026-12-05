@@ -204,8 +204,8 @@ export default function DashboardPage() {
         <StatCard
           icon={Star}
           label="Rating"
-          value={summary.allTime.rating ? summary.allTime.rating.toFixed(1) : "—"}
-          sub={`${summary.allTime.ratingCount} reviews`}
+          value={summary.allTime.rating && summary.allTime.ratingCount ? summary.allTime.rating.toFixed(1) : "New"}
+          sub={summary.allTime.ratingCount ? `${summary.allTime.ratingCount} reviews` : "No reviews yet"}
         />
       </div>
 

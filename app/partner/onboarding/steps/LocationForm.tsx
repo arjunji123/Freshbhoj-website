@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { onboardingApi } from "../../../../lib/kitchenApi";
 import { Button, Field, RangeSlider, TextInput } from "../../components/ui";
+import { LocateFixed, MapPin } from "lucide-react";
 import { useStepForm } from "./useStepForm";
 import type { LatLng } from "../../components/MapPicker";
 
@@ -58,15 +59,30 @@ export function LocationForm({ onSaved }: { onSaved: () => Promise<void> }) {
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
   const [pincode, setPincode] = useState("");
+  // The map starts on a neutral city centre; coordinates are only saved once the
+  // owner has actually placed the pin (dragged, used their location, or confirmed).
   const [latitude, setLatitude] = useState(DEFAULT_LATITUDE);
   const [longitude, setLongitude] = useState(DEFAULT_LONGITUDE);
-  const [serviceRadiusKm, setServiceRadiusKm] = useState(5);
+  const [pinned, setPinned] = useState(false);
+  const [mapKey, setMapKey] = useState(0);
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<string | null>(null);
+  const [serviceRadiusKm, setServiceRadiusKm] = useState(() => {
+    // Start from the radius the AI draft suggested on the previous step, if any (still editable).
+    try {
+      const n = Number(typeof window !== "undefined" ? window.sessionStorage.getItem("fb_ai_suggested_radius_km") : null);
+      return Number.isInteger(n) && n >= 1 && n <= 40 ? n : 5;
+    } catch {
+      return 5;
+    }
+  });
   const [isGeocoding, setIsGeocoding] = useState(false);
   const geocodeTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { error, isSaving, submit } = useStepForm(
-    () =>
-      onboardingApi.location({
+    () => {
+      // The Continue button is disabled until `pinned`, so default coordinates can never be saved silently.
+      return onboardingApi.location({
         addressLine: addressLine.trim(),
         locality: locality.trim(),
         city: city.trim() || undefined,
@@ -75,7 +91,8 @@ export function LocationForm({ onSaved }: { onSaved: () => Promise<void> }) {
         latitude,
         longitude,
         serviceRadiusKm,
-      }),
+      });
+    },
     onSaved,
   );
 
@@ -103,6 +120,7 @@ export function LocationForm({ onSaved }: { onSaved: () => Promise<void> }) {
     ({ latitude: lat, longitude: lon }: LatLng) => {
       setLatitude(lat);
       setLongitude(lon);
+      setPinned(true);
       if (geocodeTimeout.current) clearTimeout(geocodeTimeout.current);
       geocodeTimeout.current = setTimeout(() => {
         void runReverseGeocode(lat, lon);
@@ -111,18 +129,57 @@ export function LocationForm({ onSaved }: { onSaved: () => Promise<void> }) {
     [runReverseGeocode],
   );
 
-  const isValid = addressLine.trim().length >= 5 && locality.trim().length > 0 && /^\d{6}$/.test(pincode);
+  const useMyLocation = () => {
+    setLocateError(null);
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocateError("Your browser can't share its location. Move the map to your kitchen instead.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setLatitude(pos.coords.latitude);
+        setLongitude(pos.coords.longitude);
+        setPinned(true);
+        setMapKey((k) => k + 1); // remount the map centred on the new spot
+        void runReverseGeocode(pos.coords.latitude, pos.coords.longitude);
+      },
+      () => {
+        setLocating(false);
+        setLocateError("We couldn't get your location. Allow location access, or move the map to your kitchen.");
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  };
+
+  const isValid = pinned && addressLine.trim().length >= 5 && locality.trim().length > 0 && /^\d{6}$/.test(pincode);
 
   return (
     <div className="flex flex-col gap-5">
       <h2 className="text-lg font-extrabold text-slate-900">Where should customers find you?</h2>
 
       <Field label="Pin your kitchen on the map">
-        <MapPicker latitude={DEFAULT_LATITUDE} longitude={DEFAULT_LONGITUDE} onMoveEnd={handleMapMoveEnd} />
+        <MapPicker key={mapKey} latitude={latitude} longitude={longitude} onMoveEnd={handleMapMoveEnd} />
       </Field>
+      <div className="flex flex-wrap items-center gap-3 -mt-3">
+        <Button variant="outline" className="!py-2.5 !px-4 !text-xs" onClick={useMyLocation} loading={locating}>
+          <LocateFixed size={14} /> Use my current location
+        </Button>
+        {!pinned ? (
+          <Button className="!py-2.5 !px-4 !text-xs" onClick={() => setPinned(true)}>
+            <MapPin size={14} /> The pin is on my kitchen
+          </Button>
+        ) : (
+          <span className="text-xs font-bold text-emerald-600">Pin placed</span>
+        )}
+      </div>
       <p className="text-xs text-slate-400 -mt-3">
-        {isGeocoding ? "Looking up address…" : "Drag the map so the pin marks your kitchen — we'll prefill the address below, and you can always correct it."}
+        {isGeocoding
+          ? "Looking up address…"
+          : "Drag the map so the pin marks your kitchen. We'll prefill the address below, and you can correct it."}
       </p>
+      {locateError ? <p className="text-xs font-semibold text-amber-600 -mt-3">{locateError}</p> : null}
 
       <Field label="Address line">
         <TextInput value={addressLine} onChange={(e) => setAddressLine(e.target.value)} placeholder="Shop 4, Malviya Nagar Market" />

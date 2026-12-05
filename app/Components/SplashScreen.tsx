@@ -13,6 +13,7 @@ const SplashScreen = () => {
   useEffect(() => {
     // The partner portal is a business tool, not a marketing moment — skip it there.
     if (isPartnerPortal) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsVisible(false);
       setShouldRender(false);
       return;

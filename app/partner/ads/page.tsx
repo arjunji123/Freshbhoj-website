@@ -19,8 +19,9 @@ import {
   Video,
 } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { adsApi, ApiError, kitchenReelsApi, walletApi } from "../../../lib/kitchenApi";
+import { adsApi, ApiError, isPaymentsDisabled, kitchenReelsApi, walletApi } from "../../../lib/kitchenApi";
 import type { Campaign, CampaignDailyStat, CampaignStatus, KitchenReel, WalletSummary } from "../../../lib/types";
+import { PAYMENTS_DISABLED_MESSAGE, PaymentsDisabledNotice, usePaymentsEnabled } from "../components/PaymentsNotice";
 import { Badge, BottomSheet, Button, Card, EmptyState, Field, PageHeader, RangeSlider, Spinner, TabBar } from "../components/ui";
 
 type Tab = "ALL" | CampaignStatus;
@@ -39,6 +40,7 @@ const STATUS_TONE: Record<CampaignStatus, "success" | "warning" | "neutral"> = {
 };
 
 export default function AdsPage() {
+  const paymentsEnabled = usePaymentsEnabled();
   const router = useRouter();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [reels, setReels] = useState<KitchenReel[]>([]);
@@ -157,12 +159,14 @@ export default function AdsPage() {
             <Button variant="outline" onClick={() => router.push("/partner/ads/insights")}>
               <Sparkles size={15} /> AI Insights
             </Button>
-            <Button onClick={() => setShowCreate(true)}>
+            <Button onClick={() => setShowCreate(true)} disabled={paymentsEnabled === false}>
               <Plus size={15} /> New campaign
             </Button>
           </div>
         }
       />
+
+      {paymentsEnabled === false ? <PaymentsDisabledNotice what="Boosting a reel with a paid campaign" className="mb-6" /> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <TabBar
@@ -516,7 +520,7 @@ function CreateCampaignSheet({
       const campaign = await adsApi.create({ reelId, dailyBudgetRs, durationDays });
       onCreated(campaign);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not create this campaign, please try again");
+      setError(isPaymentsDisabled(err) ? PAYMENTS_DISABLED_MESSAGE : err instanceof ApiError ? err.message : "Could not create this campaign, please try again");
     } finally {
       setIsCreating(false);
     }

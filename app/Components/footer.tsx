@@ -1,11 +1,24 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Deva, Garland } from "./desi";
 import BhojFitIcon from "./BhojFitIcon";
+import { getSupportContact } from "../../lib/publicApi";
 
 export default function Footer() {
+  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    getSupportContact().then((c) => {
+      if (!cancelled) setWhatsappUrl(c?.whatsapp?.url ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <footer
       className="relative w-full overflow-hidden bg-[#0D1B1E]"
@@ -38,6 +51,7 @@ export default function Footer() {
             { label: "Bhoj Fit", href: "/bhojfit" },
             { label: "Privacy Policy", href: "/privacy-policy" },
             { label: "Terms of Service", href: "/terms-of-service" },
+            { label: "Refund & Cancellation", href: "/refund-policy" },
             { label: "Contact Us", href: "/contact-us" },
           ].map((link) => (
             <Link
@@ -61,7 +75,7 @@ export default function Footer() {
             { src: "/x.svg", alt: "X", href: "https://x.com/freshbhoj" },
             { src: "/insta.svg", alt: "Insta", href: "https://www.instagram.com/freshbhoj" },
             { src: "/linkedin.svg", alt: "Linkedin", href: "https://www.linkedin.com/company/freshbhoj/" },
-            { src: "/whatsapp.svg", alt: "Whatsapp", href: "https://wa.me/918058318556" },
+            ...(whatsappUrl ? [{ src: "/whatsapp.svg", alt: "Whatsapp", href: whatsappUrl }] : []),
           ].map((social) => (
             <a
               key={social.alt}
