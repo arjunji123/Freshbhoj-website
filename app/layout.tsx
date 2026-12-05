@@ -1,6 +1,7 @@
 import "./globals.css";
 import { Figtree, Bricolage_Grotesque, Instrument_Serif, Tiro_Devanagari_Hindi, Hind, Paytone_One, Mochiy_Pop_One, Poppins, Barlow_Condensed } from "next/font/google";
 import { SplashScreen, BhojuWidget } from "./Components";
+import { CustomerAuthProvider } from "../lib/CustomerAuthProvider";
 export { metadata } from "./metadata";
 
 const paytone = Paytone_One({ subsets: ["latin"], weight: "400", variable: "--font-paytone", display: "swap" });
@@ -38,7 +39,7 @@ export default function RootLayout({
         />
 
         <SplashScreen />
-        {children}
+        <CustomerAuthProvider>{children}</CustomerAuthProvider>
         <BhojuWidget />
       </body>
     </html>

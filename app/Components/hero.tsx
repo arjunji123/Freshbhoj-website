@@ -61,19 +61,19 @@ const Hero = () => {
 
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto mb-2">
             <Link
-              href="/pre-register?type=foodie"
+              href="/signup"
               className="group inline-flex items-center justify-center gap-3 h-14 pl-8 pr-2 rounded-full bg-white text-[#0D1B1E] font-extrabold text-base lg:text-lg shadow-[0_20px_50px_-15px_rgba(0,0,0,0.45)] hover:scale-[1.03] active:scale-95 transition-transform"
             >
-              Pre-Register Now
+              Sign up
               <span className="w-10 h-10 rounded-full flex items-center justify-center text-white group-hover:rotate-45 transition-transform" style={{ background: "linear-gradient(135deg,#2BBE82,#0C4A38)" }}>
                 <ArrowUpRight size={20} />
               </span>
             </Link>
             <Link
-              href="/partner/login"
+              href="/signin"
               className="inline-flex items-center justify-center h-14 px-8 rounded-full border border-white/40 bg-white/10 backdrop-blur-md text-white font-bold text-base lg:text-lg hover:bg-white/20 hover:scale-[1.03] active:scale-95 transition-all"
             >
-              Register Your Kitchen
+              Sign in
             </Link>
           </div>
 

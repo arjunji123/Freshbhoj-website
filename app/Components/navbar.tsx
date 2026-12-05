@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowUpRight, LayoutDashboard, X } from "lucide-react";
+import { useAuthHint } from "../../lib/useAuthHint";
 import BhojFitIcon from "./BhojFitIcon";
 import { BhojuText } from "./bhoju_brand";
 import BrandLogo from "./BrandLogo";
@@ -20,6 +21,9 @@ const Navbar = () => {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const auth = useAuthHint();
+  const dashboardHref = auth.kind === "kitchen" ? "/partner/dashboard" : "/explore";
+  const initial = (auth.name?.trim()[0] ?? "F").toUpperCase();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -81,20 +85,35 @@ const Navbar = () => {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/partner/login"
-              className={`hidden md:inline-flex items-center h-11 px-5 rounded-full text-sm font-bold border transition-colors ${
-                onDark ? "text-white border-white/35 hover:bg-white/10" : "text-[#12865F] border-[#12865F]/25 hover:bg-[#12865F]/5"
-              }`}
-            >
-              Partner Login
-            </Link>
-            <Link
-              href="/pre-register"
-              className="hidden sm:inline-flex items-center h-11 gap-1.5 px-5 rounded-full text-sm font-extrabold bg-[#FFC21A] text-[#0D1B1E] shadow-[0_8px_20px_-8px_rgba(255,194,26,0.9)] hover:scale-105 active:scale-95 transition-transform"
-            >
-              Pre-register <ArrowUpRight size={15} />
-            </Link>
+            {auth.kind ? (
+              <Link
+                href={dashboardHref}
+                className="inline-flex items-center h-11 gap-2 pl-1.5 pr-4 sm:pr-5 rounded-full text-sm font-extrabold bg-[#FFC21A] text-[#0D1B1E] shadow-[0_8px_20px_-8px_rgba(255,194,26,0.9)] hover:scale-105 active:scale-95 transition-transform"
+              >
+                <span className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm" style={{ background: "linear-gradient(135deg,#2BBE82,#0C4A38)" }} aria-hidden>
+                  {auth.kind === "kitchen" ? <LayoutDashboard size={16} /> : initial}
+                </span>
+                <span className="hidden sm:inline">Go to dashboard</span>
+                <span className="sm:hidden">Dashboard</span>
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/signin"
+                  className={`hidden md:inline-flex items-center h-11 px-5 rounded-full text-sm font-bold border transition-colors ${
+                    onDark ? "text-white border-white/35 hover:bg-white/10" : "text-[#12865F] border-[#12865F]/25 hover:bg-[#12865F]/5"
+                  }`}
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/signup"
+                  className="hidden sm:inline-flex items-center h-11 gap-1.5 px-5 rounded-full text-sm font-extrabold bg-[#FFC21A] text-[#0D1B1E] shadow-[0_8px_20px_-8px_rgba(255,194,26,0.9)] hover:scale-105 active:scale-95 transition-transform"
+                >
+                  Sign up <ArrowUpRight size={15} />
+                </Link>
+              </>
+            )}
             <button
               className={`lg:hidden w-11 h-11 shrink-0 rounded-full flex items-center justify-center transition-colors ${onDark ? "bg-white/15 text-white" : "bg-[#12865F]/10 text-[#12865F]"}`}
               onClick={() => setMenuOpen((v) => !v)}
@@ -144,14 +163,20 @@ const Navbar = () => {
             ))}
           </nav>
           <div className="torana h-[22px] bg-[length:81px_22px] mb-5 opacity-90" aria-hidden />
-          <div className="grid grid-cols-2 gap-3">
-            <Link href="/partner/login" onClick={() => setMenuOpen(false)} className="text-center rounded-full border-2 border-[#12865F]/25 text-[#12865F] font-bold py-3.5">
-              Partner Login
+          {auth.kind ? (
+            <Link href={dashboardHref} onClick={() => setMenuOpen(false)} className="block text-center rounded-full bg-[#FFC21A] text-[#0D1B1E] font-extrabold py-3.5">
+              Go to dashboard
             </Link>
-            <Link href="/pre-register" onClick={() => setMenuOpen(false)} className="text-center rounded-full bg-[#FFC21A] text-[#0D1B1E] font-extrabold py-3.5">
-              Pre-register
-            </Link>
-          </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <Link href="/signin" onClick={() => setMenuOpen(false)} className="text-center rounded-full border-2 border-[#12865F]/25 text-[#12865F] font-bold py-3.5">
+                Sign in
+              </Link>
+              <Link href="/signup" onClick={() => setMenuOpen(false)} className="text-center rounded-full bg-[#FFC21A] text-[#0D1B1E] font-extrabold py-3.5">
+                Sign up
+              </Link>
+            </div>
+          )}
           <div className="flex items-center justify-center gap-4 mt-6 text-xs font-semibold text-slate-400">
             <Link href="/privacy-policy" onClick={() => setMenuOpen(false)} className="hover:text-[#12865F]">Privacy Policy</Link>
             <span className="w-1 h-1 rounded-full bg-slate-300" />

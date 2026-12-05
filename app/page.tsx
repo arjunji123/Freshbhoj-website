@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Hero, Features, VerifiedKitchens, FitPromo, BhojuIntro, PreRegistration, Footer } from "./Components";
+import { Hero, Features, VerifiedKitchens, FitPromo, BhojuIntro, Footer } from "./Components";
 
 export const metadata: Metadata = {
   alternates: { canonical: "https://freshbhoj.com" },
@@ -13,7 +13,6 @@ export default function Home() {
       <VerifiedKitchens />
       <FitPromo />
       <BhojuIntro />
-      <PreRegistration />
       <Footer />
     </main>
   );

@@ -162,7 +162,7 @@ export default function FitCalculator() {
             </div>
 
             <Link
-              href="/pre-register?type=foodie"
+              href="/signup"
               className="group mt-auto inline-flex items-center justify-center gap-2 h-14 rounded-2xl bg-[#FFC21A] text-[#0D1B1E] font-extrabold text-base shadow-[0_20px_40px_-14px_rgba(255,194,26,0.6)] hover:scale-[1.02] active:scale-[0.99] transition-transform"
             >
               Get this target in the app <ArrowUpRight size={18} />

@@ -3,6 +3,16 @@ User-agent: *
 Allow: /
 Disallow: /partner/
 Disallow: /api/
+Disallow: /signin
+Disallow: /signup
+Disallow: /explore
+Disallow: /feed
+Disallow: /my-fit
+Disallow: /orders
+Disallow: /favourites
+Disallow: /following
+Disallow: /wallet
+Disallow: /profile
 
 # Host
 Host: https://freshbhoj.com

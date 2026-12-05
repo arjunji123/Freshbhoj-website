@@ -17,15 +17,14 @@ function FullScreenLoader() {
 /**
  * Routes by `onboarding.status`, not just "has a token" — a kitchen mid-way
  * through onboarding always lands back on the wizard, an approved one always
- * lands in the dashboard shell, and `/partner/login` is the only page a
- * signed-out visitor can reach.
+ * lands in the dashboard shell, and a signed-out visitor is sent to the
+ * shared `/signin` page.
  */
 export default function PartnerGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { isLoading, isAuthenticated, onboarding } = useKitchenAuth();
 
-  const isLoginPage = pathname === "/partner/login";
   const isOnboardingPage = pathname === "/partner/onboarding";
   const isActive = onboarding?.status === "ACTIVE";
   // The review step explicitly sends a kitchen to add its first dish before it
@@ -44,11 +43,11 @@ export default function PartnerGuard({ children }: { children: React.ReactNode }
     if (isLoading) return;
 
     if (!isAuthenticated) {
-      if (!isLoginPage) router.replace("/partner/login");
+      router.replace("/signin");
       return;
     }
 
-    if (isLoginPage || (isActive && isOnboardingPage)) {
+    if (isActive && isOnboardingPage) {
       router.replace(isActive ? "/partner/dashboard" : "/partner/onboarding");
       return;
     }
@@ -56,9 +55,8 @@ export default function PartnerGuard({ children }: { children: React.ReactNode }
     if (!isActive && !isOnboardingPage && !isPreApprovalMenuAccess) {
       router.replace("/partner/onboarding");
     }
-  }, [isLoading, isAuthenticated, isActive, isLoginPage, isOnboardingPage, isPreApprovalMenuAccess, router]);
+  }, [isLoading, isAuthenticated, isActive, isOnboardingPage, isPreApprovalMenuAccess, router]);
 
-  if (isLoginPage) return <>{children}</>;
   if (isLoading || !isAuthenticated) return <FullScreenLoader />;
 
   if (isActive) {

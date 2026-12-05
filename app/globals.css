@@ -91,6 +91,15 @@ select.input-gradient-focus:focus {
     to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes fb-rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.fb-rise { animation: fb-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+    .fb-rise { animation: none; }
+}
+
 @keyframes drift {
     0%, 100% { transform: translate(0, 0) scale(1); }
     50% { transform: translate(40px, -24px) scale(1.12); }

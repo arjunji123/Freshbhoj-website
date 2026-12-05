@@ -59,7 +59,7 @@ const FAQ = [
   { q: "How is my daily target calculated?", a: "We use the Mifflin-St Jeor formula for your resting energy, scale it for your activity level, then adjust for your goal. Protein is set between 1.6 and 2.2 g per kg of body weight depending on the goal. It is an estimate, and you can adjust it in the app." },
   { q: "Are the macros on each meal accurate?", a: "Kitchens add nutrition for each dish, and FreshBhoj AI helps estimate calories, protein, carbs and fat. Treat the numbers as a close guide rather than a lab result." },
   { q: "Can I find vegetarian options?", a: "Yes. Switch on the Veg only filter and combine it with High protein or Under 400 kcal." },
-  { q: "Is Bhoj Fit free to use?", a: "Bhoj Fit is part of the FreshBhoj app. You pay for the meals you order and any meal plan you subscribe to. Pre-register to hear when the app launches in your city." },
+  { q: "Is Bhoj Fit free to use?", a: "Bhoj Fit is part of the FreshBhoj app. You pay for the meals you order and any meal plan you subscribe to. Sign up to start ordering from verified kitchens in your city." },
   { q: "Is this medical advice?", a: "No. Bhoj Fit gives general guidance. If you have a medical condition, are pregnant, or are under 18, please speak to a doctor or dietitian first." },
 ];
 
@@ -164,10 +164,10 @@ export default async function FitPage() {
             </p>
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
               <Link
-                href="/pre-register?type=foodie"
+                href="/signup"
                 className="group inline-flex items-center justify-center gap-3 h-14 pl-8 pr-2 rounded-full bg-white text-[#0D1B1E] font-extrabold text-base lg:text-lg shadow-[0_20px_50px_-15px_rgba(0,0,0,0.6)] hover:scale-[1.03] active:scale-95 transition-transform"
               >
-                Pre-Register for the App
+                Sign up for the App
                 <span className="w-10 h-10 rounded-full flex items-center justify-center text-white group-hover:rotate-45 transition-transform" style={{ background: "linear-gradient(135deg,#2BBE82,#0C4A38)" }}>
                   <ArrowUpRight size={20} />
                 </span>
@@ -273,12 +273,12 @@ export default async function FitPage() {
           <h2 className="relative text-4xl md:text-6xl font-extrabold leading-[1.05] mb-4">
             Your goal. Your meals. <span className="text-[#FFC21A]" style={serif}>Your target.</span>
           </h2>
-          <p className="relative text-white/85 text-lg max-w-xl mx-auto mb-8">Pre-register to get early access and a ₹100 wallet credit when FreshBhoj launches in your city.</p>
+          <p className="relative text-white/85 text-lg max-w-xl mx-auto mb-8">Sign up free and set your target, then order meals that fit it from verified kitchens.</p>
           <Link
-            href="/pre-register?type=foodie"
+            href="/signup"
             className="relative group inline-flex items-center justify-center gap-3 h-14 pl-8 pr-2 rounded-full bg-white text-[#0D1B1E] font-extrabold text-lg shadow-[0_20px_50px_-15px_rgba(0,0,0,0.45)] hover:scale-[1.03] active:scale-95 transition-transform"
           >
-            Pre-Register Now
+            Sign up now
             <span className="w-10 h-10 rounded-full flex items-center justify-center text-white group-hover:rotate-45 transition-transform" style={{ background: "linear-gradient(135deg,#2BBE82,#0C4A38)" }}>
               <ArrowUpRight size={20} />
             </span>

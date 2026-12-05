@@ -62,7 +62,7 @@ export function KitchenAuthProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     setOnSessionExpired(() => {
       setOnboarding(null);
-      router.replace("/partner/login");
+      router.replace("/signin");
     });
     refresh();
     return () => setOnSessionExpired(null);
@@ -81,7 +81,7 @@ export function KitchenAuthProvider({ children }: { children: React.ReactNode })
     kitchenAuthApi.logout().catch(() => undefined);
     kitchenAuthApi.setTokens(null);
     setOnboarding(null);
-    router.replace("/partner/login");
+    router.replace("/signin");
   }, [router]);
 
   return (

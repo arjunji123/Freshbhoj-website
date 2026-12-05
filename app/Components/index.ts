@@ -1,6 +1,5 @@
 export { default as Hero } from "./hero";
 export { default as VerifiedKitchens } from "./verified_kitchens";
-export { default as PreRegistration } from "./pre_registration";
 export { default as Footer } from "./footer";
 export { default as Navbar } from "./navbar";
 export { default as SplashScreen } from "./SplashScreen";

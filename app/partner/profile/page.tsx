@@ -400,7 +400,7 @@ export default function ProfilePage() {
         {deleteDone ? (
           <p className="text-sm font-semibold text-emerald-700">
             Your account has been deleted.{" "}
-            <a href="/partner/login" className="underline">
+            <a href="/signin" className="underline">
               Return to login
             </a>
           </p>

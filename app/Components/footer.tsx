@@ -42,6 +42,8 @@ export default function Footer() {
         {/* Nav Links */}
         <div className="flex flex-row flex-wrap justify-center items-center gap-6 md:gap-12 mb-12">
           {[
+            { label: "Sign in", href: "/signin" },
+            { label: "Sign up", href: "/signup" },
             { label: "Bhoj Fit", href: "/bhojfit" },
             { label: "Privacy Policy", href: "/privacy-policy" },
             { label: "Terms of Service", href: "/terms-of-service" },
