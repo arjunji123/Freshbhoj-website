@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Bell, CheckCheck, Receipt, Repeat, Wallet } from "lucide-react";
 import { notificationsApi } from "../../../lib/accountApi";
-import type { CustomerNotification, NotificationCategory } from "../../../lib/accountTypes";
+import { useRouter } from "next/navigation";
+import { setUnreadTotal } from "../../../lib/useNotificationUnread";
+import type { CustomerNotification, NotificationCategory, NotificationReadResult } from "../../../lib/accountTypes";
 import { Card, EmptyState, ErrorState, LoadMore, PageHeader, SkeletonList, errMsg, usePaged, useToast } from "../_account/ui";
 
 type Filter = "ALL" | NotificationCategory;
@@ -38,6 +39,7 @@ export default function NotificationsPage() {
   const [counts, setCounts] = useState<Record<Filter, number | null>>({ ALL: null, ORDER: null, SUBSCRIPTION: null, WALLET: null });
   const [marking, setMarking] = useState(false);
   const toast = useToast();
+  const router = useRouter();
 
   const list = usePaged((page) => notificationsApi.inbox({ page, limit: 20, category: filter === "ALL" ? undefined : filter }), [filter]);
 
@@ -52,12 +54,38 @@ export default function NotificationsPage() {
   }, []);
   useEffect(() => { void loadCounts(); }, [loadCounts]);
 
+  const applyCounts = (r: NotificationReadResult) => {
+    if (r.unreadByCategory) {
+      setCounts({ ALL: r.unreadCount, ORDER: r.unreadByCategory.ORDER, SUBSCRIPTION: r.unreadByCategory.SUBSCRIPTION, WALLET: r.unreadByCategory.WALLET });
+    }
+    setUnreadTotal(r.unreadCount);
+  };
+
+  const open = (n: CustomerNotification, href: string | null) => {
+    if (!n.isRead) {
+      // Optimistic: flip the row and bump the counts down now, reconcile with the server's numbers after.
+      list.setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x)));
+      setCounts((c) => ({
+        ...c,
+        ALL: c.ALL ? c.ALL - 1 : c.ALL,
+        [n.category]: c[n.category] ? (c[n.category] as number) - 1 : c[n.category],
+      }));
+      setUnreadTotal((counts.ALL ?? 1) - 1);
+      notificationsApi.markRead(n.id).then(applyCounts).catch(() => {
+        list.setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, isRead: false } : x)));
+        void loadCounts();
+      });
+    }
+    if (href) router.push(href);
+  };
+
   const markAll = async () => {
     setMarking(true);
     try {
-      await notificationsApi.markAllRead();
+      const res = await notificationsApi.markAllRead(filter === "ALL" ? undefined : filter);
       list.setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      setCounts({ ALL: 0, ORDER: 0, SUBSCRIPTION: 0, WALLET: 0 });
+      if (res?.unreadByCategory) applyCounts(res);
+      else void loadCounts();
       toast.show("All caught up");
     } catch (err) {
       toast.show(errMsg(err));
@@ -66,15 +94,15 @@ export default function NotificationsPage() {
     }
   };
 
-  const total = counts.ALL ?? 0;
+  const total = filter === "ALL" ? counts.ALL ?? 0 : counts[filter] ?? 0;
   return (
     <div className="fb-rise max-w-4xl">
       <PageHeader
         title="Notifications"
-        subtitle={total > 0 ? `${total} unread` : "Updates on your orders, meal plans and wallet."}
+        subtitle={total > 0 ? `${total} unread${filter === "ALL" ? "" : " here"}` : "Updates on your orders, meal plans and wallet."}
         action={total > 0 ? (
           <button type="button" onClick={() => void markAll()} disabled={marking} className="shrink-0 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#EEFBF4] text-[#0C4A38] font-bold hover:bg-[#dff6ea] disabled:opacity-60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
-            <CheckCheck size={17} /> {marking ? "Marking…" : "Mark all read"}
+            <CheckCheck size={17} /> {marking ? "Marking…" : filter === "ALL" ? "Mark all read" : "Mark these read"}
           </button>
         ) : undefined}
       />
@@ -113,7 +141,9 @@ export default function NotificationsPage() {
                   <div key={n.id}>
                     {showDay ? <p className="px-5 pt-4 pb-1 text-xs font-extrabold uppercase tracking-widest text-slate-400 bg-slate-50/60">{dayLabel(n.createdAt)}</p> : null}
                     <div className="border-b border-slate-100 last:border-0">
-                      {href ? <Link href={href} className="block hover:bg-[#EEFBF4]/50 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#12865F]">{body}</Link> : body}
+                      {href || !n.isRead ? (
+                        <button type="button" onClick={() => open(n, href)} className="block w-full text-left hover:bg-[#EEFBF4]/50 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#12865F]">{body}</button>
+                      ) : body}
                     </div>
                   </div>
                 );

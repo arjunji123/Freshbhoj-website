@@ -1,4 +1,5 @@
 "use client";
+import { prepareImageForUpload, ImageFormatError } from "../../../../lib/imageUpload";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -8,11 +9,11 @@ import type { KitchenDocument } from "../../../../lib/types";
 import { Button, TextInput } from "../../components/ui";
 
 const DOCUMENT_TYPES: { type: string; label: string; required?: boolean; accept?: string }[] = [
-  { type: "FSSAI", label: "FSSAI Licence", required: true, accept: "image/*,.pdf" },
+  { type: "FSSAI", label: "FSSAI Licence", required: true, accept: "image/*,.heic,.heif,.pdf" },
   { type: "GST", label: "GST Certificate" },
   { type: "SHOP_LICENSE", label: "Shop & Establishment Licence" },
-  { type: "KITCHEN_PHOTO_FRONT", label: "Front View Photo", required: true, accept: "image/*" },
-  { type: "KITCHEN_PHOTO_MAIN", label: "Main Kitchen Photo", required: true, accept: "image/*" },
+  { type: "KITCHEN_PHOTO_FRONT", label: "Front View Photo", required: true, accept: "image/*,.heic,.heif" },
+  { type: "KITCHEN_PHOTO_MAIN", label: "Main Kitchen Photo", required: true, accept: "image/*,.heic,.heif" },
 ];
 
 export function DocumentsForm({ onSaved, documents }: { onSaved: () => Promise<void>; documents: KitchenDocument[] }) {
@@ -29,12 +30,12 @@ export function DocumentsForm({ onSaved, documents }: { onSaved: () => Promise<v
     setUploadingType(type);
     try {
       const { kitchenUploadApi } = await import("../../../../lib/kitchenApi");
-      const { url } = await kitchenUploadApi.upload(file, "DOCUMENT");
+      const { url } = await kitchenUploadApi.upload(await prepareImageForUpload(file), "DOCUMENT");
       await onboardingApi.uploadDocument({ type, number: numbers[type]?.trim() || undefined, fileUrl: url });
       setSavedTypes((prev) => new Set(prev).add(type));
       await onSaved();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not upload, please try again");
+      setError(err instanceof ApiError || err instanceof ImageFormatError ? err.message : "Could not upload, please try again");
     } finally {
       setUploadingType(null);
     }
@@ -79,7 +80,7 @@ export function DocumentsForm({ onSaved, documents }: { onSaved: () => Promise<v
             <label className="shrink-0 self-start sm:self-auto">
               <input
                 type="file"
-                accept={accept ?? "image/*,.pdf"}
+                accept={accept ?? "image/*,.heic,.heif,.pdf"}
                 className="hidden"
                 onChange={(e) => e.target.files?.[0] && handleUpload(type, e.target.files[0])}
               />

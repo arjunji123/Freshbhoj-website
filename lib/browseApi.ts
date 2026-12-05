@@ -14,6 +14,7 @@ import type {
   MealCategory,
   MealDetail,
   MealSlot,
+  PromoBanner,
   NearbyMealCard,
   Paginated,
   Reel,
@@ -75,6 +76,7 @@ export interface AddCartItemInput {
 
 export const homeApi = {
   feed: () => customerFetch<HomeFeed>("/home/feed"),
+  banners: (placement: "HOME_TOP" | "HOME_MID", city?: string) => customerFetch<PromoBanner[]>("/home/banners", { skipAuth: true, query: { placement, city } }),
   searchSuggestions: () => customerFetch<SearchSuggestions>("/home/search-suggestions"),
 };
 

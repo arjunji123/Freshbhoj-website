@@ -1,4 +1,5 @@
 "use client";
+import { prepareImageForUpload, ImageFormatError } from "../../../lib/imageUpload";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -355,11 +356,11 @@ function AlreadyHaveScreen({ onBack, onDone, homeHref }: { onBack: () => void; o
     setError(null);
     setIsUploading(true);
     try {
-      const { url } = await kitchenUploadApi.upload(file, "DOCUMENT");
+      const { url } = await kitchenUploadApi.upload(await prepareImageForUpload(file), "DOCUMENT");
       await onboardingApi.uploadDocument({ type: "FSSAI", number: number.trim() || undefined, fileUrl: url });
       setDone(true);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not upload, please try again");
+      setError(err instanceof ApiError || err instanceof ImageFormatError ? err.message : "Could not upload, please try again");
     } finally {
       setIsUploading(false);
     }
@@ -391,7 +392,7 @@ function AlreadyHaveScreen({ onBack, onDone, homeHref }: { onBack: () => void; o
               <label className="cursor-pointer">
                 <input
                   type="file"
-                  accept="image/*,.pdf"
+                  accept="image/*,.heic,.heif,.pdf"
                   className="hidden"
                   onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])}
                 />
@@ -426,11 +427,11 @@ function DocumentsScreen({
     setError(null);
     setUploadingType(type);
     try {
-      const { url } = await kitchenUploadApi.upload(file, "FSSAI_ASSISTANCE_DOCUMENT");
+      const { url } = await kitchenUploadApi.upload(await prepareImageForUpload(file), "FSSAI_ASSISTANCE_DOCUMENT");
       await fssaiAssistanceApi.uploadDocument({ type, fileUrl: url });
       onUploaded();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not upload, please try again");
+      setError(err instanceof ApiError || err instanceof ImageFormatError ? err.message : "Could not upload, please try again");
     } finally {
       setUploadingType(null);
     }
@@ -467,7 +468,7 @@ function DocumentsScreen({
                 <label className="shrink-0">
                   <input
                     type="file"
-                    accept="image/*,.pdf"
+                    accept="image/*,.heic,.heif,.pdf"
                     className="hidden"
                     onChange={(e) => e.target.files?.[0] && handleUpload(type, e.target.files[0])}
                   />

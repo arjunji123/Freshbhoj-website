@@ -11,6 +11,7 @@ import {
   EmptyState, ErrorState, Img, KitchenGridSkeleton, KitchenTile, MealGridSkeleton, MealTile, SectionHeader, Skeleton, useAsync,
 } from "../_browse/ui";
 import { LoadMore, toggleFav, usePagedMeals } from "../_browse/paged";
+import PromoBanners from "../_browse/PromoBanners";
 import { StoriesRail, StoriesRailSkeleton, StoryViewer } from "../_browse/Stories";
 
 const GOAL_LABELS: Record<GoalTag, string> = {
@@ -142,6 +143,13 @@ function Discover() {
   const home = useAsync(() => homeApi.feed(), "home");
   const cuisines = useAsync(() => catalogApi.cuisines(), "cuisines");
   const city = user?.city ?? undefined;
+  // Banners ride along on /home/feed; only if an older backend omits them do we ask /home/banners (and a failure just hides the block).
+  const feedHasBanners = Array.isArray(home.data?.banners);
+  const needFallback = !home.loading && !feedHasBanners;
+  const fbTop = useAsync(() => homeApi.banners("HOME_TOP", city), `bt:${city ?? ""}`, needFallback);
+  const fbMid = useAsync(() => homeApi.banners("HOME_MID", city), `bm:${city ?? ""}`, needFallback);
+  const topBanners = feedHasBanners ? home.data?.banners?.filter((b) => b.placement === "HOME_TOP") : fbTop.data;
+  const midBanners = feedHasBanners ? home.data?.banners?.filter((b) => b.placement === "HOME_MID") : fbMid.data;
   const stories = useAsync(() => storiesApi.feed(city), `stories:${city ?? ""}`);
   const featured = useAsync(() => kitchensApi.list({ sortBy: "recommended", limit: 8, city }), `feat:${city ?? ""}`);
   const lat = user?.latitude;
@@ -159,6 +167,7 @@ function Discover() {
 
   return (
     <div className="space-y-10 mt-8">
+      <PromoBanners banners={topBanners} label="Offers" />
       {stories.loading ? <StoriesRailSkeleton /> : storyGroups.length ? <StoriesRail groups={storyGroups} onOpen={setStoryIndex} /> : null}
       {storyIndex !== null ? <StoryViewer groups={storyGroups} startIndex={storyIndex} onClose={() => setStoryIndex(null)} /> : null}
 
@@ -202,6 +211,8 @@ function Discover() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">{featured.data?.items.slice(0, 8).map((k: KitchenCard) => <KitchenTile key={k.id} kitchen={k} />)}</div>
         )}
       </section>
+
+      <PromoBanners banners={midBanners} label="More offers" />
 
       {(home.data?.trendingReels?.length ?? 0) > 0 ? (
         <section aria-label="Trending reels">

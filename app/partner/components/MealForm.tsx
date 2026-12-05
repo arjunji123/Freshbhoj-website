@@ -1,4 +1,5 @@
 "use client";
+import { prepareImageForUpload, ImageFormatError } from "../../../lib/imageUpload";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -176,10 +177,10 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
     setError(null);
     setIsUploading(true);
     try {
-      const { url } = await kitchenUploadApi.upload(file, "MENU_IMAGE");
+      const { url } = await kitchenUploadApi.upload(await prepareImageForUpload(file), "MENU_IMAGE");
       setImages((prev) => [...prev, url].slice(0, MAX_PHOTOS));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not upload image");
+      setError(err instanceof ApiError || err instanceof ImageFormatError ? err.message : "Could not upload image");
     } finally {
       setIsUploading(false);
     }
@@ -336,7 +337,7 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
               {isUploading ? "…" : "+ Add"}
               <input
                 type="file"
-                accept="image/*"
+                accept="image/*,.heic,.heif"
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];

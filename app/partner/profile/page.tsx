@@ -1,4 +1,5 @@
 "use client";
+import { prepareImageForUpload, ImageFormatError } from "../../../lib/imageUpload";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -80,10 +81,10 @@ export default function ProfilePage() {
   const handleLogoUpload = async (file: File) => {
     setIsUploadingLogo(true);
     try {
-      const { url } = await kitchenUploadApi.upload(file, "KITCHEN_LOGO");
+      const { url } = await kitchenUploadApi.upload(await prepareImageForUpload(file), "KITCHEN_LOGO");
       setLogoUrl(url);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not upload logo");
+      setError(err instanceof ApiError || err instanceof ImageFormatError ? err.message : "Could not upload logo");
     } finally {
       setIsUploadingLogo(false);
     }
@@ -296,7 +297,7 @@ export default function ProfilePage() {
                 <span className="inline-flex items-center rounded-xl px-4 py-2 text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">
                   {isUploadingLogo ? "Uploading…" : "Change logo"}
                 </span>
-                <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleLogoUpload(e.target.files[0])} />
+                <input type="file" accept="image/*,.heic,.heif" className="hidden" onChange={(e) => e.target.files?.[0] && handleLogoUpload(e.target.files[0])} />
               </label>
             </div>
           </Field>

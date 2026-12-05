@@ -190,6 +190,31 @@ export interface CustomerNotification {
   createdAt: string;
 }
 
+export type UnreadByCategory = Record<NotificationCategory, number>;
+
+export interface NotificationReadResult {
+  readAt: string;
+  category?: NotificationCategory | null;
+  unreadCount: number;
+  categoryUnreadCount?: number;
+  unreadByCategory: UnreadByCategory;
+}
+
+export interface ReferralFriend {
+  id: string;
+  name: string;
+  joinedAt: string;
+  status: "JOINED" | "REWARDED";
+  coinsEarned: number;
+  rewardedAt: string | null;
+}
+
+export interface ReferralHistory {
+  items: ReferralFriend[];
+  meta: { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean };
+  totals: { friendsJoined: number; totalCoinsEarned: number };
+}
+
 export interface NotificationInbox extends Paginated<CustomerNotification> {
   unreadCount: number;
 }

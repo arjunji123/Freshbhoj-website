@@ -13,6 +13,8 @@ import type {
   NotificationCategory,
   NotificationInbox,
   NotificationPreferences,
+  NotificationReadResult,
+  ReferralHistory,
   Paginated,
   ProfileStats,
   ReferralSummary,
@@ -82,13 +84,16 @@ export const walletApi = {
 
 export const referralApi = {
   me: () => customerFetch<ReferralSummary>("/referral/me"),
+  history: (page = 1, limit = 20) => customerFetch<ReferralHistory>("/referral/history", { query: { page, limit } }),
   redeem: (code: string) => customerFetch<ReferralSummary & { coinsEarned: number }>("/referral/redeem", { method: "POST", body: { code } }),
 };
 
 export const notificationsApi = {
   inbox: (p: Page & { category?: NotificationCategory } = {}) => customerFetch<NotificationInbox>("/customer/notifications", { query: p }),
   unreadCount: (category?: NotificationCategory) => customerFetch<{ unreadCount: number }>("/customer/notifications/unread-count", { query: { category } }),
-  markAllRead: () => customerFetch<{ readAt: string }>("/customer/notifications/read-all", { method: "POST" }),
+  markRead: (id: string) => customerFetch<NotificationReadResult>(`/customer/notifications/${id}/read`, { method: "POST" }),
+  markAllRead: (category?: NotificationCategory) =>
+    customerFetch<NotificationReadResult>("/customer/notifications/read-all", { method: "POST", body: category ? { category } : {} }),
 };
 
 export const fitApi = {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { prepareImageForUpload } from "../../../lib/imageUpload";
 import { Eye, Heart, Pencil, Plus, Share2, ShoppingBag, Trash2, Video, X } from "lucide-react";
 import { ApiError, kitchenMenuApi, kitchenStoriesApi, kitchenUploadApi } from "../../../lib/kitchenApi";
 import type { KitchenStory, MealDetail } from "../../../lib/types";
@@ -230,11 +231,21 @@ function ComposeStory({ meals, onPublished }: { meals: MealDetail[]; onPublished
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handlePickFile = (picked: File | null) => {
-    setFile(picked);
+  const handlePickFile = async (picked: File | null) => {
+    let next = picked;
+    if (picked) {
+      setError(null);
+      try {
+        next = await prepareImageForUpload(picked);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not read that photo");
+        return;
+      }
+    }
+    setFile(next);
     setPreviewUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
-      return picked ? URL.createObjectURL(picked) : null;
+      return next ? URL.createObjectURL(next) : null;
     });
   };
 
@@ -292,7 +303,7 @@ function ComposeStory({ meals, onPublished }: { meals: MealDetail[]; onPublished
           <label className="flex flex-col items-center justify-center w-32 h-44 rounded-xl border-2 border-dashed border-slate-200 cursor-pointer text-xs font-bold text-slate-400 hover:border-[#12865F]/30 hover:text-[#12865F] transition-colors">
             <Plus size={20} className="mb-1" />
             Add media
-            <input type="file" accept="image/*,video/*" className="hidden" onChange={(e) => handlePickFile(e.target.files?.[0] ?? null)} />
+            <input type="file" accept="image/*,.heic,.heif,video/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0] ?? null; e.target.value = ""; void handlePickFile(f); }} />
           </label>
         )}
       </Field>

@@ -8,6 +8,7 @@ import BrandLogo from "../Components/BrandLogo";
 import RequireCustomer from "../../lib/RequireCustomer";
 import { useCustomerAuth } from "../../lib/CustomerAuthProvider";
 import { useCartCount } from "../../lib/useCartCount";
+import { useNotificationUnread } from "../../lib/useNotificationUnread";
 import { CUSTOMER_NAV, CUSTOMER_ROUTES, isNavActive } from "../../lib/customerNav";
 
 function initialOf(name: string | null | undefined): string {
@@ -44,11 +45,11 @@ function LocationChip() {
   );
 }
 
-function IconLink({ href, label, count, children }: { href: string; label: string; count?: number; children: React.ReactNode }) {
+function IconLink({ href, label, count, unit = "items", children }: { href: string; label: string; count?: number; unit?: string; children: React.ReactNode }) {
   return (
     <Link
       href={href}
-      aria-label={count ? `${label}, ${count} items` : label}
+      aria-label={count ? `${label}, ${count} ${unit}` : label}
       className="relative w-11 h-11 rounded-full flex items-center justify-center text-slate-600 hover:bg-[#12865F]/10 hover:text-[#12865F] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]"
     >
       {children}
@@ -150,6 +151,7 @@ function SearchBox({ className = "" }: { className?: string }) {
 function ShellFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const cartCount = useCartCount();
+  const unreadCount = useNotificationUnread();
 
   return (
     <div className="min-h-screen bg-[#F3F8F8] text-[#0D1B1E]">
@@ -192,7 +194,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
             <LocationChip />
             <SearchBox className="hidden md:block flex-1 max-w-2xl mx-auto" />
             <div className="flex-1 md:hidden" />
-            <IconLink href={CUSTOMER_ROUTES.notifications} label="Notifications">
+            <IconLink href={CUSTOMER_ROUTES.notifications} label="Notifications" count={unreadCount} unit="unread">
               <Bell size={21} />
             </IconLink>
             <IconLink href={CUSTOMER_ROUTES.cart} label="Cart" count={cartCount}>

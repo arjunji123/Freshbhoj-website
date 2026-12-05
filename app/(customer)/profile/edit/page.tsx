@@ -1,5 +1,6 @@
 "use client";
 
+import { prepareImageForUpload } from "../../../../lib/imageUpload";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Camera, Loader2 } from "lucide-react";
@@ -25,12 +26,18 @@ export default function EditProfilePage() {
   const pickPhoto = async (file: File | undefined) => {
     if (!file) return;
     setError(null);
-    if (!/^image\/(jpeg|png)$/.test(file.type)) return setError("Please choose a JPG or PNG photo.");
-    if (file.size > MAX_BYTES) return setError("That photo is over 5 MB. Please choose a smaller one.");
-    setPreview(URL.createObjectURL(file));
+    let upload: File;
+    try {
+      upload = await prepareImageForUpload(file);
+    } catch (err) {
+      return setError(err instanceof Error ? err.message : "Could not read that photo.");
+    }
+    if (!/^image\/(jpeg|png|webp)$/.test(upload.type)) return setError("Please choose a JPG or PNG photo.");
+    if (upload.size > MAX_BYTES) return setError("That photo is over 5 MB. Please choose a smaller one.");
+    setPreview(URL.createObjectURL(upload));
     setUploading(true);
     try {
-      const { profileImage } = await profileApi.updateImage(file);
+      const { profileImage } = await profileApi.updateImage(upload);
       if (user) setUser({ ...user, profileImage });
       toast.show("Photo updated");
     } catch (err) {
@@ -76,11 +83,11 @@ export default function EditProfilePage() {
             {uploading ? <span className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center text-white"><Loader2 className="animate-spin" /></span> : null}
           </div>
           <div>
-            <input ref={fileRef} type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Choose a profile photo" onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,.heic,.heif" className="sr-only" aria-label="Choose a profile photo" onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
             <button type="button" disabled={uploading} onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#EEFBF4] text-[#0C4A38] font-bold hover:bg-[#dff6ea] disabled:opacity-60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
               <Camera size={17} /> {uploading ? "Uploading…" : "Change photo"}
             </button>
-            <p className="text-xs text-slate-400 mt-2">JPG or PNG, up to 5 MB.</p>
+            <p className="text-xs text-slate-400 mt-2">JPG, PNG or iPhone (HEIC) photos, up to 5 MB.</p>
           </div>
         </div>
 

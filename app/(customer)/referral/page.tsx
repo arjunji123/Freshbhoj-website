@@ -1,11 +1,56 @@
 "use client";
 
 import { useState } from "react";
+import type { ReferralFriend } from "../../../lib/accountTypes";
 import { Check, Coins, Copy, Gift, Share2, Users } from "lucide-react";
 import { referralApi } from "../../../lib/accountApi";
-import { Card, ErrorState, Field, GRADIENT, PageHeader, PrimaryBtn, Skeleton, errMsg, inputCls, useLoad, useToast } from "../_account/ui";
+import { Card, EmptyState, ErrorState, Field, GRADIENT, LoadMore, PageHeader, PrimaryBtn, Skeleton, SkeletonList, errMsg, inputCls, useLoad, usePaged, useToast } from "../_account/ui";
 
 const LINK_BASE = "https://freshbhoj.com/refer";
+
+function FriendsHistory() {
+  const [totals, setTotals] = useState<{ friendsJoined: number; totalCoinsEarned: number } | null>(null);
+  const list = usePaged(async (page) => {
+    const r = await referralApi.history(page, 20);
+    setTotals(r.totals);
+    return r;
+  }, []);
+  const date = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <section aria-label="Your friends" className="mt-6">
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+        <h2 className="font-extrabold text-xl text-[#0D1B1E]">Your friends</h2>
+        {totals ? (
+          <p className="text-sm font-bold text-slate-500">
+            {totals.friendsJoined} {totals.friendsJoined === 1 ? "friend" : "friends"} joined · <span className="text-[#B88400]">{totals.totalCoinsEarned} coins earned</span>
+          </p>
+        ) : null}
+      </div>
+      {list.loading ? <SkeletonList rows={3} /> : list.error && !list.items.length ? <ErrorState message={list.error} onRetry={list.reload} /> : !list.items.length ? (
+        <EmptyState icon={Users} title="No friends yet" text="When a friend joins with your code, they will show up here along with the coins you earned." />
+      ) : (
+        <>
+          <Card className="overflow-hidden">
+            {list.items.map((f: ReferralFriend) => (
+              <div key={f.id} className="flex items-center gap-4 px-5 py-4 border-b border-slate-100 last:border-0">
+                <span className="w-11 h-11 rounded-full bg-[#EEFBF4] text-[#12865F] font-extrabold flex items-center justify-center shrink-0">{(f.name || "?").trim().charAt(0).toUpperCase()}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-[#0D1B1E] truncate">{f.name}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">Joined {date(f.joinedAt)}{f.status === "REWARDED" && f.rewardedAt ? ` · Rewarded ${date(f.rewardedAt)}` : ""}</p>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-extrabold ${f.status === "REWARDED" ? "bg-[#EEFBF4] text-[#0C4A38]" : "bg-slate-100 text-slate-600"}`}>{f.status === "REWARDED" ? "Rewarded" : "Joined"}</span>
+                  {f.coinsEarned > 0 ? <p className="text-sm font-extrabold text-[#B88400] mt-1">+{f.coinsEarned} coins</p> : null}
+                </div>
+              </div>
+            ))}
+          </Card>
+          <LoadMore hasMore={list.hasMore} loading={list.more} onClick={() => void list.loadMore()} />
+        </>
+      )}
+    </section>
+  );
+}
 
 export default function ReferralPage() {
   const ref = useLoad(() => referralApi.me(), []);
@@ -101,6 +146,7 @@ export default function ReferralPage() {
           </div>
         </div>
       )}
+      {!ref.error ? <FriendsHistory /> : null}
       {toast.node}
     </div>
   );

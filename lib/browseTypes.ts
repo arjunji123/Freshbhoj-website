@@ -311,7 +311,24 @@ export interface Reel {
 
 // ── Home ────────────────────────────────────────────────────────────────────
 
+export type PromoCtaType = "ROUTE" | "MEAL" | "KITCHEN" | "CATEGORY" | "URL" | "BHOJ_FIT" | "SUBSCRIPTIONS";
+
+export interface PromoBanner {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  imageUrl: string | null;
+  gradientFrom: string | null;
+  gradientTo: string | null;
+  ctaLabel: string | null;
+  ctaType: PromoCtaType | null;
+  ctaTarget: string | null;
+  placement: "HOME_TOP" | "HOME_MID";
+  sortOrder: number;
+}
+
 export interface HomeFeed {
+  banners?: PromoBanner[];
   greeting: string;
   currentSlot: MealSlot;
   goalTags: GoalTagOption[];
