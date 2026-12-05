@@ -350,23 +350,55 @@ export default function MascotViewport({
       }
     };
 
+    // Phones have no hover, so "is the finger on Bhoju?" must be answered at the moment of the touch,
+    // not from an earlier pointermove (which a plain tap never produces).
+    const tmpNDC = new THREE.Vector2();
+    const hitBody = (clientX: number, clientY: number) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      tmpNDC.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2.0 - 1.0;
+      tmpNDC.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2.0 + 1.0;
+      raycaster.setFromCamera(tmpNDC, camera);
+      return raycaster.intersectObject(creature.bodyMesh, false).length > 0;
+    };
+
+    let downOnBody = false;
+    let downIsTouch = false;
+
     const onPointerDown = (e: PointerEvent) => {
       downX = e.clientX;
       downY = e.clientY;
-      if (isPointerOver) {
-        controls.enabled = false;
+      downIsTouch = e.pointerType !== 'mouse';
+      // Touch: refresh pointer state from the touch point itself.
+      if (downIsTouch) {
+        pointerNDC.x = ((e.clientX - renderer.domElement.getBoundingClientRect().left) / Math.max(1, renderer.domElement.clientWidth)) * 2.0 - 1.0;
+        pointerNDC.y = -((e.clientY - renderer.domElement.getBoundingClientRect().top) / Math.max(1, renderer.domElement.clientHeight)) * 2.0 + 1.0;
       }
+      downOnBody = hitBody(e.clientX, e.clientY);
+      isPointerOver = downOnBody || isPointerOver;
+      // Mouse: dragging on Bhoju pets him. Touch: a drag always spins him, a tap boops him.
+      if (!downIsTouch && downOnBody) controls.enabled = false;
     };
 
     const onPointerUp = (e: PointerEvent) => {
       controls.enabled = true;
       const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-      if (dist < 6 && isPointerOver) {
+      const tapSlop = downIsTouch ? 14 : 6;
+      if (dist < tapSlop && downOnBody) {
         creature.triggerBoop(1.0);
         boopShockwave = 1.0;
         onUserBoopRef.current?.();
       }
+      downOnBody = false;
+      if (downIsTouch) isPointerOver = false;
     };
+
+    // On a phone a finger that starts on Bhoju should spin/boop him, not scroll the page.
+    // Fingers that start on the empty background still scroll as usual.
+    const onTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t && e.cancelable && hitBody(t.clientX, t.clientY)) e.preventDefault();
+    };
+    renderer.domElement.addEventListener('touchstart', onTouchStart, { passive: false });
 
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
@@ -478,6 +510,7 @@ export default function MascotViewport({
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
