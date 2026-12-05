@@ -5,6 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { BHOJU_QUESTIONS, openBhoju } from "../../lib/bhoju";
 import { BhojuStage } from "./bhoju";
 import BhojuAvatar from "./bhoju/bhoju_avatar";
+import { BhojuText } from "./bhoju_brand";
 
 /** Home-page introduction for Bhoju. The 3D scene runs only while this section is near the screen. */
 export default function BhojuIntro() {
@@ -29,7 +30,7 @@ export default function BhojuIntro() {
           <div ref={stageRef} className="relative h-[290px] sm:h-[340px] lg:h-[430px] lg:order-2">
             {visible && <BhojuStage background="transparent" />}
             <p className="pointer-events-none absolute top-5 right-5 lg:top-8 lg:right-8 rounded-2xl rounded-bl-sm bg-white px-4 py-2 text-sm font-extrabold text-brand-900 shadow-xl animate-float">
-              Hi, I&apos;m Bhoju! 👋
+              <BhojuText>Hi, I'm Bhoju!</BhojuText> 👋
             </p>
           </div>
 
@@ -42,7 +43,7 @@ export default function BhojuIntro() {
               <span className="inline-block pr-[0.14em] -mr-[0.14em] bg-gradient-to-r from-[#5EE6D0] to-[#C6F432] bg-clip-text text-transparent">Bhoju.</span>
             </h2>
             <p className="text-white/75 text-base lg:text-lg leading-relaxed max-w-md mx-auto lg:mx-0 mb-6">
-              Not sure where to start? Ask Bhoju, or give a tap and watch the bounce.
+              <BhojuText>Not sure where to start? Ask Bhoju, or give a tap and watch the bounce.</BhojuText>
             </p>
             <div className="flex flex-wrap justify-center lg:justify-start gap-2 mb-6">
               {BHOJU_QUESTIONS.map((q) => (
@@ -56,7 +57,7 @@ export default function BhojuIntro() {
               onClick={() => openBhoju()}
               className="inline-flex items-center gap-2 rounded-full bg-marigold text-brand-900 font-extrabold px-7 py-3.5 shadow-lg hover:-translate-y-0.5 transition-transform cursor-pointer"
             >
-              Chat with Bhoju <ArrowUpRight size={18} />
+              <BhojuText>Chat with Bhoju</BhojuText> <ArrowUpRight size={18} />
             </button>
           </div>
         </div>

@@ -3,9 +3,9 @@
 @theme {
     --breakpoint-3xl: 2560px;
     --breakpoint-4k: 3840px;
-    --font-sans: var(--font-jakarta), "Plus Jakarta Sans", var(--font-hind), sans-serif;
+    --font-sans: var(--font-jakarta), "Figtree", var(--font-hind), sans-serif;
     --font-deva: var(--font-deva), var(--font-hind), Georgia, serif;
-    --font-display: var(--font-bricolage), var(--font-jakarta), sans-serif;
+    --font-display: var(--font-jakarta), sans-serif;
     --font-serif: var(--font-instrument), Georgia, serif;
 
     /* FreshBhoj brand: leaf-green -> emerald -> deep ocean teal, marigold accent, blue for "Verified" */
@@ -96,9 +96,9 @@ select.input-gradient-focus:focus {
     50% { transform: translate(40px, -24px) scale(1.12); }
 }
 
-/* Display font for headings; body stays Plus Jakarta Sans */
+/* Display font for headings; everything is Figtree */
 h1, h2, h3 {
-    font-family: var(--font-bricolage), var(--font-jakarta), var(--font-hind), sans-serif;
+    font-family: var(--font-jakarta), var(--font-hind), sans-serif;
     letter-spacing: -0.02em;
 }
 
@@ -179,3 +179,6 @@ section[id] { scroll-margin-top: 96px; }
 @media (prefers-reduced-motion: reduce) {
   .bhoju-wave-bar, .bhoju-ring { animation: none !important; }
 }
+
+/* "Bhoju" wherever the name is written */
+.font-bhoju { font-family: var(--font-mochiy), system-ui, sans-serif; font-weight: 400; letter-spacing: 0.01em; }

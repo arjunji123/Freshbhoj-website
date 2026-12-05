@@ -109,7 +109,7 @@ export default function PartnerLoginPage() {
 
         <div className="relative flex items-center justify-between">
           <Link href="/" aria-label="FreshBhoj home">
-            <Image src="/FreshBhoj.svg" alt="FreshBhoj" width={160} height={44} className="h-9 w-auto object-contain" priority />
+            <span style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }} className="block text-[28px] sm:text-[32px] leading-none tracking-wide text-white">FreshBhoj</span>
           </Link>
           <Link href="/" className="lg:hidden text-sm font-semibold text-white/80 hover:text-white">← Home</Link>
         </div>

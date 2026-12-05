@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -52,14 +51,12 @@ const Navbar = () => {
           }`}
         >
           <Link href="/" aria-label="FreshBhoj home" className="shrink-0">
-            <Image
-              src={onDark ? "/FreshBhoj.svg" : "/freshbhoj-red-new.svg"}
-              alt="FreshBhoj"
-              width={160}
-              height={44}
-              priority
-              className="h-6 md:h-7 w-auto object-contain"
-            />
+            <span
+              style={{ fontFamily: "var(--font-paytone), system-ui, sans-serif" }}
+              className={`block text-[22px] md:text-[26px] leading-none tracking-wide ${onDark ? "text-white" : "text-[#12865F]"}`}
+            >
+              FreshBhoj
+            </span>
           </Link>
 
           <nav className="hidden lg:flex items-center gap-1" aria-label="Main">

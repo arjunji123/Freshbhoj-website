@@ -7,6 +7,7 @@ import { BHOJU_OPEN_EVENT, BHOJU_QUESTIONS } from "../../lib/bhoju";
 import { BhojuStage } from "./bhoju";
 import BhojuAvatar from "./bhoju/bhoju_avatar";
 import type { MascotMood } from "./bhoju/three/mascotCreature";
+import { BhojuText } from "./bhoju_brand";
 
 type Message = { role: "user" | "assistant" | "error"; text: string; suggestions?: string[] };
 
@@ -46,7 +47,7 @@ function ReplyText({ text }: { text: string }) {
     <div className="space-y-1.5">
       {blocks.map((b, i) =>
         b.type === "p" ? (
-          <p key={i} className={i === 0 ? "font-semibold text-slate-900" : ""}>{b.text}</p>
+          <p key={i} className={i === 0 ? "font-semibold text-slate-900" : ""}><BhojuText>{b.text}</BhojuText></p>
         ) : (
           <ul key={i} className="space-y-1">
             {b.items.map((item, j) => {
@@ -227,7 +228,7 @@ export default function BhojuWidget() {
           <div className="relative h-[36%] shrink-0 bg-[radial-gradient(circle_at_50%_55%,#12865F_0%,#0C4A38_45%,#07261B_100%)]">
             <BhojuStage mood={mood} background="transparent" />
             <div className="pointer-events-none absolute top-3 left-4">
-              <p className="text-white font-extrabold text-lg leading-tight">Bhoju</p>
+              <p className="text-white font-extrabold text-lg leading-tight"><BhojuText>Bhoju</BhojuText></p>
               <p className="flex items-center gap-1.5 text-xs font-bold text-[#A7F3D0]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#C6F432]" /> Your food buddy
               </p>
@@ -338,7 +339,7 @@ export default function BhojuWidget() {
           </span>
           <span aria-hidden className="absolute bottom-1 right-0.5 w-3.5 h-3.5 rounded-full bg-[#C6F432] ring-2 ring-white" />
           <span aria-hidden className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 translate-x-2 whitespace-nowrap rounded-2xl rounded-br-sm bg-brand-900 px-3.5 py-2 text-sm font-extrabold text-white opacity-0 shadow-xl transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
-            Ask Bhoju 👋
+            <BhojuText>Ask Bhoju</BhojuText> 👋
           </span>
         </button>
       )}
