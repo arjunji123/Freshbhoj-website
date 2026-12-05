@@ -8,6 +8,7 @@ import { Navbar, Footer } from "../Components";
 import FitCalculator from "./FitCalculator";
 import BhojFitIcon from "../Components/BhojFitIcon";
 import { getTopFitMeal, type FitMeal } from "../../lib/publicApi";
+import { BhojuText } from "../Components/bhoju_brand";
 
 const TITLE = "Bhoj Fit: Eat to Your Goal";
 const DESCRIPTION =
@@ -152,7 +153,7 @@ export default async function FitPage() {
           <div>
             <div className="flex items-center gap-3 mb-6">
               <BhojFitIcon size={64} />
-              <span className="text-3xl font-extrabold">Bhoj <span className="text-[#C6F432] italic">Fit</span></span>
+              <span className="text-3xl font-extrabold"><BhojuText fitClassName="text-[#C6F432]">Bhoj Fit</BhojuText></span>
             </div>
             <h1 className="font-extrabold text-5xl sm:text-6xl lg:text-7xl leading-[1.02] tracking-[-0.03em] mb-6">
               <span className="sr-only">Bhoj Fit: </span>

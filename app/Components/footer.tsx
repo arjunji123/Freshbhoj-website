@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Deva, Garland } from "./desi";
 import BhojFitIcon from "./BhojFitIcon";
 import { getSupportContact } from "../../lib/publicApi";
+import { BhojuText } from "./bhoju_brand";
 
 export default function Footer() {
   const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
@@ -60,7 +61,7 @@ export default function Footer() {
               className="text-slate-400 font-medium text-sm lg:text-base hover:text-white transition-all relative group"
             >
               {link.href === "/bhojfit" ? <BhojFitIcon size={18} className="inline-block align-[-4px] mr-1.5" /> : null}
-              {link.label}
+              <BhojuText>{link.label}</BhojuText>
               <span
                 className="absolute -bottom-1 left-0 w-0 h-px transition-all group-hover:w-full"
                 style={{ background: "linear-gradient(169.21deg, #34C98A 9%, #12865F 77%, #0C4A38 100%)" }}

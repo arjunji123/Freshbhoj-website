@@ -182,3 +182,7 @@ section[id] { scroll-margin-top: 96px; }
 
 /* "Bhoju" wherever the name is written */
 .font-bhoju { font-family: var(--font-mochiy), system-ui, sans-serif; font-weight: 400; letter-spacing: 0.01em; }
+
+/* "Bhoj Fit" wordmark: solid geometric "Bhoj" + slanted, sporty "Fit" */
+.font-bhojfit-bhoj { font-family: var(--font-poppins), system-ui, sans-serif; font-weight: 800; font-size: 0.94em; }
+.font-bhojfit-fit { font-family: var(--font-barlow), system-ui, sans-serif; font-weight: 800; font-style: italic; font-size: 1.14em; letter-spacing: 0.02em; }

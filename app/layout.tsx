@@ -1,10 +1,12 @@
 import "./globals.css";
-import { Figtree, Bricolage_Grotesque, Instrument_Serif, Tiro_Devanagari_Hindi, Hind, Paytone_One, Mochiy_Pop_One } from "next/font/google";
+import { Figtree, Bricolage_Grotesque, Instrument_Serif, Tiro_Devanagari_Hindi, Hind, Paytone_One, Mochiy_Pop_One, Poppins, Barlow_Condensed } from "next/font/google";
 import { SplashScreen, BhojuWidget } from "./Components";
 export { metadata } from "./metadata";
 
 const paytone = Paytone_One({ subsets: ["latin"], weight: "400", variable: "--font-paytone", display: "swap" });
 const mochiy = Mochiy_Pop_One({ subsets: ["latin"], weight: "400", variable: "--font-mochiy", display: "swap" });
+const poppins = Poppins({ subsets: ["latin"], weight: "800", variable: "--font-poppins", display: "swap" });
+const barlow = Barlow_Condensed({ subsets: ["latin"], weight: "800", style: "italic", variable: "--font-barlow", display: "swap" });
 const jakarta = Figtree({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
 const instrument = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-instrument", display: "swap" });
@@ -19,7 +21,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${bricolage.variable} ${instrument.variable} ${deva.variable} ${hind.variable} ${paytone.variable} ${mochiy.variable}`}>
+    <html lang="en" className={`${jakarta.variable} ${bricolage.variable} ${instrument.variable} ${deva.variable} ${hind.variable} ${paytone.variable} ${mochiy.variable} ${poppins.variable} ${barlow.variable}`}>
       <body className="font-sans antialiased">
 
         {/* ✅ Schema Markup */}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Droplets, Gauge, SlidersHorizontal, Target } from "lucide-react";
 import BhojFitIcon from "./BhojFitIcon";
+import { BhojuText } from "./bhoju_brand";
 
 const PERKS = [
   { icon: Target, text: "Goal-based daily targets" },
@@ -25,7 +26,7 @@ export default function FitPromo() {
             <div>
               <div className="flex items-center gap-3 mb-5">
                 <BhojFitIcon size={56} />
-                <span className="text-2xl font-extrabold">Bhoj <span className="text-[#C6F432] italic">Fit</span></span>
+                <span className="text-2xl font-extrabold"><BhojuText fitClassName="text-[#C6F432]">Bhoj Fit</BhojuText></span>
               </div>
               <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-[1.05] mb-4">
                 Eat for your{" "}
@@ -37,7 +38,7 @@ export default function FitPromo() {
                 A daily calorie and protein target, with macros on every meal.
               </p>
               <span className="inline-flex items-center gap-2 font-extrabold text-[#FFC21A]">
-                Explore Bhoj Fit <ArrowUpRight size={18} className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                <BhojuText fitClassName="text-[#C6F432]">Explore Bhoj Fit</BhojuText> <ArrowUpRight size={18} className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
               </span>
             </div>
             <ul className="grid gap-3">

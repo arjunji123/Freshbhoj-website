@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import BhojFitIcon from "./BhojFitIcon";
+import { BhojuText } from "./bhoju_brand";
 
 const LINKS = [
   { label: "Home", href: "/" },
@@ -77,7 +78,7 @@ const Navbar = () => {
                   }`}
                 >
                   {l.href === "/bhojfit" ? <BhojFitIcon size={20} className="mr-1.5" /> : null}
-                  {l.label}
+                  <BhojuText>{l.label}</BhojuText>
                 </Link>
               );
             })}
@@ -140,7 +141,7 @@ const Navbar = () => {
               >
                 <span className="inline-flex items-center gap-2.5">
                   {l.href === "/bhojfit" ? <BhojFitIcon size={26} /> : null}
-                  {l.label}
+                  <BhojuText>{l.label}</BhojuText>
                 </span>
                 <ArrowUpRight size={18} className="text-slate-300" />
               </Link>
