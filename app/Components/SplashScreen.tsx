@@ -55,30 +55,16 @@ const SplashScreen = () => {
     >
       <div className="relative flex flex-col items-center justify-center">
         
-        {/* Torana across the top, like a doorway to a thali */}
-        <div className="fixed top-0 inset-x-0 torana pointer-events-none" aria-hidden />
         {/* Elegant Backdrop Glow */}
         <div className="absolute w-[300px] h-[300px] bg-gradient-to-r from-[#34C98A]/10 via-[#12865F]/5 to-transparent rounded-full blur-[60px] animate-pulse-slow" />
 
         {/* Logo Container */}
-        <div className="relative mb-14 drop-shadow-[0_10px_30px_rgba(18, 134, 95,0.15)]">
+        <div className="relative mb-12 drop-shadow-[0_10px_30px_rgba(18, 134, 95,0.15)]">
           <div className="relative z-10 animate-logo-reveal">
             <BrandLogo variant="color" intro className="w-[250px] md:w-[320px]" />
             {/* Shimmer Effect Beam */}
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full animate-shimmer" />
           </div>
-        </div>
-
-        {/* Bottom Text/Tagline Reveal */}
-        <div className="overflow-hidden pt-4 pb-2 mb-1">
-          <p className="font-deva italic leading-[1.6] text-[#12865F] text-2xl md:text-4xl animate-text-slide-up">
-            स्वाद भी, भरोसा भी।
-          </p>
-        </div>
-        <div className="overflow-hidden mb-10">
-          <p className="text-[#333333]/60 font-medium tracking-[0.4em] uppercase text-[9px] md:text-xs animate-text-slide-up">
-            India&apos;s First Reel-Based Food Discovery
-          </p>
         </div>
 
         {/* Minimal Progress Loader */}
@@ -100,10 +86,6 @@ const SplashScreen = () => {
           0% { transform: translateX(-150%) skewX(-20deg); }
           50%, 100% { transform: translateX(150%) skewX(-20deg); }
         }
-        @keyframes text-slide-up {
-          0% { transform: translateY(20px); opacity: 0; }
-          100% { transform: translateY(0); opacity: 1; }
-        }
         @keyframes progress-load {
           0% { transform: translateX(-100%); }
           100% { transform: translateX(0); }
@@ -116,10 +98,6 @@ const SplashScreen = () => {
         }
         .animate-shimmer {
           animation: shimmer 3s infinite 1.4s;
-        }
-        .animate-text-slide-up {
-          animation: text-slide-up 1s cubic-bezier(0.19, 1, 0.22, 1) 0.6s forwards;
-          opacity: 0;
         }
         .animate-progress-load {
           animation: progress-load 2.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
