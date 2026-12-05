@@ -2,15 +2,86 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Send, X } from "lucide-react";
+import { Mic, Send, Square, X } from "lucide-react";
 import { BHOJU_OPEN_EVENT, BHOJU_QUESTIONS } from "../../lib/bhoju";
 import { BhojuStage } from "./bhoju";
 import BhojuAvatar from "./bhoju/bhoju_avatar";
 import type { MascotMood } from "./bhoju/three/mascotCreature";
 
-type Message = { role: "user" | "assistant" | "error"; text: string };
+type Message = { role: "user" | "assistant" | "error"; text: string; suggestions?: string[] };
 
 const WELCOME: Message = { role: "assistant", text: "Hi, I'm Bhoju, your food buddy. Ask me anything about FreshBhoj!" };
+
+type SpeechRec = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((e: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
+
+function getSpeechCtor(): (new () => SpeechRec) | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
+  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+}
+
+/** Renders Bhoju's reply: a lead line, "- " bullets (text before ":" bold), and an optional closing line. */
+function ReplyText({ text }: { text: string }) {
+  const lines = text.split("\n").filter((l) => l.trim());
+  const blocks: ({ type: "p"; text: string } | { type: "ul"; items: string[] })[] = [];
+  for (const line of lines) {
+    if (line.startsWith("- ")) {
+      const item = line.slice(2).trim();
+      const last = blocks[blocks.length - 1];
+      if (last?.type === "ul") last.items.push(item);
+      else blocks.push({ type: "ul", items: [item] });
+    } else blocks.push({ type: "p", text: line });
+  }
+  return (
+    <div className="space-y-1.5">
+      {blocks.map((b, i) =>
+        b.type === "p" ? (
+          <p key={i} className={i === 0 ? "font-semibold text-slate-900" : ""}>{b.text}</p>
+        ) : (
+          <ul key={i} className="space-y-1">
+            {b.items.map((item, j) => {
+              const idx = item.indexOf(":");
+              return (
+                <li key={j} className="flex gap-2">
+                  <span aria-hidden className="mt-[7px] w-1.5 h-1.5 shrink-0 rounded-full bg-brand-600" />
+                  <span className="min-w-0">
+                    {idx > 0 ? (
+                      <>
+                        <strong className="font-bold text-slate-900">{item.slice(0, idx + 1)}</strong>
+                        {item.slice(idx + 1)}
+                      </>
+                    ) : (
+                      item
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        ),
+      )}
+    </div>
+  );
+}
+
+/** Pill with a subtle green gradient border: gradient wrapper plus an inner white pill. */
+function Chip({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="group rounded-full bg-gradient-to-br from-[#34C98A] via-[#12865F] to-[#C6F432] p-[1.5px] shadow-sm transition-transform hover:-translate-y-0.5 cursor-pointer">
+      <span className="block rounded-full bg-white px-3 py-1.5 text-xs font-bold text-brand-900 transition-colors group-hover:bg-brand-50">{label}</span>
+    </button>
+  );
+}
 
 /** Bhoju's face in a round badge, used beside every one of Bhoju's chat messages. */
 function ChatFace() {
@@ -29,6 +100,11 @@ export default function BhojuWidget() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [mood, setMood] = useState<{ mood: MascotMood; seq: number }>({ mood: "idle", seq: 0 });
+  const [listening, setListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState("");
+  const [voiceSupported, setVoiceSupported] = useState(false);
+  const recRef = useRef<SpeechRec | null>(null);
+  const baseRef = useRef("");
   const listRef = useRef<HTMLDivElement | null>(null);
   const busyRef = useRef(false);
   const messagesRef = useRef(messages);
@@ -37,14 +113,65 @@ export default function BhojuWidget() {
     messagesRef.current = messages;
   }, [messages]);
 
+  useEffect(() => {
+    setVoiceSupported(!!getSpeechCtor());
+    return () => recRef.current?.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!voiceNote) return;
+    const t = setTimeout(() => setVoiceNote(""), 3500);
+    return () => clearTimeout(t);
+  }, [voiceNote]);
+
+  const stopListening = useCallback(() => recRef.current?.stop(), []);
+
+  const startListening = useCallback(() => {
+    const Ctor = getSpeechCtor();
+    if (!Ctor) {
+      setVoiceNote("Voice isn't supported in this browser");
+      return;
+    }
+    const rec = new Ctor();
+    rec.lang = "en-IN";
+    rec.interimResults = true;
+    rec.continuous = false;
+    baseRef.current = input.trim();
+    rec.onresult = (e) => {
+      let t = "";
+      for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      const joined = [baseRef.current, t.trim()].filter(Boolean).join(" ");
+      setInput(joined.slice(0, 500));
+    };
+    rec.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") setVoiceNote("Microphone permission is blocked");
+      else if (e.error === "no-speech") setVoiceNote("Didn't catch that. Try again");
+      else if (e.error !== "aborted") setVoiceNote("Voice isn't available right now");
+    };
+    rec.onend = () => {
+      setListening(false);
+      recRef.current = null;
+    };
+    recRef.current = rec;
+    try {
+      rec.start();
+      setListening(true);
+      setVoiceNote("");
+    } catch {
+      setListening(false);
+      setVoiceNote("Voice isn't available right now");
+    }
+  }, [input]);
+
   const send = useCallback(async (raw: string) => {
     const text = raw.trim();
     if (!text || busyRef.current) return;
     busyRef.current = true;
 
     const react = (next: MascotMood) => setMood((prev) => ({ mood: next, seq: prev.seq + 1 }));
-    const history = messagesRef.current.filter((m) => m !== WELCOME && m.role !== "error").slice(-6);
+    const history = messagesRef.current.filter((m) => m !== WELCOME && m.role !== "error").slice(-6).map(({ role, text }) => ({ role, text }));
     setMessages((prev) => [...prev, { role: "user", text }]);
+    recRef.current?.abort();
     setInput("");
     setSending(true);
     react("curious");
@@ -57,7 +184,7 @@ export default function BhojuWidget() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setMessages((prev) => [...prev, { role: "assistant", text: data.reply }]);
+      setMessages((prev) => [...prev, { role: "assistant", text: data.reply, suggestions: Array.isArray(data.suggestions) ? data.suggestions.slice(0, 3) : [] }]);
       react("happy");
     } catch (err) {
       const reason = err instanceof Error && err.message ? err.message : "Something went wrong. Please try again.";
@@ -118,7 +245,18 @@ export default function BhojuWidget() {
               ) : (
                 <div key={i} className="flex items-end gap-2">
                   <ChatFace />
-                  <p className={`min-w-0 max-w-[82%] rounded-2xl rounded-bl-md px-3.5 py-2 text-sm whitespace-pre-wrap break-words shadow-sm ${m.role === "error" ? "bg-amber-100 text-amber-900" : "bg-white text-slate-800"}`}>{m.text}</p>
+                  <div className="min-w-0 max-w-[82%]">
+                    <div className={`rounded-2xl rounded-bl-md px-3.5 py-2 text-sm break-words shadow-sm ${m.role === "error" ? "bg-amber-100 text-amber-900" : "bg-white text-slate-800"}`}>
+                      {m.role === "error" ? m.text : <ReplyText text={m.text} />}
+                    </div>
+                    {i === messages.length - 1 && !sending && m.suggestions && m.suggestions.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {m.suggestions.slice(0, 3).map((q) => (
+                          <Chip key={q} label={q} onClick={() => send(q)} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               ),
             )}
@@ -135,9 +273,7 @@ export default function BhojuWidget() {
             {messages.length === 1 && (
               <div className="flex flex-wrap gap-2 pl-10">
                 {BHOJU_QUESTIONS.map((q) => (
-                  <button key={q} type="button" onClick={() => send(q)} className="rounded-full border border-brand-600/30 bg-white px-3 py-1.5 text-xs font-bold text-brand-900 hover:bg-brand-600 hover:text-white transition-colors cursor-pointer">
-                    {q}
-                  </button>
+                  <Chip key={q} label={q} onClick={() => send(q)} />
                 ))}
               </div>
             )}
@@ -145,19 +281,44 @@ export default function BhojuWidget() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (listening) stopListening();
               send(input);
             }}
-            className="flex gap-2 p-3 border-t border-slate-100"
+            className="relative flex items-center gap-2 p-3 border-t border-slate-100"
           >
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              maxLength={500}
-              aria-label="Message Bhoju"
-              placeholder="Ask Bhoju…"
-              className="flex-1 min-w-0 rounded-full border border-slate-200 px-4 py-2.5 text-base md:text-sm text-slate-900 outline-none focus:border-brand-600"
-            />
-            <button type="submit" disabled={sending || !input.trim()} aria-label="Send message" className="w-11 h-11 shrink-0 self-center rounded-full bg-brand-600 text-white flex items-center justify-center disabled:opacity-40 cursor-pointer">
+            {voiceNote && (
+              <p role="status" className="absolute -top-9 left-3 right-3 rounded-xl bg-brand-900 px-3 py-1.5 text-center text-xs font-bold text-white shadow-lg">{voiceNote}</p>
+            )}
+            <div className={`flex flex-1 min-w-0 items-center gap-1 rounded-full border bg-white pl-4 pr-1 transition-colors ${listening ? "border-brand-600 ring-2 ring-brand-600/20" : "border-slate-200 focus-within:border-brand-600"}`}>
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                maxLength={500}
+                aria-label="Message Bhoju"
+                placeholder={listening ? "Listening..." : "Ask Bhoju…"}
+                className="flex-1 min-w-0 bg-transparent py-2.5 text-base md:text-sm text-slate-900 outline-none placeholder:text-slate-400"
+              />
+              {listening && (
+                <span aria-hidden className="flex h-5 items-center gap-[3px] pr-1">
+                  {[0, 1, 2, 3, 4].map((n) => (
+                    <span key={n} className="bhoju-wave-bar w-[3px] h-full origin-center rounded-full bg-brand-600" style={{ animation: `bhoju-wave ${0.7 + (n % 3) * 0.15}s ease-in-out ${n * 0.1}s infinite` }} />
+                  ))}
+                </span>
+              )}
+              {voiceSupported && (
+                <button
+                  type="button"
+                  onClick={listening ? stopListening : startListening}
+                  aria-label={listening ? "Stop voice input" : "Start voice input"}
+                  aria-pressed={listening}
+                  className={`relative my-1 w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-colors cursor-pointer ${listening ? "bg-rose-500 text-white" : "bg-brand-50 text-brand-600 hover:bg-brand-600/15"}`}
+                >
+                  {listening && <span aria-hidden className="bhoju-ring absolute inset-0 rounded-full bg-rose-500/50" style={{ animation: "bhoju-ring 1.3s ease-out infinite" }} />}
+                  <span className="relative">{listening ? <Square size={13} fill="currentColor" /> : <Mic size={17} />}</span>
+                </button>
+              )}
+            </div>
+            <button type="submit" disabled={sending || !input.trim()} aria-label="Send message" className="w-11 h-11 shrink-0 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-md shadow-brand-600/30 disabled:opacity-40 disabled:shadow-none cursor-pointer transition-transform active:scale-95">
               <Send size={18} />
             </button>
           </form>
