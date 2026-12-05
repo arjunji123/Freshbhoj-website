@@ -2,9 +2,24 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Gift, LocateFixed, MapPin, PartyPopper, UserRound } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Check,
+  Gift,
+  Hash,
+  LocateFixed,
+  Mail,
+  MapPin,
+  PartyPopper,
+  Route,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
 import BrandLogo from "../../Components/BrandLogo";
 import { PrimaryButton } from "../../Components/auth/ui";
 import { PENDING_REFERRAL_KEY } from "../../Components/auth/SignUpFlow";
@@ -17,12 +32,17 @@ import type { LatLng } from "../../partner/components/MapPicker";
 // Leaflet touches `window` at import time: client-only.
 const MapPicker = dynamic(() => import("../../partner/components/MapPicker"), {
   ssr: false,
-  loading: () => <div className="h-[260px] rounded-2xl bg-slate-100 animate-pulse" />,
+  loading: () => <div className="h-[300px] rounded-2xl bg-slate-100 animate-pulse" />,
 });
 
 const DEFAULT_LATITUDE = 26.9124; // Jaipur, same default as the app
 const DEFAULT_LONGITUDE = 75.7873;
-const STEPS = ["Your details", "Referral", "Location"] as const;
+
+const STEPS = [
+  { label: "Your details", hint: "Name and email", icon: UserRound },
+  { label: "Referral", hint: "Optional bonus coins", icon: Gift },
+  { label: "Location", hint: "Kitchens near you", icon: MapPin },
+] as const;
 
 interface Geo {
   display: string;
@@ -45,9 +65,6 @@ async function reverseGeocode(lat: number, lon: number): Promise<Geo | null> {
   };
 }
 
-const inputCls =
-  "w-full rounded-2xl bg-white border-2 border-slate-200 px-4 py-3.5 text-base font-semibold outline-none transition-all focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10 placeholder:text-slate-300 placeholder:font-medium";
-
 export default function DetailsWizard() {
   return (
     <RequireCustomer allowPending>
@@ -61,71 +78,180 @@ function Wizard() {
   const { user, setUser, refreshUser } = useCustomerAuth();
   const [step, setStep] = useState(0);
 
+  const goTo = (n: number) => {
+    setStep(n);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const finish = async () => {
     await refreshUser();
     router.replace("/explore");
   };
 
-  return (
-    <div className="min-h-screen bg-[#F3F8F8]">
-      <div className="bg-[linear-gradient(160deg,#2BBE82_0%,#12865F_45%,#0C4A38_100%)] text-white px-6 pt-7 pb-28">
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <Link href="/" aria-label="FreshBhoj home"><BrandLogo variant="white" className="w-[140px]" /></Link>
-          <span className="text-sm font-semibold text-white/80">Step {step + 1} of {STEPS.length}</span>
-        </div>
-        <div className="max-w-2xl mx-auto mt-8 fb-rise">
-          <h1 className="text-3xl md:text-4xl font-extrabold">Almost there{user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}</h1>
-          <p className="text-white/80 mt-2">A few quick details so we can show you kitchens near you.</p>
-        </div>
-      </div>
+  const firstName = user?.fullName?.split(" ")[0];
+  const progress = ((step + 1) / STEPS.length) * 100;
 
-      <div className="max-w-2xl mx-auto px-4 -mt-16 pb-16">
-        <ol className="flex items-center gap-2 mb-4 px-2" aria-label="Progress">
-          {STEPS.map((label, i) => (
-            <li key={label} className="flex items-center gap-2 flex-1 last:flex-none" aria-current={i === step ? "step" : undefined}>
-              <span className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center shrink-0 transition-colors ${i <= step ? "bg-white text-[#12865F] shadow-md" : "bg-white/40 text-white"}`}>
-                {i < step ? <Check size={15} /> : i + 1}
-              </span>
-              <span className={`hidden sm:block text-sm font-bold ${i === step ? "text-[#0D1B1E]" : "text-slate-400"}`}>{label}</span>
-              {i < STEPS.length - 1 ? <span className={`flex-1 h-0.5 rounded-full ${i < step ? "bg-[#12865F]" : "bg-slate-200"}`} /> : null}
-            </li>
-          ))}
+  return (
+    <div className="min-h-screen w-full grid lg:grid-cols-[minmax(360px,0.8fr)_1.4fr] bg-[#F3F8F8] font-sans">
+      {/* ── Brand / progress panel ─────────────────────────────────────── */}
+      <aside className="relative overflow-hidden text-white bg-[linear-gradient(160deg,#2BBE82_0%,#12865F_45%,#0C4A38_100%)] px-5 sm:px-8 pt-6 pb-20 lg:pb-10 lg:px-12 lg:py-10 flex flex-col lg:sticky lg:top-0 lg:h-screen">
+        <div className="pointer-events-none absolute -top-24 -left-20 w-96 h-96 rounded-full bg-[#5EE6D0]/30 blur-3xl animate-[drift_14s_ease-in-out_infinite]" />
+        <div className="pointer-events-none absolute -bottom-32 -right-20 w-[28rem] h-[28rem] rounded-full bg-[#FFC21A]/15 blur-3xl animate-[drift_18s_ease-in-out_infinite_reverse]" />
+        <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:26px_26px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+
+        <div className="relative flex items-center justify-between">
+          <Link href="/" aria-label="FreshBhoj home">
+            <BrandLogo variant="white" className="w-[130px] sm:w-[160px]" />
+          </Link>
+          <span className="lg:hidden text-sm font-bold text-white/90 bg-white/15 backdrop-blur rounded-full px-3 py-1">
+            Step {step + 1} of {STEPS.length}
+          </span>
+        </div>
+
+        <div className="relative mt-7 lg:mt-14 fb-rise">
+          <h1 className="text-3xl sm:text-4xl xl:text-5xl font-extrabold leading-[1.08] max-w-md">
+            Almost there{firstName ? `, ${firstName}` : ""}!
+          </h1>
+          <p className="text-white/85 mt-3 text-sm sm:text-base lg:text-lg max-w-sm leading-relaxed">
+            A few quick details and we will show you fresh home kitchens near you.
+          </p>
+        </div>
+
+        {/* Mobile: slim progress bar */}
+        <div className="relative lg:hidden mt-6" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label="Signup progress">
+          <div className="h-1.5 rounded-full bg-white/25 overflow-hidden">
+            <div className="h-full rounded-full bg-white transition-[width] duration-500 ease-out" style={{ width: `${progress}%` }} />
+          </div>
+          <p className="mt-2 text-sm font-semibold text-white/90">{STEPS[step].label}</p>
+        </div>
+
+        {/* Desktop: vertical stepper */}
+        <ol className="relative hidden lg:flex flex-col mt-12" aria-label="Progress">
+          {STEPS.map(({ label, hint, icon: Icon }, i) => {
+            const done = i < step;
+            const current = i === step;
+            return (
+              <li key={label} className="relative flex gap-4 pb-8 last:pb-0" aria-current={current ? "step" : undefined}>
+                {i < STEPS.length - 1 ? (
+                  <span className={`absolute left-[19px] top-11 bottom-1 w-0.5 rounded-full transition-colors ${done ? "bg-white" : "bg-white/25"}`} aria-hidden />
+                ) : null}
+                <span
+                  className={`relative z-[1] w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                    done ? "bg-white text-[#12865F]" : current ? "bg-white text-[#12865F] ring-4 ring-white/30" : "bg-white/15 text-white/80"
+                  }`}
+                >
+                  {done ? <Check size={18} strokeWidth={3} /> : <Icon size={18} />}
+                </span>
+                <div className="pt-0.5">
+                  <p className={`font-bold ${current || done ? "text-white" : "text-white/70"}`}>{label}</p>
+                  <p className={`text-sm ${current ? "text-white/85" : "text-white/55"}`}>{hint}</p>
+                </div>
+              </li>
+            );
+          })}
         </ol>
 
-        <div key={step} className="fb-rise rounded-[2rem] bg-white p-6 sm:p-8 shadow-[0_30px_80px_-30px_rgba(12,74,56,0.35)]">
-          {step === 0 ? (
-            <DetailsStep
-              initialName={user?.fullName ?? ""}
-              initialEmail={user?.email ?? ""}
-              onSaved={(u) => {
-                setUser(u);
-                setStep(1);
-              }}
-            />
-          ) : null}
-          {step === 1 ? <ReferralStep onBack={() => setStep(0)} onNext={() => setStep(2)} /> : null}
-          {step === 2 ? <LocationStep onBack={() => setStep(1)} onDone={finish} /> : null}
+        {/* Desktop visual */}
+        <div className="relative hidden lg:block flex-1 min-h-0 mt-6" aria-hidden>
+          <div className="absolute right-[-6%] bottom-[-14%] h-[92%] aspect-[9/18.5] drop-shadow-[0_40px_40px_rgba(0,0,0,0.3)] opacity-95">
+            <Image src="/phone_image1.png" alt="" fill sizes="320px" className="object-contain" />
+          </div>
+          <div className="absolute left-[2%] bottom-[4%] w-28 xl:w-32 animate-float">
+            <Image src="/food/momo.webp" alt="" width={140} height={140} className="drop-shadow-[0_18px_24px_rgba(0,0,0,0.3)] -rotate-6" />
+          </div>
         </div>
-      </div>
+      </aside>
+
+      {/* ── Form pane ─────────────────────────────────────────────────── */}
+      <main className="relative flex items-start lg:items-center justify-center px-4 sm:px-6 -mt-12 lg:mt-0 pb-12 lg:py-12">
+        <div className={`w-full ${step === 2 ? "max-w-4xl" : "max-w-xl"} transition-[max-width] duration-300`}>
+          <div key={step} className="fb-rise rounded-[2rem] bg-white p-6 sm:p-9 lg:p-10 shadow-[0_30px_80px_-30px_rgba(12,74,56,0.35)] lg:shadow-[0_30px_90px_-40px_rgba(12,74,56,0.3)] border border-[#12865F]/5">
+            {step === 0 ? (
+              <DetailsStep
+                initialName={user?.fullName ?? ""}
+                initialEmail={user?.email ?? ""}
+                onSaved={(u) => {
+                  setUser(u);
+                  goTo(1);
+                }}
+              />
+            ) : null}
+            {step === 1 ? <ReferralStep onBack={() => goTo(0)} onNext={() => goTo(2)} /> : null}
+            {step === 2 ? <LocationStep onBack={() => goTo(1)} onDone={finish} /> : null}
+          </div>
+          <p className="mt-5 flex items-center justify-center gap-2 text-xs text-slate-500">
+            <ShieldCheck size={15} className="text-[#12865F]" aria-hidden /> Your details are private and only used to deliver your food.
+          </p>
+        </div>
+      </main>
     </div>
   );
 }
 
+// ── Shared building blocks ──────────────────────────────────────────────
+
 function StepHeader({ icon: Icon, title, text }: { icon: typeof UserRound; title: string; text: string }) {
   return (
-    <div className="mb-6">
-      <span className="w-12 h-12 rounded-2xl bg-[#12865F]/10 text-[#12865F] flex items-center justify-center mb-4"><Icon size={24} /></span>
-      <h2 className="text-2xl font-extrabold text-[#0D1B1E]">{title}</h2>
-      <p className="text-slate-500 mt-1">{text}</p>
+    <div className="mb-7 flex items-start gap-4">
+      <span className="w-12 h-12 rounded-2xl bg-[linear-gradient(135deg,#2BBE82,#12865F)] text-white flex items-center justify-center shrink-0 shadow-[0_12px_24px_-10px_rgba(18,134,95,0.6)]">
+        <Icon size={22} />
+      </span>
+      <div>
+        <h2 className="text-2xl sm:text-[1.7rem] leading-tight font-extrabold text-[#0C4A38]">{title}</h2>
+        <p className="text-slate-500 mt-1 text-[15px]">{text}</p>
+      </div>
     </div>
   );
 }
 
 function ErrorLine({ id, message }: { id: string; message: string | null }) {
   return (
-    <p id={id} role="alert" aria-live="polite" className={message ? "text-sm font-semibold text-red-600" : "sr-only"}>
+    <p id={id} role="alert" aria-live="polite" className={message ? "text-sm font-semibold text-red-600 bg-red-50 border border-red-100 rounded-xl px-3.5 py-2.5" : "sr-only"}>
       {message ?? ""}
     </p>
+  );
+}
+
+/** Labelled input with a leading icon and an optional check when valid. */
+function Field({
+  id,
+  label,
+  optional,
+  icon: Icon,
+  valid,
+  className = "",
+  ...props
+}: React.InputHTMLAttributes<HTMLInputElement> & { id: string; label: string; optional?: boolean; icon: typeof UserRound; valid?: boolean }) {
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="block text-sm font-bold text-[#0C4A38] mb-2">
+        {label} {optional ? <span className="font-medium text-slate-400">(optional)</span> : null}
+      </label>
+      <div className="relative group">
+        <Icon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#12865F] transition-colors pointer-events-none" aria-hidden />
+        <input
+          id={id}
+          {...props}
+          className="w-full rounded-2xl bg-slate-50 border-2 border-slate-200 pl-11 pr-11 py-3.5 text-base font-semibold text-[#0D1B1E] outline-none transition-all hover:border-slate-300 focus:bg-white focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10 placeholder:text-slate-400 placeholder:font-medium"
+        />
+        {valid ? <Check size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-[#12865F]" aria-hidden /> : null}
+      </div>
+    </div>
+  );
+}
+
+function BackSkipRow({ onBack, onSkip }: { onBack: () => void; onSkip?: () => void }) {
+  return (
+    <div className="flex items-center justify-between pt-1">
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 h-10 px-3 -ml-3 rounded-full text-sm font-bold text-slate-500 hover:text-[#12865F] hover:bg-[#EEFBF4] transition-colors">
+        <ArrowLeft size={16} /> Back
+      </button>
+      {onSkip ? (
+        <button type="button" onClick={onSkip} className="h-10 px-4 rounded-full text-sm font-bold text-[#12865F] hover:bg-[#EEFBF4] transition-colors">
+          Skip for now
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -138,7 +264,8 @@ function DetailsStep({ initialName, initialEmail, onSaved }: { initialName: stri
   const [saving, setSaving] = useState(false);
 
   const nameOk = name.trim().length >= 2;
-  const emailOk = !email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const emailFilled = email.trim().length > 0;
+  const emailOk = !emailFilled || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
   const submit = async () => {
     if (!nameOk) return setError("Please enter your name");
@@ -156,15 +283,9 @@ function DetailsStep({ initialName, initialEmail, onSaved }: { initialName: stri
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="flex flex-col gap-5">
-      <StepHeader icon={UserRound} title="Personal details" text="Tell us what to call you." />
-      <div>
-        <label htmlFor="pd-name" className="block text-sm font-bold text-slate-700 mb-2">Full name</label>
-        <input id="pd-name" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="name" autoFocus maxLength={80} placeholder="Your name" className={inputCls} aria-describedby="pd-error" />
-      </div>
-      <div>
-        <label htmlFor="pd-email" className="block text-sm font-bold text-slate-700 mb-2">Email <span className="font-medium text-slate-400">(optional)</span></label>
-        <input id="pd-email" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }} autoComplete="email" placeholder="you@example.com" className={inputCls} aria-describedby="pd-error" />
-      </div>
+      <StepHeader icon={UserRound} title="Tell us about you" text="What should we call you?" />
+      <Field id="pd-name" label="Full name" icon={UserRound} valid={nameOk} value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="name" autoFocus maxLength={80} placeholder="Your name" aria-describedby="pd-error" />
+      <Field id="pd-email" label="Email" optional icon={Mail} valid={emailFilled && emailOk} type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }} autoComplete="email" placeholder="you@example.com" aria-describedby="pd-error" />
       <ErrorLine id="pd-error" message={error} />
       <PrimaryButton type="submit" loading={saving} disabled={!name.trim()}>
         Save and continue <ArrowRight size={18} />
@@ -210,10 +331,10 @@ function ReferralStep({ onBack, onNext }: { onBack: () => void; onNext: () => vo
 
   if (coins !== null) {
     return (
-      <div className="text-center py-8" role="status">
-        <span className="w-16 h-16 rounded-full bg-[#EEFBF4] text-[#12865F] flex items-center justify-center mx-auto mb-4"><PartyPopper size={30} /></span>
-        <h2 className="text-2xl font-extrabold text-[#0D1B1E]">+{coins} FreshBhoj Coins!</h2>
-        <p className="text-slate-500 mt-1">Added to your account. On to the last step…</p>
+      <div className="text-center py-10" role="status">
+        <span className="w-20 h-20 rounded-full bg-[#EEFBF4] text-[#12865F] flex items-center justify-center mx-auto mb-5 ring-8 ring-[#12865F]/5"><PartyPopper size={34} /></span>
+        <h2 className="text-3xl font-extrabold text-[#0C4A38]">+{coins} FreshBhoj Coins!</h2>
+        <p className="text-slate-500 mt-2">Added to your account. On to the last step…</p>
       </div>
     );
   }
@@ -221,16 +342,23 @@ function ReferralStep({ onBack, onNext }: { onBack: () => void; onNext: () => vo
   return (
     <form onSubmit={(e) => { e.preventDefault(); void apply(); }} className="flex flex-col gap-5">
       <StepHeader icon={Gift} title="Got a referral code?" text="Enter a friend's code and you both get FreshBhoj Coins. Totally optional." />
-      <div>
-        <label htmlFor="ref-code" className="block text-sm font-bold text-slate-700 mb-2">Referral code</label>
-        <input id="ref-code" value={code} onChange={(e) => { setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); setError(null); }} maxLength={12} autoCapitalize="characters" autoCorrect="off" autoFocus placeholder="Enter code" className={`${inputCls} tracking-widest uppercase`} aria-describedby="ref-error" />
-      </div>
+      <Field
+        id="ref-code"
+        label="Referral code"
+        icon={Hash}
+        valid={code.length >= 4}
+        value={code}
+        onChange={(e) => { setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); setError(null); }}
+        maxLength={12}
+        autoCapitalize="characters"
+        autoCorrect="off"
+        autoFocus
+        placeholder="e.g. FRESH2026"
+        aria-describedby="ref-error"
+      />
       <ErrorLine id="ref-error" message={error} />
       <PrimaryButton type="submit" loading={busy} disabled={!code.trim()}>Apply code</PrimaryButton>
-      <div className="flex items-center justify-between">
-        <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-[#12865F]"><ArrowLeft size={15} /> Back</button>
-        <button type="button" onClick={onNext} className="text-sm font-bold text-[#12865F] hover:underline">Skip for now</button>
-      </div>
+      <BackSkipRow onBack={onBack} onSkip={onNext} />
     </form>
   );
 }
@@ -324,41 +452,38 @@ function LocationStep({ onBack, onDone }: { onBack: () => void; onDone: () => Pr
   return (
     <div className="flex flex-col gap-5">
       <StepHeader icon={MapPin} title="Where should we deliver?" text="Pin your area to see kitchens near you." />
-      <button type="button" onClick={useMyLocation} disabled={locating} className="self-start inline-flex items-center gap-2 h-11 px-4 rounded-full bg-[#EEFBF4] text-[#0C4A38] text-sm font-bold hover:bg-[#dff6ea] disabled:opacity-60 transition-colors">
-        <LocateFixed size={17} className={locating ? "animate-pulse" : ""} /> {locating ? "Locating…" : "Use my current location"}
-      </button>
-      <MapPicker key={mapKey} latitude={latitude} longitude={longitude} onMoveEnd={onMoveEnd} />
-      <p className="text-xs text-slate-400 -mt-2">{geocoding ? "Looking up address…" : "Drag the map so the pin sits on your delivery spot."}</p>
-      <div>
-        <label htmlFor="loc-address" className="block text-sm font-bold text-slate-700 mb-2">Address</label>
-        <input id="loc-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="House / street / area" maxLength={250} className={inputCls} />
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="loc-city" className="block text-sm font-bold text-slate-700 mb-2">City</label>
-          <input id="loc-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Jaipur" className={inputCls} />
-        </div>
-        <div>
-          <label htmlFor="loc-pin" className="block text-sm font-bold text-slate-700 mb-2">Pincode</label>
-          <input id="loc-pin" value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="302017" className={inputCls} />
-        </div>
-      </div>
-      <ErrorLine id="loc-error" message={error} />
-      <PrimaryButton type="button" onClick={() => void save()} loading={saving} disabled={!pinned}>
-        Save and start exploring <ArrowRight size={18} />
-      </PrimaryButton>
-      <div className="flex items-center justify-between">
-        <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-[#12865F]"><ArrowLeft size={15} /> Back</button>
-        <SkipLocation onDone={onDone} />
-      </div>
-    </div>
-  );
-}
 
-function SkipLocation({ onDone }: { onDone: () => Promise<void> }) {
-  return (
-    <button type="button" onClick={() => void onDone()} className="text-sm font-bold text-[#12865F] hover:underline">
-      Skip for now
-    </button>
+      <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+        {/* Map column */}
+        <div className="flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={useMyLocation}
+            disabled={locating}
+            className="self-start inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#EEFBF4] text-[#0C4A38] text-sm font-bold hover:bg-[#dff6ea] disabled:opacity-60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]"
+          >
+            <LocateFixed size={17} className={locating ? "animate-pulse" : ""} /> {locating ? "Locating…" : "Use my current location"}
+          </button>
+          <MapPicker key={mapKey} latitude={latitude} longitude={longitude} onMoveEnd={onMoveEnd} height={320} />
+          <p className="text-xs text-slate-500">{geocoding ? "Looking up address…" : "Drag the map so the pin sits on your delivery spot."}</p>
+        </div>
+
+        {/* Fields column */}
+        <div className="flex flex-col gap-5">
+          <Field id="loc-address" label="Address" icon={Route} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="House / street / area" maxLength={250} autoComplete="street-address" />
+          <div className="grid grid-cols-2 gap-4">
+            <Field id="loc-city" label="City" icon={Building2} value={city} onChange={(e) => setCity(e.target.value)} placeholder="Jaipur" autoComplete="address-level2" />
+            <Field id="loc-pin" label="Pincode" icon={Hash} value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="302017" autoComplete="postal-code" valid={/^\d{6}$/.test(pincode)} />
+          </div>
+          <ErrorLine id="loc-error" message={error} />
+          <PrimaryButton type="button" onClick={() => void save()} loading={saving} disabled={!pinned}>
+            Save and start exploring <ArrowRight size={18} />
+          </PrimaryButton>
+          {!pinned ? <p className="text-xs text-slate-500 -mt-2 text-center">Move the map or use your location to continue.</p> : null}
+        </div>
+      </div>
+
+      <BackSkipRow onBack={onBack} onSkip={() => void onDone()} />
+    </div>
   );
 }

@@ -15,6 +15,8 @@ interface MapPickerProps {
   onMoveEnd: (coords: LatLng) => void;
   zoom?: number;
   className?: string;
+  /** Map height in px (default 260). */
+  height?: number;
 }
 
 /**
@@ -37,14 +39,14 @@ function CenterTracker({ onMoveEnd }: { onMoveEnd: (coords: LatLng) => void }) {
  * Client-only by construction (Leaflet touches `window` on import) — always
  * load this via `next/dynamic` with `ssr: false` from the caller.
  */
-export default function MapPicker({ latitude, longitude, onMoveEnd, zoom = 16, className }: MapPickerProps) {
+export default function MapPicker({ latitude, longitude, onMoveEnd, zoom = 16, className, height = 260 }: MapPickerProps) {
   return (
     <div className={`relative rounded-2xl overflow-hidden border border-slate-200 ${className ?? ""}`}>
       <MapContainer
         center={[latitude, longitude]}
         zoom={zoom}
         scrollWheelZoom
-        style={{ height: "260px", width: "100%" }}
+        style={{ height: `${height}px`, width: "100%" }}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
