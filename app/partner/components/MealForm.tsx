@@ -15,6 +15,7 @@ import {
 } from "../../../lib/kitchenApi";
 import type { Cuisine, FoodType, GoalTag, MealDetail, MealSlot, NutritionAnalysisResult } from "../../../lib/types";
 import { Badge, Button, Field, Select, TextArea, TextInput } from "./ui";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 const FOOD_TYPES: FoodType[] = ["VEG", "EGG", "NON_VEG", "VEGAN"];
 const SLOTS: MealSlot[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACKS"];
@@ -320,8 +321,7 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
         <div className="flex flex-wrap gap-3">
           {images.map((url) => (
             <div key={url} className="relative w-20 h-20 rounded-xl overflow-hidden border border-slate-100">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt="Dish" className="w-full h-full object-cover" />
+              <OptimizedImage src={url} alt="Dish" className="w-full h-full object-cover" />
               <button
                 type="button"
                 aria-label="Remove photo"

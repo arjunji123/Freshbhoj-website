@@ -6,6 +6,7 @@ import { CheckCircle2, CircleSlash, Clock, Phone } from "lucide-react";
 import { ApiError, subscriptionsApi } from "../../../../lib/kitchenApi";
 import type { DayOfWeek, SubscriptionDeliveryScheduleItem, SubscriptionDetail } from "../../../../lib/types";
 import { BackLink, Badge, BottomSheet, Button, Card, ConfirmDialog, EmptyState, FoodTypeDot, Spinner, TextArea } from "../../components/ui";
+import OptimizedImage from "../../../Components/OptimizedImage";
 
 const STATUS_TONE: Record<SubscriptionDetail["status"], "success" | "warning" | "danger" | "neutral"> = {
   PENDING: "warning",
@@ -154,8 +155,7 @@ export default function SubscriptionDetailPage() {
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-full bg-[#12865F]/10 overflow-hidden shrink-0 flex items-center justify-center text-[#12865F] font-bold text-lg">
             {sub.customer.profileImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={sub.customer.profileImage} alt="" className="w-full h-full object-cover" />
+              <OptimizedImage src={sub.customer.profileImage} alt="" className="w-full h-full object-cover" />
             ) : (
               (sub.customer.fullName ?? "?").charAt(0).toUpperCase()
             )}

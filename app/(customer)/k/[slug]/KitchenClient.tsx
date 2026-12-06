@@ -79,7 +79,7 @@ function KitchenReels({ kitchenId }: { kitchenId: string }) {
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
       {data.items.map((r) => (
         <Link key={r.id} href={`/feed?reel=${r.id}&kitchen=${kitchenId}`} className="group relative aspect-[9/16] rounded-2xl overflow-hidden bg-slate-200 block">
-          <Img src={r.thumbnailUrl} alt={r.caption ?? ""} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+          <Img src={r.thumbnailUrl} alt={r.caption ?? ""} sizes="(min-width:1024px) 220px, 45vw" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
           <span className="absolute bottom-2 left-2 text-white text-xs font-bold flex items-center gap-1"><Play size={12} className="fill-white" />{r.stats.viewsLabel}</span>
         </Link>
@@ -144,11 +144,11 @@ function Header({ k, onFollow, following, followers, busy }: { k: KitchenDetail;
   return (
     <div className="rounded-[2rem] bg-white border border-slate-200/70 overflow-hidden">
       <div className="h-44 lg:h-60 bg-[linear-gradient(135deg,#2BBE82,#0C4A38)]">
-        {k.coverImage ? <Img src={k.coverImage} className="w-full h-full object-cover" /> : null}
+        {k.coverImage ? <Img src={k.coverImage} sizes="100vw" priority className="w-full h-full object-cover" /> : null}
       </div>
       <div className="px-5 lg:px-8 pb-6">
         <div className="flex flex-wrap items-end gap-4 -mt-10">
-          <Img src={k.logoUrl} alt={k.name} className="w-24 h-24 rounded-3xl object-cover border-4 border-white bg-white shadow-lg" />
+          <Img src={k.logoUrl} alt={k.name} w={96} className="w-24 h-24 rounded-3xl object-cover border-4 border-white bg-white shadow-lg" />
           <div className="flex-1 min-w-[220px] pt-12 sm:pt-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-2xl lg:text-3xl font-extrabold">{k.name}</h1>
@@ -177,8 +177,8 @@ function Header({ k, onFollow, following, followers, busy }: { k: KitchenDetail;
   );
 }
 
-export default function KitchenClient({ slug }: { slug: string }) {
-  const { data: kitchen, loading, error, reload, setData } = useAsync(() => kitchensApi.detail(slug), `kitchen:${slug}`);
+export default function KitchenClient({ slug, initial }: { slug: string; initial?: KitchenDetail | null }) {
+  const { data: kitchen, loading, error, reload, setData } = useAsync(() => kitchensApi.detail(slug), `kitchen:${slug}`, true, initial);
   const [tab, setTab] = useState<Tab>("menu");
   const [busy, setBusy] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);

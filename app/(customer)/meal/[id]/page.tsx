@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
 import MealClient from "./MealClient";
+import type { MealDetail } from "../../../../lib/browseTypes";
 import { jsonLdString, mealJsonLd, type MealLd } from "../../../../lib/jsonLd";
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
+
+/** Dish pages are public: render once, serve from the cache for 5 minutes (ISR) and revalidate in the background. */
+export const revalidate = 300;
+export function generateStaticParams() {
+  return [];
+}
 
 /** Meal detail is a public endpoint, so the title/preview can be set server-side. Any failure falls back to a generic title. */
 async function getMeal(id: string): Promise<MealLd | null> {
@@ -32,7 +39,7 @@ export default async function MealPage({ params }: { params: Promise<{ id: strin
   const ld = meal ? mealJsonLd(meal) : null;
   return (
     <>
-      <MealClient id={id} />
+      <MealClient id={id} initial={meal as unknown as MealDetail | null} />
       {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} /> : null}
     </>
   );

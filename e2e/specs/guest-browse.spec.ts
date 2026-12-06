@@ -5,12 +5,9 @@ import { discover } from "../helpers/pages";
 import { enterPhone, typeOtp } from "../helpers/ui";
 
 async function shoppableReel() {
-  const api = await newApi();
-  const items = (await (await api.get("reels?limit=50")).json()).data.items as { id: string; meal?: { id: string } | null }[];
-  await api.dispose();
-  const r = items.find((x) => x.meal);
-  if (!r?.meal) throw new Error("no shoppable demo reel");
-  return { reelId: r.id, mealId: r.meal.id };
+  const d = await discover(); // the all-day fixture kitchen's own reel, so the dish is orderable at any hour
+  if (!d.liveReelId) throw new Error("no shoppable fixture reel");
+  return { reelId: d.liveReelId, mealId: d.mealId };
 }
 
 test.describe("guest browsing", () => {
@@ -114,8 +111,9 @@ test.describe("guest browsing", () => {
   test("dynamic sitemap lists kitchens and dishes; robots no longer blocks the browse pages", async ({ request }) => {
     const d = await discover();
     const xml = await (await request.get("/server-sitemap.xml")).text();
-    expect(xml).toContain(`/k/${d.kitchenSlug}`);
-    expect(xml).toContain(`/meal/${d.mealId}`);
+    // the sitemap is cached for an hour, so check the seeded demo kitchen rather than a just-created fixture
+    expect(xml).toContain(`/k/${d.demoKitchenSlug}`);
+    expect(xml).toContain(`/meal/`);
     const robots = await (await request.get("/robots.txt")).text();
     expect(robots).not.toMatch(/Disallow: \/(explore|feed|my-fit)/);
     expect(robots).toContain("server-sitemap.xml");

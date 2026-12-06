@@ -13,6 +13,7 @@ import {
 import { LoadMore, toggleFav, usePagedMeals } from "../_browse/paged";
 import PromoBanners from "../_browse/PromoBanners";
 import { StoriesRail, StoriesRailSkeleton, StoryViewer } from "../_browse/Stories";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 const GOAL_LABELS: Record<GoalTag, string> = {
   HIGH_PROTEIN: "High protein",
@@ -120,8 +121,7 @@ function HeroSearch({ initial, greeting }: { initial: string; greeting?: string 
           {[0, 1, 2].map((i) => (
             <div key={i} className={`relative overflow-hidden rounded-[1.75rem] bg-white/10 ring-1 ring-white/20 ${i === 0 ? "row-span-2" : ""}`}>
               {collage[i] ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={collage[i]} alt="" className="w-full h-full object-cover" />
+                <OptimizedImage src={collage[i]} alt="" sizes="(min-width:1024px) 220px, 30vw" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-white/30"><Leaf size={44} /></div>
               )}
@@ -144,7 +144,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 function ReelThumb({ reel }: { reel: Reel }) {
   return (
     <Link href={`/feed?reel=${reel.id}`} className="group relative shrink-0 w-[150px] sm:w-[170px] aspect-[9/16] rounded-2xl overflow-hidden bg-slate-200 block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
-      <Img src={reel.thumbnailUrl} alt={reel.caption ?? ""} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none" />
+      <Img src={reel.thumbnailUrl} alt={reel.caption ?? ""} sizes="(min-width:1024px) 220px, 45vw" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
       <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/40 text-white flex items-center justify-center"><Play size={13} className="fill-white" /></span>
       <div className="absolute bottom-2 inset-x-2 text-white">

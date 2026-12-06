@@ -5,6 +5,7 @@ import { BadgeCheck, Clock, MapPin, Star } from "lucide-react";
 import type { PublicKitchenDetail } from "../../../lib/types";
 import { useAuthHint } from "../../../lib/useAuthHint";
 import { Badge } from "../../partner/components/ui";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 export default function KitchenPublicView({ kitchen }: { kitchen: PublicKitchenDetail }) {
   const hint = useAuthHint();
@@ -13,8 +14,7 @@ export default function KitchenPublicView({ kitchen }: { kitchen: PublicKitchenD
     <div className="min-h-screen w-full bg-[#F3F8F8]">
       <div className="relative w-full h-48 sm:h-64 bg-slate-200">
         {kitchen.coverImage ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={kitchen.coverImage} alt="" className="w-full h-full object-cover" />
+          <OptimizedImage src={kitchen.coverImage} alt="" className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full" style={{ background: "linear-gradient(169.21deg, #34C98A 9%, #12865F 77%, #0C4A38 100%)" }} />
         )}
@@ -23,8 +23,7 @@ export default function KitchenPublicView({ kitchen }: { kitchen: PublicKitchenD
       <div className="max-w-xl mx-auto px-6 -mt-12 pb-16 relative">
         <div className="w-24 h-24 rounded-3xl bg-white shadow-lg overflow-hidden flex items-center justify-center border-4 border-white mb-4">
           {kitchen.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={kitchen.logoUrl} alt={kitchen.name} className="w-full h-full object-cover" />
+            <OptimizedImage src={kitchen.logoUrl} alt={kitchen.name} className="w-full h-full object-cover" />
           ) : (
             <span className="text-2xl font-extrabold text-slate-300">{kitchen.name[0]}</span>
           )}

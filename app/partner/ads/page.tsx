@@ -18,11 +18,14 @@ import {
   Target,
   Video,
 } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import dynamic from "next/dynamic";
 import { adsApi, ApiError, isPaymentsDisabled, kitchenReelsApi, walletApi } from "../../../lib/kitchenApi";
 import type { Campaign, CampaignDailyStat, CampaignStatus, KitchenReel, WalletSummary } from "../../../lib/types";
 import { PAYMENTS_DISABLED_MESSAGE, PaymentsDisabledNotice, usePaymentsEnabled } from "../components/PaymentsNotice";
 import { Badge, BottomSheet, Button, Card, EmptyState, Field, PageHeader, RangeSlider, Spinner, TabBar } from "../components/ui";
+import OptimizedImage from "../../Components/OptimizedImage";
+
+const AdsLineChart = dynamic(() => import("../components/charts/AdsLineChart"), { ssr: false, loading: () => <div className="h-full w-full rounded-xl bg-slate-50 animate-pulse" aria-hidden /> });
 
 type Tab = "ALL" | CampaignStatus;
 
@@ -329,8 +332,7 @@ function CampaignRow({
 
         <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-100 overflow-hidden shrink-0">
           {campaign.reel?.thumbnailUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={campaign.reel.thumbnailUrl} alt="" className="w-full h-full object-cover" />
+            <OptimizedImage src={campaign.reel.thumbnailUrl} alt="" className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-slate-300">
               <Video size={20} />
@@ -433,19 +435,7 @@ function DailyStatsChart({ dailyStats, height = 160 }: { dailyStats: CampaignDai
 
   return (
     <div style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-          <CartesianGrid vertical={false} stroke="#F1F5F9" />
-          <XAxis dataKey="shortDate" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: "#94A3B8" }} />
-          <YAxis hide />
-          <Tooltip
-            cursor={{ stroke: "#12865F", strokeWidth: 1, strokeDasharray: "3 3" }}
-            contentStyle={{ borderRadius: 12, border: "1px solid #F1F5F9", fontSize: 11 }}
-          />
-          <Line type="monotone" dataKey="impressions" name="Impressions" stroke="#12865F" strokeWidth={2.5} dot={false} />
-          <Line type="monotone" dataKey="clicks" name="Clicks" stroke="#94A3B8" strokeWidth={2} dot={false} />
-        </LineChart>
-      </ResponsiveContainer>
+      <AdsLineChart data={chartData} dots={false} tick={10} tooltipSize={11} />
     </div>
   );
 }
@@ -547,8 +537,7 @@ function CreateCampaignSheet({
                 >
                   <div className="aspect-video bg-slate-100">
                     {reel.thumbnailUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={reel.thumbnailUrl} alt="" className="w-full h-full object-cover" />
+                      <OptimizedImage src={reel.thumbnailUrl} alt="" className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-slate-300">
                         <Video size={18} />

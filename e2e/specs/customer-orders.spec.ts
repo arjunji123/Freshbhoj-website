@@ -3,7 +3,6 @@ import { discover } from "../helpers/pages";
 import { addAddress, addToCart, adminSetStatus, cancelOrderApi, kitchenSetStatus, placeOrder } from "../helpers/data";
 import { kitchenLogin, newApi } from "../helpers/api";
 
-const PARTNER = "+919999900101"; // Maa Annapurna Rasoi owner (demo)
 
 test.describe("customer: cart -> checkout -> order", () => {
   test("add to cart from meal page, change quantity, empty cart @smoke", async ({ page, customer }) => {
@@ -105,7 +104,7 @@ test.describe("customer: cart -> checkout -> order", () => {
   test("kitchen lifecycle reflected live on the customer tracking page, then review", async ({ page, customer }) => {
     test.setTimeout(120_000);
     const order = await placeOrder(customer);
-    const kitchen = await kitchenLogin(PARTNER);
+    const kitchen = await kitchenLogin((await discover()).livePhone);
     await page.goto(`/orders/${order.id}`);
     await settle(page);
     await kitchenSetStatus(kitchen.tokens.accessToken, order.id, "ACCEPTED", "PREPARING");
@@ -127,7 +126,7 @@ test.describe("customer: cart -> checkout -> order", () => {
   test("reorder from a delivered order refills the cart", async ({ page, customer }) => {
     test.setTimeout(90_000);
     const order = await placeOrder(customer);
-    const kitchen = await kitchenLogin(PARTNER);
+    const kitchen = await kitchenLogin((await discover()).livePhone);
     await kitchenSetStatus(kitchen.tokens.accessToken, order.id, "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY");
     await adminSetStatus(order.id, "DELIVERED"); // only the delivery side / admin may mark delivered
     await page.goto(`/orders/${order.id}`);

@@ -23,7 +23,7 @@ import {
   UserCog,
   Users,
 } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import dynamic from "next/dynamic";
 import {
   ApiError,
   kitchenDashboardApi,
@@ -34,6 +34,9 @@ import {
 } from "../../../lib/kitchenApi";
 import type { DashboardSummary, KitchenOrderCard, KitchenProfile, KitchenStory } from "../../../lib/types";
 import { Badge, Button, Card, EmptyState, GRADIENT_BG, Spinner, Toggle } from "../components/ui";
+import OptimizedImage from "../../Components/OptimizedImage";
+
+const RevenueChart = dynamic(() => import("../components/charts/RevenueChart"), { ssr: false, loading: () => <div className="h-full w-full rounded-xl bg-slate-50 animate-pulse" aria-hidden /> });
 
 const KITCHEN_STATUS_LABEL: Record<KitchenProfile["status"], string> = {
   PENDING: "Pending",
@@ -327,8 +330,7 @@ export default function DashboardPage() {
                   <div key={story.id} className="shrink-0 w-16">
                     <div className="w-16 h-16 rounded-2xl bg-slate-100 overflow-hidden border-2 border-[#12865F]/20">
                       {story.thumbnailUrl || story.mediaType === "IMAGE" ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={story.thumbnailUrl ?? story.mediaUrl} alt="" className="w-full h-full object-cover" />
+                        <OptimizedImage src={story.thumbnailUrl ?? story.mediaUrl} alt="" className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-slate-300">
                           <Camera size={18} />
@@ -383,49 +385,10 @@ function RevenueTrendChart({ data }: { data: DashboardSummary["weeklyRevenue"] }
         </div>
       ) : (
         <div className="h-[180px] -ml-3">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-              <defs>
-                <linearGradient id="revenueLineStroke" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#34C98A" />
-                  <stop offset="100%" stopColor="#12865F" />
-                </linearGradient>
-              </defs>
-              <CartesianGrid vertical={false} stroke="#F1F5F9" />
-              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fontWeight: 700, fill: "#94A3B8" }} />
-              <YAxis hide />
-              <Tooltip cursor={{ stroke: "#12865F", strokeWidth: 1, strokeDasharray: "3 3" }} content={<RevenueTooltip />} />
-              <Line
-                type="monotone"
-                dataKey="revenue"
-                stroke="url(#revenueLineStroke)"
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                dot={{ r: 3, fill: "#12865F", strokeWidth: 0 }}
-                activeDot={{ r: 5, fill: "#12865F", stroke: "#fff", strokeWidth: 2 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <RevenueChart data={chartData} />
         </div>
       )}
     </Card>
-  );
-}
-
-function RevenueTooltip({
-  active,
-  payload,
-}: {
-  active?: boolean;
-  payload?: { payload: { shortDate: string; revenue: number } }[];
-}) {
-  if (!active || !payload?.length) return null;
-  const point = payload[0].payload;
-  return (
-    <div className="bg-white rounded-xl border border-slate-100 shadow-lg px-3 py-2">
-      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">{point.shortDate}</p>
-      <p className="text-sm font-extrabold text-slate-900">₹{point.revenue.toLocaleString("en-IN")}</p>
-    </div>
   );
 }
 

@@ -4,15 +4,16 @@ import { UserCheck } from "lucide-react";
 import { useState } from "react";
 import { followingApi } from "../../../lib/accountApi";
 import { KitchenTile } from "./cards";
-import { EmptyState, ErrorState, LoadMore, SkeletonGrid, errMsg, usePaged, useToast } from "./ui";
+import { EmptyState, ErrorState, LoadMore, SkeletonGrid, errMsg, usePaged, useTapConfirm, useToast } from "./ui";
 
 export default function FollowingGrid() {
   const list = usePaged((page) => followingApi.list({ page, limit: 12 }));
   const [busy, setBusy] = useState<string | null>(null);
   const toast = useToast();
+  const confirm = useTapConfirm();
 
   const unfollow = async (id: string, name: string) => {
-    if (!window.confirm(`Unfollow ${name}?`)) return;
+    if (!confirm.tap(id)) return;
     setBusy(id);
     try {
       await followingApi.toggle(id);
@@ -35,7 +36,7 @@ export default function FollowingGrid() {
           <KitchenTile
             key={k.id}
             kitchen={k}
-            action={<button type="button" disabled={busy === k.id} onClick={() => void unfollow(k.id, k.name)} className="w-full h-10 rounded-full bg-slate-100 text-slate-700 text-sm font-bold hover:bg-red-50 hover:text-red-600 disabled:opacity-60 transition-colors">{busy === k.id ? "Updating…" : "Following · Unfollow"}</button>}
+            action={<button type="button" disabled={busy === k.id} onClick={() => void unfollow(k.id, k.name)} className="w-full h-10 rounded-full bg-slate-100 text-slate-700 text-sm font-bold hover:bg-red-50 hover:text-red-600 disabled:opacity-60 transition-colors">{busy === k.id ? "Updating…" : confirm.armed === k.id ? "Tap again to unfollow" : "Following · Unfollow"}</button>}
           />
         ))}
       </div>

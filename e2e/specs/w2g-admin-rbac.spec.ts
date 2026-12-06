@@ -1,5 +1,6 @@
 import { test, expect, findHorizontalOverflow, prepareContext, seedAdmin, settle } from "../fixtures";
 import { adminLogin, customerLogin, newApi } from "../helpers/api";
+import { deleteTrackedStaff, trackStaff } from "../helpers/staff";
 import type { Browser } from "@playwright/test";
 
 /**
@@ -13,6 +14,7 @@ async function createStaff(ownerToken: string, role: "ADMIN" | "SUPPORT" | "FINA
   const r = await api.post("admin/staff", { data: { name: `E2E ${role} ${stamp()}`, role } });
   expect(r.ok(), await r.text()).toBeTruthy();
   const s = (await r.json()).data as { id: string; name: string; accessCode: string };
+  trackStaff(s);
   await api.dispose();
   return s;
 }
@@ -24,6 +26,8 @@ async function asStaff(browser: Browser, code: string, width = 1280) {
   await seedAdmin(ctx, a);
   return { ctx, page: await ctx.newPage(), token: a.token };
 }
+
+test.afterAll(deleteTrackedStaff);
 
 test.describe("admin: roles and staff", () => {
   test("owner creates staff: the code is shown once, only a hash is stored, and staff can sign in through the login form @smoke", async ({ page, admin }) => {

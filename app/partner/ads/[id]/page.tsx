@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { CalendarCheck, CalendarX, IndianRupee, MousePointerClick, Pause, Play, Square, Target, Users, Video } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import dynamic from "next/dynamic";
 import { adsApi, ApiError } from "../../../../lib/kitchenApi";
 import type { Campaign, CampaignDailyStat } from "../../../../lib/types";
 import { BackLink, Badge, Button, Card, EmptyState, Spinner } from "../../components/ui";
+import OptimizedImage from "../../../Components/OptimizedImage";
+
+const AdsLineChart = dynamic(() => import("../../components/charts/AdsLineChart"), { ssr: false, loading: () => <div className="h-full w-full rounded-xl bg-slate-50 animate-pulse" aria-hidden /> });
 
 const STATUS_TONE: Record<Campaign["status"], "success" | "warning" | "neutral"> = {
   ACTIVE: "success",
@@ -83,8 +86,7 @@ export default function CampaignDetailPage() {
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-2xl bg-slate-100 overflow-hidden shrink-0">
             {campaign.reel?.thumbnailUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={campaign.reel.thumbnailUrl} alt="" className="w-full h-full object-cover" />
+              <OptimizedImage src={campaign.reel.thumbnailUrl} alt="" className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-slate-300">
                 <Video size={22} />
@@ -239,19 +241,7 @@ function DailyStatsChart({ dailyStats, height = 220 }: { dailyStats: CampaignDai
 
   return (
     <div style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-          <CartesianGrid vertical={false} stroke="#F1F5F9" />
-          <XAxis dataKey="shortDate" axisLine={false} tickLine={false} tick={{ fontSize: 11, fontWeight: 700, fill: "#94A3B8" }} />
-          <YAxis hide />
-          <Tooltip
-            cursor={{ stroke: "#12865F", strokeWidth: 1, strokeDasharray: "3 3" }}
-            contentStyle={{ borderRadius: 12, border: "1px solid #F1F5F9", fontSize: 12 }}
-          />
-          <Line type="monotone" dataKey="impressions" name="Impressions" stroke="#12865F" strokeWidth={2.5} dot={{ r: 3, fill: "#12865F", strokeWidth: 0 }} />
-          <Line type="monotone" dataKey="clicks" name="Clicks" stroke="#94A3B8" strokeWidth={2} dot={{ r: 3, fill: "#94A3B8", strokeWidth: 0 }} />
-        </LineChart>
-      </ResponsiveContainer>
+      <AdsLineChart data={chartData} dots={true} tick={11} tooltipSize={12} />
     </div>
   );
 }

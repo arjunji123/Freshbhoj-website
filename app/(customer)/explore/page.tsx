@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import ExploreClient from "./ExploreClient";
+import { MealGridSkeleton } from "../_browse/ui";
 
 export const metadata: Metadata = {
   title: "Explore",
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ExplorePage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<div className="min-h-[100dvh]" aria-hidden><MealGridSkeleton count={8} /></div>}>
       <ExploreClient />
     </Suspense>
   );

@@ -3,9 +3,11 @@
 export interface PageMeta {
   page: number;
   limit: number;
-  total: number;
+  total: number | null;
   totalPages: number;
   hasNextPage: boolean;
+  /** Cursor mode (`?cursor=`): opaque token for the next page; `total` is null there. */
+  nextCursor?: string | null;
 }
 
 export interface Paginated<T> {
@@ -53,6 +55,9 @@ export interface Cuisine {
   mealCount: number;
 }
 export interface KitchenCard {
+  /** Additive CDN-sized variants from the backend (160px logo / 640px cover). */
+  logoThumbUrl?: string | null;
+  coverThumbUrl?: string | null;
   id: string;
   slug: string;
   /** Unique @handle (null for kitchens that predate usernames). */
@@ -130,6 +135,8 @@ export interface StoryMealRef {
 }
 
 export interface StoryItem {
+  posterUrl?: string | null;
+  streamUrl?: string | null;
   id: string;
   mediaType: MediaType;
   mediaUrl: string;
@@ -167,6 +174,9 @@ export interface MealNutrition {
 }
 
 export interface MealCard {
+  /** 400px CDN variant of `image`. */
+  thumbnailUrl?: string | null;
+  imageThumbUrl?: string | null;
   id: string;
   name: string;
   slug: string;
@@ -271,6 +281,9 @@ export interface PendingReviewPrompt {
 // ── Reels ───────────────────────────────────────────────────────────────────
 
 export interface Reel {
+  /** Backend-provided poster + mobile-friendly rendition; fall back to thumbnailUrl / videoUrl. */
+  posterUrl?: string | null;
+  streamUrl?: string | null;
   id: string;
   videoUrl: string;
   thumbnailUrl: string | null;

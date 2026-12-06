@@ -6,7 +6,7 @@ import { Briefcase, Home, LocateFixed, MapPin, Pencil, Plus, Star, Trash2, X } f
 import { addressesApi } from "../../../../lib/accountApi";
 import type { Address, AddressInput, AddressLabel } from "../../../../lib/accountTypes";
 import type { LatLng } from "../../../partner/components/MapPicker";
-import { Card, EmptyState, ErrorState, Field, GhostBtn, PageHeader, PrimaryBtn, SkeletonList, errMsg, inputCls, useLoad, useToast } from "../../_account/ui";
+import { Card, EmptyState, ErrorState, Field, GhostBtn, PageHeader, PrimaryBtn, SkeletonList, errMsg, inputCls, useLoad, useTapConfirm, useToast } from "../../_account/ui";
 
 const MapPicker = dynamic(() => import("../../../partner/components/MapPicker"), {
   ssr: false,
@@ -41,6 +41,7 @@ export default function AddressesPage() {
   const [editing, setEditing] = useState<Address | "new" | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const toast = useToast();
+  const confirm = useTapConfirm();
 
   const act = async (id: string, fn: () => Promise<unknown>, done: string) => {
     setBusyId(id);
@@ -56,7 +57,7 @@ export default function AddressesPage() {
   };
 
   const remove = (a: Address) => {
-    if (window.confirm(`Delete this ${a.label.toLowerCase()} address?`)) void act(a.id, () => addressesApi.remove(a.id), "Address deleted");
+    if (confirm.tap(a.id)) void act(a.id, () => addressesApi.remove(a.id), "Address deleted");
   };
 
   const items = list.data ?? [];
@@ -98,7 +99,7 @@ export default function AddressesPage() {
                       <button type="button" disabled={busyId === a.id} onClick={() => void act(a.id, () => addressesApi.setDefault(a.id), "Default address updated")} className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[#EEFBF4] text-[#0C4A38] text-sm font-bold hover:bg-[#dff6ea] disabled:opacity-60 transition-colors"><Star size={15} /> Make default</button>
                     ) : null}
                     <button type="button" onClick={() => setEditing(a)} className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-slate-100 text-slate-700 text-sm font-bold hover:bg-slate-200 transition-colors"><Pencil size={15} /> Edit</button>
-                    <button type="button" disabled={busyId === a.id} onClick={() => remove(a)} className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-red-600 text-sm font-bold hover:bg-red-50 disabled:opacity-60 transition-colors ml-auto"><Trash2 size={15} /> Delete</button>
+                    <button type="button" disabled={busyId === a.id} onClick={() => remove(a)} className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-red-600 text-sm font-bold hover:bg-red-50 disabled:opacity-60 transition-colors ml-auto"><Trash2 size={15} /> {confirm.armed === a.id ? "Tap again to delete" : "Delete"}</button>
                   </div>
                 </Card>
               </li>

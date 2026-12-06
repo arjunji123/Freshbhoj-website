@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { Star } from "lucide-react";
 import { cn } from "./cn";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 /** Square/rounded thumbnail with graceful fallback (initials or an icon). */
 export function Thumb({ src, alt = "", size = 36, rounded = "lg", fallback, className }: { src?: string | null; alt?: string; size?: number; rounded?: "lg" | "full"; fallback?: ReactNode; className?: string }) {
@@ -12,8 +13,7 @@ export function Thumb({ src, alt = "", size = 36, rounded = "lg", fallback, clas
     <span className={cn("relative inline-grid shrink-0 place-items-center overflow-hidden bg-[#E6F6EF] text-[12px] font-bold text-[#0C6446]", r, className)} style={{ width: size, height: size }}>
       <span className="absolute inset-0 grid place-items-center">{fallback}</span>
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={alt} loading="lazy" className="relative h-full w-full object-cover" onError={(e) => (e.currentTarget.style.display = "none")} />
+        <OptimizedImage src={src} alt={alt} loading="lazy" className="relative h-full w-full object-cover" onError={(e) => (e.currentTarget.style.display = "none")} />
       ) : null}
     </span>
   );
@@ -75,8 +75,7 @@ export function MediaPreview({ src, poster, type }: { src: string; poster?: stri
       ) : type === "video" ? (
         <video src={src} poster={poster ?? undefined} controls preload="metadata" playsInline className="mx-auto max-h-[460px] w-full" onError={() => setBad(true)} />
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={poster || src} alt="" className="mx-auto max-h-[460px] w-full object-contain" onError={() => setBad(true)} />
+        <OptimizedImage src={poster || src} alt="" className="mx-auto max-h-[460px] w-full object-contain" onError={() => setBad(true)} />
       )}
     </div>
   );

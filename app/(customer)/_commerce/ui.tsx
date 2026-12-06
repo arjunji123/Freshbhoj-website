@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertCircle, Loader2, UtensilsCrossed, X } from "lucide-react";
 import type { OrderStatus } from "../../../lib/commerceTypes";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 export function inr(n: number | null | undefined): string {
   const v = Number(n ?? 0);
@@ -125,8 +126,7 @@ export function FoodDot({ type }: { type: string }) {
 export function Thumb({ src, alt = "", size = 64, round = "rounded-xl" }: { src: string | null | undefined; alt?: string; size?: number; round?: string }) {
   const [failed, setFailed] = useState<string | null>(null);
   return src && failed !== src ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} width={size} height={size} loading="lazy" onError={() => setFailed(src)} className={`${round} object-cover bg-slate-100 shrink-0`} style={{ width: size, height: size }} />
+    <OptimizedImage src={src} alt={alt} width={size} height={size} loading="lazy" onError={() => setFailed(src)} className={`${round} object-cover bg-slate-100 shrink-0`} style={{ width: size, height: size }} />
   ) : (
     <div className={`${round} bg-gradient-to-br from-[#EEFBF4] to-[#D3F1E1] text-[#12865F]/60 flex items-center justify-center shrink-0`} style={{ width: size, height: size }} aria-hidden>
       <UtensilsCrossed size={Math.max(16, Math.round(size / 3))} />

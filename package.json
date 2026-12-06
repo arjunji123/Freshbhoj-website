@@ -13,6 +13,11 @@
     "e2e:admin": "playwright test --project=functional e2e/specs/admin",
     "e2e:headed": "playwright test --project=functional --headed",
     "e2e:report": "playwright show-report e2e/.report",
+    "perf": "node e2e/perf/measure.mjs --out docs/perf/latest.json",
+    "perf:budgets": "playwright test --project=perf",
+    "perf:media": "node e2e/perf/check-media.mjs",
+    "perf:reels": "node e2e/perf/reels-scroll.mjs",
+    "perf:tables": "node e2e/perf/admin-tables.mjs 1280 1536",
     "e2e:visual": "E2E_VISUAL=1 playwright test --project=visual --project=visual-mobile",
     "e2e:visual:update": "E2E_VISUAL=1 playwright test --project=visual --project=visual-mobile --update-snapshots"
   },

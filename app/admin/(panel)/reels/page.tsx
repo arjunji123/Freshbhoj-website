@@ -73,7 +73,7 @@ export default function ReelsPage() {
           </div>
         ),
       },
-      { id: "kitchen", header: "Kitchen", cell: (r) => <KitchenLink id={r.kitchen.id}>{r.kitchen.name}</KitchenLink> },
+      { id: "kitchen", header: "Kitchen", secondary: true, keep: false, cell: (r) => <KitchenLink id={r.kitchen.id}>{r.kitchen.name}</KitchenLink> },
       { id: "status", header: "Status", cell: (r) => reelStatusBadges(r) },
       { id: "viewCount", header: "Views", sortable: true, align: "right", cell: (r) => formatNumber(r.viewCount) },
       { id: "likeCount", header: "Likes", sortable: true, align: "right", cell: (r) => formatNumber(r.likeCount) },

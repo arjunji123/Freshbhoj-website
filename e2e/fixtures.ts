@@ -57,7 +57,7 @@ export function attachDiagnostics(page: Page): Diagnostics {
 
 export async function prepareContext(context: BrowserContext) {
   await context.addInitScript(() => {
-    try { window.sessionStorage.setItem("hasSeenSplash", "true"); } catch { /* opaque origin */ }
+    try { window.sessionStorage.setItem("hasSeenSplash", "true"); window.localStorage.setItem("fb_splash_seen", "1"); } catch { /* opaque origin */ }
   });
   // Safety net: the suite must never talk to the :4000 backend.
   await context.route(/^https?:\/\/(localhost|127\.0\.0\.1):4000\//, (r) => r.abort());
@@ -103,6 +103,8 @@ type Fixtures = {
   customer: CustomerSession;
   /** Signed-in demo partner (phone index 0..4 via test.use({ partnerIndex })). */
   partner: KitchenSession;
+  /** Signed-in owner of the always-open throwaway kitchen that orders are placed on (use when a UI test must act on its own orders). */
+  livePartner: KitchenSession;
   partnerIndex: number;
   admin: { token: string };
   /** When true (default) a test fails on console errors / page errors / unexpected 4xx-5xx API calls. */
@@ -138,6 +140,12 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   partner: async ({ context, partnerIndex }, run) => {
     const phones = ["+919999900101", "+919999900102", "+919999900103", "+919999900104", "+919999900105"];
     const s = await kitchenLoginCached(phones[partnerIndex]);
+    await seedKitchen(context, s);
+    await run(s);
+  },
+  livePartner: async ({ context }, run) => {
+    const { createLiveKitchen } = await import("./helpers/data");
+    const s = await kitchenLoginCached((await createLiveKitchen()).phone);
     await seedKitchen(context, s);
     await run(s);
   },

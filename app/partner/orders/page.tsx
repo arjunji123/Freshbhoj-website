@@ -605,7 +605,7 @@ function HistoryView() {
                         {order.status === "DELIVERED" ? (
                           <button
                             type="button"
-                            onClick={() => void openKitchenInvoice(order.id).catch(() => window.alert("Could not open the invoice. Please try again."))}
+                            onClick={() => void openKitchenInvoice(order.id).catch(() => setError("Could not open the invoice. Please try again."))}
                             className="mt-1 flex items-center gap-1 text-xs font-bold text-[#12865F] hover:underline"
                             aria-label={`Invoice for order ${order.orderNumber}`}
                           >

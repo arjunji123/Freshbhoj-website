@@ -1,0 +1,207 @@
+{
+  "base": "http://localhost:3100",
+  "runs": 2,
+  "at": "2026-12-06T19:06:21.557Z",
+  "results": {
+    "explore@desktop": {
+      "url": "/explore",
+      "lcp": 148,
+      "lcpRaw": 148,
+      "cls": 0.023378906249999998,
+      "fcp": 56,
+      "tbt": 0,
+      "inp": 0,
+      "ttfb": 4,
+      "loadMs": 57,
+      "jsKB": 280,
+      "cssKB": 64,
+      "imgKB": 608,
+      "mediaKB": 0,
+      "fontKB": 120,
+      "totalKB": 1258,
+      "requests": 211,
+      "images": 46,
+      "imagesWithoutDims": 0,
+      "lcpEl": "h1",
+      "brokenImages": [],
+      "pendingImages": 0,
+      "slowestApi": [
+        {
+          "path": "/api/v1/stories",
+          "ms": 25,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/home/feed",
+          "ms": 18,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/kitchens?sortBy=recommended&limit=8",
+          "ms": 16,
+          "status": 200
+        }
+      ],
+      "uncompressed": [
+        "tp://localhost:3100/_next/static/chunks/4d53d1c2d89bd312.css",
+        "tp://localhost:3100/_next/static/chunks/b7c8227f61651502.css",
+        "ttp://localhost:3100/_next/static/chunks/2ba2e8c254d31005.js",
+        "ttp://localhost:3100/_next/static/chunks/9af78cfeb30fc203.js",
+        "ttp://localhost:3100/_next/static/chunks/c7d7da41c6a0b350.js"
+      ],
+      "errors": []
+    },
+    "explore@mobile": {
+      "url": "/explore",
+      "lcp": 3036,
+      "lcpRaw": 3036,
+      "cls": 0.13454140681242774,
+      "fcp": 1144,
+      "tbt": 3,
+      "inp": 0,
+      "ttfb": 152.09999999962747,
+      "loadMs": 2313,
+      "jsKB": 258,
+      "cssKB": 64,
+      "imgKB": 286,
+      "mediaKB": 0,
+      "fontKB": 120,
+      "totalKB": 842,
+      "requests": 121,
+      "images": 46,
+      "imagesWithoutDims": 0,
+      "lcpEl": "h1",
+      "brokenImages": [],
+      "pendingImages": 28,
+      "slowestApi": [
+        {
+          "path": "/api/v1/meals?sortBy=recommended&page=1&limit=12",
+          "ms": 456,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/home/feed",
+          "ms": 448,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/kitchens?sortBy=recommended&limit=8",
+          "ms": 265,
+          "status": 200
+        }
+      ],
+      "uncompressed": [
+        "tp://localhost:3100/_next/static/chunks/4d53d1c2d89bd312.css",
+        "tp://localhost:3100/_next/static/chunks/b7c8227f61651502.css",
+        "ttp://localhost:3100/_next/static/chunks/2ba2e8c254d31005.js",
+        "ttp://localhost:3100/_next/static/chunks/9af78cfeb30fc203.js",
+        "ttp://localhost:3100/_next/static/chunks/c7d7da41c6a0b350.js"
+      ],
+      "errors": []
+    },
+    "feed@desktop": {
+      "url": "/feed",
+      "lcp": 152,
+      "lcpRaw": 152,
+      "cls": 0,
+      "fcp": 52,
+      "tbt": 0,
+      "inp": 0,
+      "ttfb": 9.399999998509884,
+      "loadMs": 63,
+      "jsKB": 277,
+      "cssKB": 64,
+      "imgKB": 9,
+      "mediaKB": 0,
+      "fontKB": 120,
+      "totalKB": 541,
+      "requests": 74,
+      "images": 6,
+      "imagesWithoutDims": 0,
+      "lcpEl": "p",
+      "brokenImages": [],
+      "pendingImages": 4,
+      "slowestApi": [
+        {
+          "path": "/api/v1/reels?feed=for_you&page=1&limit=8",
+          "ms": 12,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/reels/da5c541c-2647-45f2-b01e-b238509a81ef/view",
+          "ms": 6,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/config/app-status",
+          "ms": 1,
+          "status": 200
+        }
+      ],
+      "uncompressed": [
+        "tp://localhost:3100/_next/static/chunks/4d53d1c2d89bd312.css",
+        "tp://localhost:3100/_next/static/chunks/b7c8227f61651502.css",
+        "ttp://localhost:3100/_next/static/chunks/2ba2e8c254d31005.js",
+        "ttp://localhost:3100/_next/static/chunks/9af78cfeb30fc203.js",
+        "ttp://localhost:3100/_next/static/chunks/c7d7da41c6a0b350.js"
+      ],
+      "errors": [
+        "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+        "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+        "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+      ]
+    },
+    "feed@mobile": {
+      "url": "/feed",
+      "lcp": 2772,
+      "lcpRaw": 2772,
+      "cls": 0,
+      "fcp": 1152,
+      "tbt": 5,
+      "inp": 0,
+      "ttfb": 151.7000000011176,
+      "loadMs": 2303,
+      "jsKB": 265,
+      "cssKB": 64,
+      "imgKB": 14,
+      "mediaKB": 0,
+      "fontKB": 120,
+      "totalKB": 528,
+      "requests": 68,
+      "images": 6,
+      "imagesWithoutDims": 0,
+      "lcpEl": "img 0/_next/image?url=%2Fbhoju%2Favatar.png&w=128&q=75",
+      "brokenImages": [],
+      "pendingImages": 4,
+      "slowestApi": [
+        {
+          "path": "/api/v1/reels?feed=for_you&page=1&limit=8",
+          "ms": 224,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/config/app-status",
+          "ms": 177,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/reels/da5c541c-2647-45f2-b01e-b238509a81ef/view",
+          "ms": 158,
+          "status": 200
+        }
+      ],
+      "uncompressed": [
+        "tp://localhost:3100/_next/static/chunks/4d53d1c2d89bd312.css",
+        "tp://localhost:3100/_next/static/chunks/b7c8227f61651502.css",
+        "ttp://localhost:3100/_next/static/chunks/2ba2e8c254d31005.js",
+        "ttp://localhost:3100/_next/static/chunks/9af78cfeb30fc203.js",
+        "ttp://localhost:3100/_next/static/chunks/c7d7da41c6a0b350.js"
+      ],
+      "errors": [
+        "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+        "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+        "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+      ]
+    }
+  }
+}

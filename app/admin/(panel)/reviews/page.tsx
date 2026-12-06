@@ -14,6 +14,7 @@ import { StatTabs } from "../../_ui/StatTabs";
 import { KitchenPicker, kitchenChipLabel } from "../../_ui/filters";
 import { KitchenLink, MealLink, UserLink } from "../../_ui/links";
 import { Rating } from "../../_ui/media";
+import OptimizedImage from "../../../Components/OptimizedImage";
 
 const FILTERS: FilterDef[] = [
   { type: "custom", id: "kitchenId", label: "Kitchen", chip: kitchenChipLabel, render: (p) => <KitchenPicker {...p} /> },
@@ -71,7 +72,7 @@ export default function ReviewsPage() {
         ),
       },
       { id: "customer", header: "Customer", cell: (r) => (<div className="min-w-0"><UserLink id={r.user.id}>{r.user.fullName || "Unnamed"}</UserLink><div className="text-[12px] text-[#6B7A74]">{prettyPhone(r.user.phone)}</div></div>) },
-      { id: "kitchen", header: "Kitchen", cell: (r) => <KitchenLink id={r.kitchen.id}>{r.kitchen.name}</KitchenLink> },
+      { id: "kitchen", header: "Kitchen", secondary: true, keep: false, cell: (r) => <KitchenLink id={r.kitchen.id}>{r.kitchen.name}</KitchenLink> },
       { id: "meal", header: "Dish", cell: (r) => (r.meal ? <MealLink id={r.meal.id}>{r.meal.name}</MealLink> : <span className="text-[#8A9791]">Kitchen review</span>) },
       { id: "status", header: "Visibility", cell: (r) => (r.isHidden ? <StatusBadge status="REMOVED" label="Hidden" /> : <StatusBadge status="ACTIVE" label="Visible" />) },
       { id: "likeCount", header: "Likes", sortable: true, align: "right", cell: (r) => r.likeCount },
@@ -203,8 +204,7 @@ function ReviewDrawer({ id, onClose, menu }: { id: string | null; onClose: () =>
               <div className="mt-3 flex flex-wrap gap-2">
                 {d.photos.map((u) => (
                   <a key={u} href={u} target="_blank" rel="noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={u} alt="Review photo" className="h-24 w-24 rounded-lg border border-[#E6ECE9] object-cover" />
+                    <OptimizedImage src={u} alt="Review photo" className="h-24 w-24 rounded-lg border border-[#E6ECE9] object-cover" />
                   </a>
                 ))}
               </div>

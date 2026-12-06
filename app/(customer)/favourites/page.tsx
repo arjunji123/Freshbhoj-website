@@ -8,6 +8,7 @@ import { reelHref } from "../../../lib/accountLinks";
 import FollowingGrid from "../_account/FollowingGrid";
 import { MealTile } from "../_account/cards";
 import { EmptyState, ErrorState, LoadMore, PageHeader, Pills, SkeletonGrid, errMsg, usePaged, useToast } from "../_account/ui";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 type Tab = "dishes" | "kitchens" | "reels";
 const TABS: Array<{ key: Tab; label: string; icon: typeof Heart }> = [
@@ -82,8 +83,7 @@ function Reels() {
         {list.items.map((r) => (
           <div key={r.id} className="relative rounded-2xl overflow-hidden bg-slate-900 aspect-[9/14] shadow-[0_10px_30px_-14px_rgba(16,42,32,0.3)] group">
             <Link href={reelHref(r.id)} className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white" aria-label={`Open reel from ${r.kitchen.name}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {r.thumbnailUrl ? <img src={r.thumbnailUrl} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" /> : null}
+              {r.thumbnailUrl ? <OptimizedImage src={r.thumbnailUrl} alt="" sizes="(min-width:1024px) 220px, 45vw" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" /> : null}
               <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20" />
               <span className="absolute top-3 left-3 w-9 h-9 rounded-full bg-white/25 backdrop-blur flex items-center justify-center text-white"><Play size={16} className="fill-current" /></span>
               <span className="absolute bottom-3 left-3 right-3 text-white">

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import { ApiError, kitchenProfileApi, kitchenReviewsApi, type KitchenReview, type ReviewSummary } from "../../../lib/kitchenApi";
 import { Button, Card, ConfirmDialog, EmptyState, PageHeader, Spinner, TabBar, TextArea } from "../components/ui";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 const PAGE_SIZE = 10;
 const REPLY_MAX = 500;
@@ -255,8 +256,7 @@ export default function ReviewsPage() {
                 <div className="flex items-start gap-3">
                   <span className="w-10 h-10 rounded-full bg-[#12865F]/10 text-[#12865F] text-sm font-extrabold flex items-center justify-center shrink-0 overflow-hidden">
                     {r.author?.avatar ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={r.author.avatar} alt="" className="w-full h-full object-cover" />
+                      <OptimizedImage src={r.author.avatar} alt="" className="w-full h-full object-cover" />
                     ) : (
                       (r.author?.initials ?? "?").slice(0, 2)
                     )}

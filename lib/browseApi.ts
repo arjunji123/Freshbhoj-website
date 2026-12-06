@@ -1,6 +1,7 @@
 // Browse-side endpoints (home, search, meals, kitchens, stories, reels). Same paths and
 // payloads as the mobile app's `src/api/endpoints/*`. Uses the shared customerFetch.
 import { customerFetch } from "./customerApi";
+import { cachedGet } from "./apiCache";
 import { hasSession, whenSignedIn } from "./guestGate";
 import { addGuestItem } from "./guestCart";
 import type {
@@ -66,6 +67,8 @@ export interface ReelFeedParams {
   kitchenId?: string;
   cuisineId?: string;
   q?: string;
+  /** Cursor pagination (preferred; `meta.nextCursor`). Falls back to `page` when the backend does not return a cursor. */
+  cursor?: string;
 }
 
 export interface AddCartItemInput {
@@ -82,13 +85,13 @@ export interface AddCartItemInput {
 
 export const homeApi = {
   feed: () => customerFetch<HomeFeed>("/home/feed"),
-  banners: (placement: "HOME_TOP" | "HOME_MID", city?: string) => customerFetch<PromoBanner[]>("/home/banners", { skipAuth: true, query: { placement, city } }),
+  banners: (placement: "HOME_TOP" | "HOME_MID", city?: string) => cachedGet(`banners:${placement}:${city ?? ""}`, () => customerFetch<PromoBanner[]>("/home/banners", { skipAuth: true, query: { placement, city } }), 2 * 60_000),
   searchSuggestions: () => customerFetch<SearchSuggestions>("/home/search-suggestions"),
 };
 
 export const catalogApi = {
-  categories: () => customerFetch<MealCategory[]>("/catalog/categories"),
-  cuisines: () => customerFetch<Cuisine[]>("/catalog/cuisines"),
+  categories: () => cachedGet("catalog:categories", () => customerFetch<MealCategory[]>("/catalog/categories"), 10 * 60_000),
+  cuisines: () => cachedGet("catalog:cuisines", () => customerFetch<Cuisine[]>("/catalog/cuisines"), 10 * 60_000),
 };
 
 export const mealsApi = {
@@ -114,7 +117,7 @@ export const kitchensApi = {
 };
 
 export const storiesApi = {
-  feed: (city?: string) => customerFetch<KitchenStoryGroup[]>("/stories", { query: { city } }),
+  feed: (city?: string, limit?: number) => customerFetch<KitchenStoryGroup[]>("/stories", { query: { city, limit } }),
   forKitchen: (kitchenId: string) => customerFetch<KitchenStoryGroup>(`/stories/kitchens/${kitchenId}`),
   markSeen: (storyId: string) => customerFetch<{ storyId: string }>(`/stories/${storyId}/seen`, { method: "POST" }),
   toggleLike: (storyId: string) =>

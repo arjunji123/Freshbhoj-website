@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { AlertCircle, ArrowLeft, Check, ChevronRight, Inbox } from "lucide-react";
 import { CustomerApiError } from "../../../lib/customerApi";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 export const GREEN = "#12865F";
 export const GRADIENT = "linear-gradient(150deg,#2BBE82 0%,#12865F 45%,#0C4A38 100%)";
@@ -45,6 +46,25 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
   }, [tick, ...deps]);
   const reload = useCallback(() => setTick((t) => t + 1), []);
   return { data, setData, error, loading, reload };
+}
+
+/** Non-blocking confirmation (replaces window.confirm): the first tap arms the action for 4s, the second tap runs it. */
+export function useTapConfirm(ms = 4000) {
+  const [armed, setArmed] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  /** Returns true when the caller should go ahead (second tap on the same id). */
+  const tap = useCallback((id: string) => {
+    if (timer.current) clearTimeout(timer.current);
+    if (armed === id) {
+      setArmed(null);
+      return true;
+    }
+    setArmed(id);
+    timer.current = setTimeout(() => setArmed(null), ms);
+    return false;
+  }, [armed, ms]);
+  return { armed, tap };
 }
 
 export function useToast() {
@@ -175,8 +195,7 @@ export function Field({ id, label, error, children, hint }: { id: string; label:
 export function Avatar({ name, image, size = 96 }: { name: string | null; image: string | null; size?: number }) {
   const initial = (name?.trim()[0] ?? "F").toUpperCase();
   return image ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={image} alt="" width={size} height={size} className="rounded-full object-cover bg-slate-100" style={{ width: size, height: size }} />
+    <OptimizedImage src={image} alt="" width={size} height={size} className="rounded-full object-cover bg-slate-100" style={{ width: size, height: size }} />
   ) : (
     <span className="rounded-full bg-white/20 text-white font-extrabold flex items-center justify-center" style={{ width: size, height: size, fontSize: size * 0.4 }}>{initial}</span>
   );

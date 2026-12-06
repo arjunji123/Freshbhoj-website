@@ -4,6 +4,7 @@ import type { Browser, Page } from "@playwright/test";
 import { test, expect, prepareContext, seedAdmin, settle } from "../fixtures";
 import { adminLogin, customerLogin, newApi } from "../helpers/api";
 import { placeOrder } from "../helpers/data";
+import { deleteTrackedStaff, trackStaff } from "../helpers/staff";
 import { ADMIN_NAV_ITEMS } from "../../app/admin/_ui/adminNav";
 import { ADMIN_ACTIONS, ADMIN_RESOURCES } from "../../lib/admin/permissions";
 
@@ -66,7 +67,8 @@ async function makeStaff(ownerToken: string, role: Role): Promise<Staff> {
   const api = await newApi(ownerToken);
   const r = await api.post("admin/staff", { data: { name: `E2E UI ${role} ${stamp()}`, role } });
   expect(r.ok(), await r.text()).toBeTruthy();
-  const s = (await r.json()).data as { accessCode: string };
+  const s = (await r.json()).data as { id: string; name: string; accessCode: string };
+  trackStaff(s);
   await api.dispose();
   const a = await adminLogin(s.accessCode);
   const me = await newApi(a.token);
@@ -104,9 +106,18 @@ const CONTROLS: Array<{ path: string; page: string; perm: string; find: (p: Page
 /** Read-only notices: visible iff the role lacks the permission. */
 const NOTICES: Array<{ path: string; page: string; perm: string; id: string }> = [
   { path: "/admin/notifications", page: "content:read", perm: "content:write", id: "adm-readonly-notice" },
-  { path: "/admin/settings", page: "platform:read", perm: "config:write", id: "settings-readonly" },
-  { path: "/admin/settings?tab=availability", page: "platform:read", perm: "platform:write", id: "settings-readonly" },
-  { path: "/admin/settings?tab=legal", page: "platform:read", perm: "platform:write", id: "settings-readonly" },
+];
+
+/** Settings tabs and the permission that makes each one visible (System health is informational: always listed). */
+const SETTINGS_TABS: Array<{ id: string; label: string; perm?: string }> = [
+  { id: "general", label: "General", perm: "config:write" },
+  { id: "availability", label: "App availability", perm: "platform:write" },
+  { id: "legal", label: "Legal text", perm: "platform:write" },
+  { id: "faqs", label: "FAQs", perm: "content:write" },
+  { id: "catalog", label: "Categories & cuisines", perm: "catalog:write" },
+  { id: "areas", label: "Service areas", perm: "ops:write" },
+  { id: "partners", label: "Delivery partners", perm: "ops:write" },
+  { id: "system", label: "System health" },
 ];
 
 /** Pages with a table whose rows have an action menu. */
@@ -115,6 +126,8 @@ const LIST_PAGES = ["kitchens", "users", "orders", "subscriptions", "meals", "co
 let owner: { token: string };
 let couponCode = "";
 const staff = {} as Record<Role, Staff>;
+
+test.afterAll(deleteTrackedStaff);
 
 test.describe("admin role UI: pages, controls, menus", () => {
   test.describe.configure({ mode: "serial" });
@@ -172,6 +185,44 @@ test.describe("admin role UI: pages, controls, menus", () => {
         if (can(s, n.perm)) await expect(el, `${role} ${n.path}: no read-only notice expected`).toHaveCount(0);
         else await expect(el.first(), `${role} ${n.path}: read-only notice expected`).toBeVisible();
       }
+      expect(forbidden).toEqual([]);
+      await ctx.close();
+    });
+
+    test(`${role}: settings hides tabs it cannot write, falls back from a hidden tab, and shows a plain read-only summary when nothing is writable`, async ({ browser }) => {
+      const s = staff[role];
+      test.skip(!pageAllowed(s, "platform:read"), "role cannot open settings");
+      const { ctx, page, forbidden } = await open(browser, s);
+      const allowed = SETTINGS_TABS.filter((t) => !t.perm || can(s, t.perm));
+      await page.goto("/admin/settings");
+      await settle(page);
+      const tablist = page.getByRole("tablist", { name: "Settings sections" });
+      if (allowed.length > 1) {
+        for (const t of SETTINGS_TABS) {
+          const el = tablist.getByRole("tab", { name: t.label, exact: true });
+          if (allowed.includes(t)) await expect(el, `${role} should see the "${t.label}" tab`).toBeVisible();
+          else await expect(el, `${role} must NOT see the "${t.label}" tab`).toHaveCount(0);
+        }
+      } else await expect(tablist, `${role}: a single tab needs no tab bar`).toHaveCount(0);
+      // every settings URL (hidden or not) lands on an allowed tab and never on a disabled form
+      for (const t of SETTINGS_TABS) {
+        await page.goto(`/admin/settings?tab=${t.id}`);
+        await settle(page);
+        await expect(page.getByTestId("adm-no-access")).toHaveCount(0);
+        if (allowed.length > 1) {
+          const shown = allowed.includes(t) ? t : allowed[0];
+          await expect(tablist.getByRole("tab", { name: shown.label, exact: true }), `${role} ?tab=${t.id} should land on ${shown.id}`).toHaveAttribute("aria-selected", "true");
+        }
+        await expect(page.locator("fieldset:disabled"), `${role} ?tab=${t.id}: no disabled fieldset`).toHaveCount(0);
+      }
+      const summary = page.getByTestId("settings-summary");
+      await page.goto("/admin/settings");
+      await settle(page);
+      if (allowed.every((t) => !t.perm)) {
+        await expect(summary, `${role}: read-only summary expected`).toBeVisible();
+        await expect(summary.locator("input, textarea, select"), "summary is plain text").toHaveCount(0);
+        await expect(page.getByTestId("settings-readonly")).toBeVisible();
+      } else await expect(summary).toHaveCount(0);
       expect(forbidden).toEqual([]);
       await ctx.close();
     });

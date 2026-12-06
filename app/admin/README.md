@@ -75,6 +75,10 @@ export default function KitchensPage() {
 }
 ```
 
+## Table fit and Settings tabs by role
+- `DataTable` never scrolls sideways when it can avoid it: after layout it drops the least important column until the table fits (secondary columns first, right to left; the first column, `locked`/`keep` columns and meaning-carrying headers such as Status / Total / Amount are kept; mark a column `secondary` or `keep: false` to change that). Dropped columns come back in the **Columns** menu ("Some columns are hidden to fit your screen"): ticking one pins it (persisted in localStorage next to the hidden-columns choice under `fb_admin_cols_*`) and the table drops something else instead. The sticky actions column always stays. `e2e/perf/admin-tables.mjs 1280 1536` checks every table with bounding boxes.
+- Settings shows only the tabs the role can WRITE (`config:write` General, `platform:write` App availability + Legal, `content:write` FAQs, `catalog:write` Categories, `ops:write` Areas + Delivery partners); System health is informational and always listed. An unknown or hidden `?tab=` falls back to the first allowed tab. A role with nothing to edit gets a plain-text read-only summary of the configuration (no disabled inputs) above System health.
+
 ## Platform controls (Settings tabs, Reports)
 - Settings > **App availability**: maintenance switch + message + optional scheduled end, per-platform min/latest version, FORCE vs SOFT, store URLs (`PUT /admin/platform/app-availability`). Public status: `GET /config/app-status`. Customer and partner areas are wrapped by `lib/MaintenanceGate.tsx` (fails open; marketing site and /admin are never blocked).
 - Settings > **Legal text**: markdown editor with preview, last 20 versions + restore, reset to built-in. `/terms-of-service`, `/privacy-policy`, `/refund-policy` are server-rendered (revalidate 300s) and use the edited text when present; markdown is rendered by `lib/markdown.tsx` (React elements only, no raw HTML, links limited to http(s)/mailto/tel//path).

@@ -6,6 +6,7 @@ import { Phone, Search, Users } from "lucide-react";
 import { ApiError, subscriptionsApi } from "../../../lib/kitchenApi";
 import type { DayOfWeek, Subscription, SubscriptionCounts, SubscriptionStatus } from "../../../lib/types";
 import { Badge, BottomSheet, Button, Card, ConfirmDialog, EmptyState, FoodTypeDot, PageHeader, Spinner, TabBar, TextArea, TextInput } from "../components/ui";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 type Tab = "ALL" | SubscriptionStatus;
 
@@ -264,8 +265,7 @@ function SubscriberCard({
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-full bg-[#12865F]/10 overflow-hidden shrink-0 flex items-center justify-center text-[#12865F] font-bold">
             {sub.customer.profileImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={sub.customer.profileImage} alt="" className="w-full h-full object-cover" />
+              <OptimizedImage src={sub.customer.profileImage} alt="" className="w-full h-full object-cover" />
             ) : (
               (sub.customer.fullName ?? "?").charAt(0).toUpperCase()
             )}

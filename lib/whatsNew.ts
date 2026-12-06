@@ -34,6 +34,11 @@ export const WHATS_NEW: MonthUpdates[] = [
     items: [
       {
         tag: 'better',
+        title: 'Reels and photos load instantly',
+        text: 'Reels now start playing the moment you swipe, with the next few already loaded. Photos appear right away and never show up as empty boxes, even on a slow connection.',
+      },
+      {
+        tag: 'better',
         title: 'Smoother meal plans and order progress',
         text: 'The Resume button on a paused meal plan always shows properly, and cancelled plans no longer show a next delivery. Order progress now clearly shows which steps are done and which are still to come.',
       },

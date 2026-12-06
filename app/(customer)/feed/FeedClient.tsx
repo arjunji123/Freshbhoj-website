@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BadgeCheck, Bookmark, ChevronDown, ChevronUp, Heart, Play, Search, Share2, ShoppingBag, Store, Volume2, VolumeX, X } from "lucide-react";
 import { reelsApi, rupees, type ReelFeedType } from "../../../lib/browseApi";
 import { requireSignIn } from "../../../lib/guestGate";
+import { cldUrl, videoPoster, videoUrl } from "../../../lib/imageUrl";
 import type { Reel } from "../../../lib/browseTypes";
 import { EmptyState, ErrorState, Img, Skeleton } from "../_browse/ui";
 import { usePaged } from "../_browse/paged";
@@ -35,14 +36,26 @@ function RailButton({ label, onClick, active, children, count }: { label: string
   );
 }
 
-function ReelSlide({
-  reel, active, paused, onTogglePause, near, muted, setMuted, onLike, onSave, onShare,
+/** Preload tiers by distance from the visible reel: current + next 2 buffer fully, the previous one keeps its metadata, the rest are only a poster (no <video> element, so nothing is decoded or held in memory). */
+type Tier = "full" | "meta" | "poster";
+const tierOf = (d: number): Tier => (d >= 0 && d <= 2 ? "full" : d === -1 ? "meta" : "poster");
+const POSTER_PREFETCH = 5;
+const POSTER_W = 300;
+const posterRaw = (r: Reel) => r.posterUrl ?? r.thumbnailUrl ?? videoPoster(r.videoUrl, POSTER_W * 2);
+/** Poster at the exact size `<Img w={300}>` renders (2x on retina) so a prefetched poster is the one that is displayed. */
+const posterSized = (r: Reel) => {
+  const raw = posterRaw(r);
+  return raw ? cldUrl(raw, { w: POSTER_W * (typeof window !== "undefined" && window.devicePixelRatio > 1.5 ? 2 : 1), fit: "limit" }) : null;
+};
+
+const ReelSlide = memo(function ReelSlide({
+  reel, active, paused, onTogglePause, tier, muted, setMuted, onLike, onSave, onShare,
 }: {
   reel: Reel;
   active: boolean;
   paused: boolean;
-  onTogglePause: () => void;
-  near: boolean;
+  onTogglePause: (id: string) => void;
+  tier: Tier;
   muted: boolean;
   setMuted: (m: boolean) => void;
   onLike: (r: Reel) => void;
@@ -50,16 +63,39 @@ function ReelSlide({
   onShare: (r: Reel) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const [burst, setBurst] = useState(0);
-  const [progress, setProgress] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [vFailed, setVFailed] = useState(false);
+  const hasVideo = tier !== "poster" && !vFailed;
+  const poster = posterSized(reel);
 
+  // Play only the visible, un-paused reel while the tab is visible; everything else pauses (and rewinds when it leaves).
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
-    if (active && !paused) v.play().catch(() => undefined);
-    else v.pause();
-    if (!active) v.currentTime = 0;
-  }, [active, paused]);
+    v.muted = muted;
+    const sync = () => {
+      if (active && !paused && document.visibilityState === "visible") v.play().catch(() => undefined);
+      else v.pause();
+    };
+    sync();
+    if (!active && v.currentTime > 0) v.currentTime = 0;
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, [active, paused, muted, hasVideo]);
+
+  // Leaving the preload window unmounts the <video>: drop its source so the decoder and buffers are released right away.
+  useEffect(() => {
+    const v = videoRef.current;
+    return () => {
+      if (v) {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      }
+    };
+  }, [hasVideo]);
 
   const like = () => {
     if (!reel.isLiked) setBurst((b) => b + 1);
@@ -69,27 +105,34 @@ function ReelSlide({
   return (
     <div className="h-full snap-start snap-always flex items-center justify-center gap-4 lg:gap-6 py-2">
       <div
-        className="relative h-full aspect-[9/16] max-w-full rounded-3xl overflow-hidden bg-black shadow-[0_30px_70px_-30px_rgba(12,74,56,0.6)]"
+        className="relative h-full aspect-[9/16] max-w-full rounded-3xl overflow-hidden bg-[#0D1B1E] shadow-[0_30px_70px_-30px_rgba(12,74,56,0.6)] [contain:layout_paint]"
         onDoubleClick={like}
       >
-        {near ? (
+        {/* The poster is always there; the video fades in over it once its first frame is decoded (no spinner, no black flash). */}
+        <Img src={posterRaw(reel)} alt="" className="absolute inset-0 w-full h-full object-cover" w={POSTER_W} fit="limit" />
+        {hasVideo ? (
           <video
             ref={videoRef}
-            src={reel.videoUrl}
-            poster={reel.thumbnailUrl ?? undefined}
+            src={reel.streamUrl ?? videoUrl(reel.videoUrl, 720)}
+            poster={poster ?? undefined}
             muted={muted}
             loop
             playsInline
-            preload={active ? "auto" : "metadata"}
-            onClick={onTogglePause}
-            onTimeUpdate={(e) => setProgress(e.currentTarget.duration ? e.currentTarget.currentTime / e.currentTarget.duration : 0)}
-            className="w-full h-full object-cover cursor-pointer"
+            disablePictureInPicture
+            preload={tier === "full" ? "auto" : "metadata"}
+            onLoadedData={() => setReady(true)}
+            onPlaying={() => setReady(true)}
+            onError={() => setVFailed(true)}
+            onClick={() => onTogglePause(reel.id)}
+            onTimeUpdate={(e) => {
+              const v = e.currentTarget;
+              if (barRef.current) barRef.current.style.width = `${v.duration ? (v.currentTime / v.duration) * 100 : 0}%`;
+            }}
+            className={`absolute inset-0 w-full h-full object-cover cursor-pointer transition-opacity duration-200 ${ready ? "opacity-100" : "opacity-0"}`}
           />
-        ) : (
-          <Img src={reel.thumbnailUrl} className="w-full h-full object-cover" />
-        )}
+        ) : null}
         {paused && active ? (
-          <button type="button" onClick={onTogglePause} aria-label="Play" className="absolute inset-0 m-auto w-20 h-20 rounded-full bg-black/50 text-white flex items-center justify-center"><Play size={34} className="fill-white" /></button>
+          <button type="button" onClick={() => onTogglePause(reel.id)} aria-label="Play" className="absolute inset-0 m-auto w-20 h-20 rounded-full bg-black/50 text-white flex items-center justify-center"><Play size={34} className="fill-white" /></button>
         ) : null}
         {burst > 0 ? <Heart key={burst} size={96} className="absolute inset-0 m-auto fill-red-500 text-red-500 pointer-events-none animate-[fb-heart-pop_0.8s_ease-out_forwards]" aria-hidden /> : null}
 
@@ -100,7 +143,7 @@ function ReelSlide({
 
         <div className="absolute inset-x-0 bottom-0 p-4 pt-24 bg-gradient-to-t from-black/85 via-black/40 to-transparent text-white">
           <Link href={`/k/${reel.kitchen.slug}`} className="inline-flex items-center gap-2 hover:opacity-90">
-            <Img src={reel.kitchen.logoUrl} className="w-9 h-9 rounded-full object-cover border-2 border-white/80" />
+            <Img src={reel.kitchen.logoUrl} w={36} className="w-9 h-9 rounded-full object-cover border-2 border-white/80" />
             <span className="font-extrabold text-sm flex items-center gap-1">{reel.kitchen.name}{reel.kitchen.isVerified ? <BadgeCheck size={14} className="text-[#2BBE82]" /> : null}</span>
           </Link>
           {reel.caption ? <p className="text-sm mt-2 line-clamp-3">{reel.caption}</p> : null}
@@ -111,13 +154,13 @@ function ReelSlide({
           ) : null}
           {reel.meal ? (
             <Link href={`/meal/${reel.meal.id}?reel=${reel.id}`} className="mt-3 flex items-center gap-3 rounded-2xl bg-white text-[#0D1B1E] p-2 pr-4 hover:bg-[#EEFBF4]">
-              <Img src={reel.meal.image} className="w-11 h-11 rounded-xl object-cover" />
+              <Img src={reel.meal.image} w={44} className="w-11 h-11 rounded-xl object-cover" />
               <span className="flex-1 min-w-0"><span className="block text-sm font-extrabold truncate">{reel.meal.name}</span><span className="block text-xs text-slate-500">{rupees(reel.meal.price)}{reel.meal.proteinG ? ` · ${Math.round(reel.meal.proteinG)}g protein` : ""}</span></span>
               <ShoppingBag size={18} className="text-[#12865F]" />
             </Link>
           ) : null}
         </div>
-        <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20" aria-hidden><div className="h-full bg-[#2BBE82]" style={{ width: `${progress * 100}%` }} /></div>
+        <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20" aria-hidden><div ref={barRef} className="h-full w-0 bg-[#2BBE82]" /></div>
       </div>
 
       <div className="hidden sm:flex flex-col gap-4 self-end pb-6">
@@ -132,7 +175,7 @@ function ReelSlide({
       </div>
     </div>
   );
-}
+});
 
 function FeedSearch({ q }: { q: string }) {
   const router = useRouter();
@@ -168,11 +211,15 @@ export default function FeedClient() {
   const viewed = useRef(new Set<string>());
 
   const resetKey = `${source}|${q}|${kitchenId ?? ""}`;
+  // Cursor pagination when the backend offers it (stable under new reels, no COUNT); page-based otherwise.
+  const cursorRef = useRef<{ key: string; next: string | null }>({ key: "", next: null });
   const { items, loading, error, hasNext, loadMore, retry, update } = usePaged<Reel>(async (page, signal) => {
+    const cursor = page > 1 && cursorRef.current.key === resetKey ? cursorRef.current.next : null;
     const r =
       source === "saved"
         ? await reelsApi.saved({ page, limit: 8 })
-        : await reelsApi.feed({ feed: source, q: q || undefined, kitchenId, page, limit: 8 }, signal);
+        : await reelsApi.feed({ feed: source, q: q || undefined, kitchenId, ...(cursor ? { cursor } : { page }), limit: 8 }, signal);
+    cursorRef.current = { key: resetKey, next: r.meta.nextCursor ?? null };
     if (page !== 1 || !deepReel) return r;
     const hit = r.items.find((x) => x.id === deepReel);
     if (hit) return { ...r, items: [hit, ...r.items.filter((x) => x.id !== deepReel)] };
@@ -207,7 +254,7 @@ export default function FeedClient() {
 
   // Infinite scroll + view counting.
   useEffect(() => {
-    if (hasNext && !loading && activeIdx >= items.length - 3) loadMore();
+    if (hasNext && !loading && activeIdx >= items.length - 5) loadMore();
     const r = items[activeIdx];
     if (r && !viewed.current.has(r.id)) {
       viewed.current.add(r.id);
@@ -216,6 +263,22 @@ export default function FeedClient() {
     // loadMore identity changes each render; the guards above make this idempotent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIdx, items, hasNext, loading]);
+
+  const togglePause = useCallback((id: string) => setPausedId((p) => (p === id ? null : id)), []);
+
+  // Posters of the next 5 reels are fetched ahead of time so a swipe never shows an empty frame.
+  const warmed = useRef(new Set<string>());
+  useEffect(() => {
+    for (const r of items.slice(activeIdx + 1, activeIdx + 1 + POSTER_PREFETCH)) {
+      const u = posterSized(r);
+      if (u && !warmed.current.has(u)) {
+        warmed.current.add(u);
+        const im = new Image();
+        im.decoding = "async";
+        im.src = u;
+      }
+    }
+  }, [items, activeIdx]);
 
   const goTo = useCallback((i: number) => {
     const el = scroller.current?.querySelector<HTMLElement>(`[data-idx="${i}"]`);
@@ -310,10 +373,10 @@ export default function FeedClient() {
       {kitchenId ? <p className="text-sm text-slate-600 mb-3">Showing reels from one kitchen. <Link href="/feed" className="font-bold text-[#12865F] hover:underline">See all reels</Link></p> : null}
 
       <div className="relative">
-        <div ref={scroller} className="h-[calc(100dvh-250px)] min-h-[440px] overflow-y-scroll snap-y snap-mandatory [scrollbar-width:none] rounded-3xl" aria-label="Reels" tabIndex={-1}>
+        <div ref={scroller} className="h-[calc(100dvh-250px)] min-h-[440px] overflow-y-scroll snap-y snap-mandatory [scrollbar-width:none] [overscroll-behavior:contain] rounded-3xl" aria-label="Reels" tabIndex={-1}>
           {items.map((r, i) => (
             <div key={r.id} data-idx={i} className="h-full">
-              <ReelSlide reel={r} active={i === activeIdx} paused={pausedId === r.id} onTogglePause={() => setPausedId((p) => (p === r.id ? null : r.id))} near={Math.abs(i - activeIdx) <= 1} muted={muted} setMuted={setMuted} onLike={onLike} onSave={onSave} onShare={onShare} />
+              <ReelSlide reel={r} active={i === activeIdx} paused={pausedId === r.id} onTogglePause={togglePause} tier={tierOf(i - activeIdx)} muted={muted} setMuted={setMuted} onLike={onLike} onSave={onSave} onShare={onShare} />
             </div>
           ))}
           {loading && items.length === 0 ? (
@@ -321,7 +384,6 @@ export default function FeedClient() {
           ) : null}
           {!loading && error && items.length === 0 ? <div className="h-full flex items-center justify-center"><ErrorState message={error} onRetry={retry} /></div> : null}
           {!loading && !error && items.length === 0 ? <div className="h-full flex items-center justify-center"><EmptyState title="Nothing to watch here" hint={emptyHint} /></div> : null}
-          {loading && items.length > 0 ? <p className="text-center text-sm text-slate-500 py-4">Loading more reels...</p> : null}
         </div>
 
         {items.length > 1 ? (

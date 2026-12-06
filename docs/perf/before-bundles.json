@@ -1,0 +1,406 @@
+{
+  "/cart": {
+    "chunks": 18,
+    "gzipKB": 219.3
+  },
+  "/category/[id]": {
+    "chunks": 18,
+    "gzipKB": 213.3
+  },
+  "/checkout": {
+    "chunks": 20,
+    "gzipKB": 226.5
+  },
+  "/explore": {
+    "chunks": 19,
+    "gzipKB": 226.9
+  },
+  "/favourites": {
+    "chunks": 19,
+    "gzipKB": 218.6
+  },
+  "/feed": {
+    "chunks": 18,
+    "gzipKB": 221.5
+  },
+  "/following": {
+    "chunks": 19,
+    "gzipKB": 217.2
+  },
+  "/k/[slug]": {
+    "chunks": 21,
+    "gzipKB": 223.2
+  },
+  "/meal/[id]": {
+    "chunks": 18,
+    "gzipKB": 213.3
+  },
+  "/my-fit": {
+    "chunks": 19,
+    "gzipKB": 224.8
+  },
+  "/notifications": {
+    "chunks": 19,
+    "gzipKB": 219.2
+  },
+  "/orders/[id]": {
+    "chunks": 19,
+    "gzipKB": 215.9
+  },
+  "/orders": {
+    "chunks": 18,
+    "gzipKB": 215.9
+  },
+  "/profile/addresses": {
+    "chunks": 21,
+    "gzipKB": 232.4
+  },
+  "/profile/edit": {
+    "chunks": 20,
+    "gzipKB": 230.1
+  },
+  "/profile/help": {
+    "chunks": 20,
+    "gzipKB": 229
+  },
+  "/profile": {
+    "chunks": 19,
+    "gzipKB": 223.3
+  },
+  "/profile/payment-methods": {
+    "chunks": 20,
+    "gzipKB": 229.1
+  },
+  "/profile/settings": {
+    "chunks": 20,
+    "gzipKB": 229.5
+  },
+  "/profile/whats-new": {
+    "chunks": 20,
+    "gzipKB": 224.6
+  },
+  "/referral": {
+    "chunks": 18,
+    "gzipKB": 217.6
+  },
+  "/subscriptions/[id]": {
+    "chunks": 19,
+    "gzipKB": 217.2
+  },
+  "/subscriptions/new": {
+    "chunks": 21,
+    "gzipKB": 233.9
+  },
+  "/subscriptions": {
+    "chunks": 18,
+    "gzipKB": 217.2
+  },
+  "/wallet": {
+    "chunks": 18,
+    "gzipKB": 218
+  },
+  "/_global-error": {
+    "chunks": 16,
+    "gzipKB": 207.6
+  },
+  "/_not-found": {
+    "chunks": 16,
+    "gzipKB": 207.6
+  },
+  "/admin/account": {
+    "chunks": 24,
+    "gzipKB": 258
+  },
+  "/admin/ads": {
+    "chunks": 25,
+    "gzipKB": 261.6
+  },
+  "/admin/audit-log": {
+    "chunks": 24,
+    "gzipKB": 259.8
+  },
+  "/admin/banners": {
+    "chunks": 25,
+    "gzipKB": 265.8
+  },
+  "/admin/bhojai": {
+    "chunks": 25,
+    "gzipKB": 262.2
+  },
+  "/admin/broadcasts": {
+    "chunks": 24,
+    "gzipKB": 264.4
+  },
+  "/admin/coupons": {
+    "chunks": 26,
+    "gzipKB": 267.8
+  },
+  "/admin/fssai": {
+    "chunks": 25,
+    "gzipKB": 263.2
+  },
+  "/admin/kitchens": {
+    "chunks": 26,
+    "gzipKB": 273.8
+  },
+  "/admin/ledger": {
+    "chunks": 25,
+    "gzipKB": 261.1
+  },
+  "/admin/meals": {
+    "chunks": 25,
+    "gzipKB": 267.8
+  },
+  "/admin/notifications": {
+    "chunks": 24,
+    "gzipKB": 259.1
+  },
+  "/admin/orders": {
+    "chunks": 26,
+    "gzipKB": 271.7
+  },
+  "/admin": {
+    "chunks": 23,
+    "gzipKB": 254.8
+  },
+  "/admin/payments": {
+    "chunks": 26,
+    "gzipKB": 265.6
+  },
+  "/admin/payouts": {
+    "chunks": 25,
+    "gzipKB": 264.6
+  },
+  "/admin/premium": {
+    "chunks": 25,
+    "gzipKB": 260.4
+  },
+  "/admin/reels": {
+    "chunks": 26,
+    "gzipKB": 265.6
+  },
+  "/admin/referrals": {
+    "chunks": 25,
+    "gzipKB": 260.1
+  },
+  "/admin/reports": {
+    "chunks": 24,
+    "gzipKB": 259.5
+  },
+  "/admin/reviews": {
+    "chunks": 26,
+    "gzipKB": 266
+  },
+  "/admin/security": {
+    "chunks": 25,
+    "gzipKB": 261.7
+  },
+  "/admin/settings": {
+    "chunks": 25,
+    "gzipKB": 273.9
+  },
+  "/admin/staff": {
+    "chunks": 25,
+    "gzipKB": 262
+  },
+  "/admin/stories": {
+    "chunks": 26,
+    "gzipKB": 264.4
+  },
+  "/admin/subscriptions": {
+    "chunks": 25,
+    "gzipKB": 268.2
+  },
+  "/admin/support": {
+    "chunks": 25,
+    "gzipKB": 263
+  },
+  "/admin/users": {
+    "chunks": 25,
+    "gzipKB": 270.7
+  },
+  "/admin/waitlist": {
+    "chunks": 25,
+    "gzipKB": 261.6
+  },
+  "/admin/withdrawals": {
+    "chunks": 25,
+    "gzipKB": 264.2
+  },
+  "/admin/login": {
+    "chunks": 24,
+    "gzipKB": 260.3
+  },
+  "/bhojfit": {
+    "chunks": 17,
+    "gzipKB": 210.9
+  },
+  "/contact-us": {
+    "chunks": 19,
+    "gzipKB": 219.4
+  },
+  "/delete-account": {
+    "chunks": 18,
+    "gzipKB": 214
+  },
+  "/info": {
+    "chunks": 17,
+    "gzipKB": 216
+  },
+  "/kitchen/[slug]": {
+    "chunks": 17,
+    "gzipKB": 207.6
+  },
+  "/": {
+    "chunks": 16,
+    "gzipKB": 207.6
+  },
+  "/partner/ads/[id]": {
+    "chunks": 23,
+    "gzipKB": 342.1
+  },
+  "/partner/ads/insights/[id]": {
+    "chunks": 24,
+    "gzipKB": 346.2
+  },
+  "/partner/ads/insights/history": {
+    "chunks": 24,
+    "gzipKB": 351.7
+  },
+  "/partner/ads/insights": {
+    "chunks": 23,
+    "gzipKB": 346.2
+  },
+  "/partner/ads": {
+    "chunks": 22,
+    "gzipKB": 342.1
+  },
+  "/partner/bhojai": {
+    "chunks": 20,
+    "gzipKB": 231.1
+  },
+  "/partner/coupons": {
+    "chunks": 20,
+    "gzipKB": 231.7
+  },
+  "/partner/dashboard": {
+    "chunks": 21,
+    "gzipKB": 341.4
+  },
+  "/partner/fssai-assistance": {
+    "chunks": 21,
+    "gzipKB": 235.8
+  },
+  "/partner/menu/[id]": {
+    "chunks": 22,
+    "gzipKB": 244.2
+  },
+  "/partner/menu/new": {
+    "chunks": 22,
+    "gzipKB": 247
+  },
+  "/partner/menu": {
+    "chunks": 20,
+    "gzipKB": 233.8
+  },
+  "/partner/menu/upload-guide": {
+    "chunks": 21,
+    "gzipKB": 239.2
+  },
+  "/partner/notifications": {
+    "chunks": 20,
+    "gzipKB": 231.2
+  },
+  "/partner/onboarding": {
+    "chunks": 22,
+    "gzipKB": 241.7
+  },
+  "/partner/orders/[id]/chat": {
+    "chunks": 21,
+    "gzipKB": 232.6
+  },
+  "/partner/orders": {
+    "chunks": 20,
+    "gzipKB": 232.6
+  },
+  "/partner/payouts": {
+    "chunks": 20,
+    "gzipKB": 231.4
+  },
+  "/partner/plans": {
+    "chunks": 20,
+    "gzipKB": 231.6
+  },
+  "/partner/premium": {
+    "chunks": 21,
+    "gzipKB": 231.8
+  },
+  "/partner/premium/subscription": {
+    "chunks": 22,
+    "gzipKB": 237.7
+  },
+  "/partner/profile": {
+    "chunks": 21,
+    "gzipKB": 237.1
+  },
+  "/partner/reels": {
+    "chunks": 21,
+    "gzipKB": 236
+  },
+  "/partner/reviews": {
+    "chunks": 20,
+    "gzipKB": 232.2
+  },
+  "/partner/stories": {
+    "chunks": 21,
+    "gzipKB": 234.4
+  },
+  "/partner/subscriptions/[id]": {
+    "chunks": 21,
+    "gzipKB": 232.1
+  },
+  "/partner/subscriptions": {
+    "chunks": 20,
+    "gzipKB": 232.1
+  },
+  "/partner/support": {
+    "chunks": 20,
+    "gzipKB": 229.6
+  },
+  "/partner/suspended": {
+    "chunks": 20,
+    "gzipKB": 231
+  },
+  "/partner/timings": {
+    "chunks": 20,
+    "gzipKB": 232.7
+  },
+  "/partner/wallet": {
+    "chunks": 21,
+    "gzipKB": 231.9
+  },
+  "/privacy-policy": {
+    "chunks": 17,
+    "gzipKB": 211.5
+  },
+  "/refund-policy": {
+    "chunks": 16,
+    "gzipKB": 207.6
+  },
+  "/signin": {
+    "chunks": 19,
+    "gzipKB": 223.1
+  },
+  "/signup/details": {
+    "chunks": 21,
+    "gzipKB": 233
+  },
+  "/signup": {
+    "chunks": 19,
+    "gzipKB": 222.7
+  },
+  "/terms-of-service": {
+    "chunks": 17,
+    "gzipKB": 211.3
+  }
+}

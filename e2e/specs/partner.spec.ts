@@ -1,6 +1,6 @@
 import { test, expect, settle, seedKitchen } from "../fixtures";
 import { kitchenLogin } from "../helpers/api";
-import { createKitchen, adminSetStatus, placeOrder } from "../helpers/data";
+import { createKitchen, kitchenApiCall, adminSetStatus, placeOrder } from "../helpers/data";
 import { customerLogin } from "../helpers/api";
 import { typeOtp, enterPhone } from "../helpers/ui";
 
@@ -51,7 +51,7 @@ test.describe("partner: demo kitchen (read-only)", () => {
     await expect(page.getByRole("button", { name: "Save" }).first()).toBeDisabled();
   });
 
-  test("order lifecycle: new order -> accept -> preparing -> out for delivery (UI) @smoke", async ({ page, partner }) => {
+  test("order lifecycle: new order -> accept -> preparing -> out for delivery (UI) @smoke", async ({ page, livePartner: partner }) => {
     test.setTimeout(90_000);
     expect(partner.account.id).toBeTruthy();
     const customer = await customerLogin();
@@ -77,7 +77,7 @@ test.describe("partner: demo kitchen (read-only)", () => {
     await adminSetStatus(order.id, "DELIVERED");
   });
 
-  test("reject a new order with a reason", async ({ page, partner }) => {
+  test("reject a new order with a reason", async ({ page, livePartner: partner }) => {
     expect(partner.account.id).toBeTruthy();
     const customer = await customerLogin();
     const order = await placeOrder(customer);
@@ -165,7 +165,13 @@ test.describe("partner: fresh onboarding (own fixture kitchen)", () => {
     await seedKitchen(context, await kitchenLogin(k.phone));
     await page.goto("/partner/onboarding");
     await expect(page.getByRole("heading", { name: "Application under review" })).toBeVisible();
-    await page.getByRole("button", { name: /simulate approval/i }).click();
+    // The "Simulate approval" button only exists in dev builds; a production build is approved through the same dev API and the page picks it up.
+    const sim = page.getByRole("button", { name: /simulate approval/i });
+    if (await sim.isVisible().catch(() => false)) await sim.click();
+    else {
+      await kitchenApiCall((await kitchenLogin(k.phone)).tokens.accessToken, "post", "partner/onboarding/simulate/approve");
+      await page.reload();
+    }
     await page.waitForURL(/\/partner\/dashboard/, { timeout: 30_000 });
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/E2E Kitchen/);
   });

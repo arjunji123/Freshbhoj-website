@@ -256,7 +256,7 @@ function AccountMenu() {
   );
 }
 
-function NoAccess({ what, role }: { what?: string; role?: string }) {
+export function NoAccess({ what, role }: { what?: string; role?: string }) {
   return (
     <div className="mx-auto mt-16 max-w-[460px] rounded-2xl border border-[#E6ECE9] bg-white p-8 text-center shadow-[0_1px_2px_rgba(15,31,26,.04)]" role="alert" data-testid="adm-no-access">
       <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#FFF4D9] text-[#8A5A00]"><ShieldCheck className="h-6 w-6" /></span>

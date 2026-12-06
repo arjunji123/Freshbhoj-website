@@ -9,6 +9,7 @@ import FitCalculator from "./FitCalculator";
 import BhojFitIcon from "../Components/BhojFitIcon";
 import { getTopFitMeal, type FitMeal } from "../../lib/publicApi";
 import { BhojuText } from "../Components/bhoju_brand";
+import OptimizedImage from "../Components/OptimizedImage";
 
 const TITLE = "Bhoj Fit: Eat to Your Goal";
 const DESCRIPTION =
@@ -100,8 +101,7 @@ function SampleCard({ meal }: { meal: FitMeal | null }) {
       <div className="relative rounded-[2rem] bg-white text-[#0D1B1E] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.6)] overflow-hidden">
         <div className="relative h-36 bg-[linear-gradient(135deg,#2BBE82,#12865F_55%,#0C4A38)] overflow-hidden">
           {meal.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={meal.image} alt={meal.name} className="absolute inset-0 w-full h-full object-cover" />
+            <OptimizedImage src={meal.image} alt={meal.name} className="absolute inset-0 w-full h-full object-cover" />
           ) : null}
         </div>
         <div className="p-5">

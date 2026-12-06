@@ -12,6 +12,7 @@ import { useNotificationUnread } from "../../lib/useNotificationUnread";
 import { useAuthHint } from "../../lib/useAuthHint";
 import { CUSTOMER_NAV, CUSTOMER_ROUTES, isGuestBrowsable, isNavActive } from "../../lib/customerNav";
 import { ResumeGate, SignInPrompt } from "./GuestPrompt";
+import OptimizedImage from "../Components/OptimizedImage";
 
 /** Nav entries a signed-out visitor sees (the rest need an account). */
 const GUEST_NAV_KEYS = ["explore", "feed", "bhoj-fit"];
@@ -40,8 +41,7 @@ function initialOf(name: string | null | undefined): string {
 
 function Avatar({ name, image, size = 36 }: { name: string | null; image: string | null; size?: number }) {
   return image ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={image} alt="" width={size} height={size} className="rounded-full object-cover" style={{ width: size, height: size }} />
+    <OptimizedImage src={image} alt="" width={size} height={size} className="rounded-full object-cover" style={{ width: size, height: size }} />
   ) : (
     <span
       className="rounded-full flex items-center justify-center text-white font-extrabold"

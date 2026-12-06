@@ -7,6 +7,7 @@ import { ApiError, kitchenMenuApi, kitchenReelsApi, kitchenUploadApi, premiumApi
 import type { KitchenReel, MealDetail } from "../../../lib/types";
 import { UploadProgress } from "../components/UploadProgress";
 import { Badge, Button, Card, ConfirmDialog, EmptyState, Field, HideLikeCountOption, PageHeader, Spinner, TextArea, TextInput, Select } from "../components/ui";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 const CAPTION_MAX = 150;
 const MAX_HASHTAGS = 10; // backend allows at most 10 hashtags
@@ -181,8 +182,7 @@ export default function ReelsPage() {
                     aria-label={`Play reel${reel.caption ? `: ${reel.caption}` : ""}`}
                   >
                     {reel.thumbnailUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={reel.thumbnailUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                      <OptimizedImage src={reel.thumbnailUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
                     ) : (
                       <Clapperboard className="text-white/50" size={32} />
                     )}

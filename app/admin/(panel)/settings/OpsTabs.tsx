@@ -7,6 +7,7 @@ import { areasApi, partnersApi, type AreaList, type DeliveryPartner, type Servic
 import { useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { useListState } from "../../../../lib/admin/useListState";
 import { Button, ConfirmDialog, DataTable, DateTime, FilterBar, FormField, Input, Modal, StatusBadge, Switch, type Column, type FilterDef, type MenuItem } from "../../_ui";
+import OptimizedImage from "../../../Components/OptimizedImage";
 
 const ACTIVE_FILTER: FilterDef = { type: "select", id: "isActive", label: "Status", options: [{ value: "true", label: "Active" }, { value: "false", label: "Inactive" }], allLabel: "Status: any" };
 
@@ -160,8 +161,7 @@ export function PartnersTab() {
         id: "name", header: "Partner", sortable: true, locked: true, mobile: "title",
         cell: (p) => (
           <span className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {p.photoUrl ? <img src={p.photoUrl} alt="" className="h-8 w-8 shrink-0 rounded-full bg-[#EEF2F0] object-cover" loading="lazy" /> : <span className="h-8 w-8 shrink-0 rounded-full bg-[#EEF2F0]" />}
+            {p.photoUrl ? <OptimizedImage src={p.photoUrl} alt="" className="h-8 w-8 shrink-0 rounded-full bg-[#EEF2F0] object-cover" loading="lazy" /> : <span className="h-8 w-8 shrink-0 rounded-full bg-[#EEF2F0]" />}
             <b className="font-semibold">{p.name}</b>
           </span>
         ),

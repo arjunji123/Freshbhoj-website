@@ -122,7 +122,6 @@ test.describe("customer: profile + addresses", () => {
   test("address CRUD: add, edit, set default, delete", async ({ page, customer, diag }) => {
     expect(customer.user.id).toBeTruthy();
     diag.allow(/geocode|nominatim/i);
-    page.on("dialog", (d) => void d.accept());
     await addAddress(customer, { line1: "1 Seed Lane", label: "HOME" });
     await page.goto("/profile/addresses");
     await settle(page);
@@ -148,7 +147,10 @@ test.describe("customer: profile + addresses", () => {
     await page.getByRole("listitem").filter({ hasText: "23 Work Plaza" }).getByRole("button", { name: /make default|set default|default/i }).first().click();
     await expect(page.getByText(/default address updated/i)).toBeVisible();
 
-    await page.getByRole("listitem").filter({ hasText: "23 Work Plaza" }).getByRole("button", { name: "Delete" }).click();
+    // non-blocking confirmation: first tap arms, second tap deletes (no window.confirm)
+    const row = page.getByRole("listitem").filter({ hasText: "23 Work Plaza" });
+    await row.getByRole("button", { name: "Delete", exact: true }).click();
+    await row.getByRole("button", { name: "Tap again to delete" }).click();
     await expect(page.getByText("23 Work Plaza")).toHaveCount(0);
   });
 

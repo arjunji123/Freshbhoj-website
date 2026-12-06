@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, Columns3, Download } from "lucide-react";
 import type { PageMeta } from "../../../lib/admin/adminApi";
 import { Button } from "./Button";
@@ -25,6 +25,10 @@ export interface Column<T> {
   defaultHidden?: boolean;
   /** Cannot be hidden (default false for the first column only). */
   locked?: boolean;
+  /** Auto-fit: dropped from the table first (right to left) when the table would scroll sideways. The user can bring it back in the Columns menu. */
+  secondary?: boolean;
+  /** Auto-fit: never dropped automatically. Default: first column, locked columns and headers like Status / Total / Amount. */
+  keep?: boolean;
   /** Card mode: "title" = card heading (default: first column), "hide" = omit on phones. */
   mobile?: "title" | "hide";
   className?: string;
@@ -71,6 +75,31 @@ export interface DataTableProps<T> {
 }
 
 const SKELETON_ROWS = 8;
+/** Headers that carry the meaning of a row: never auto-dropped unless the table is annotated otherwise. */
+const KEEP_HEADER = /^(status|state|visibility|total|amount|result|kitchen|customer|order|plan|coupon|code|reason|actor|action|when|date)$/i;
+
+/** Pins (columns the user re-enabled although they do not fit) persist like the hidden list. */
+function usePinnedColumns(storageKey?: string) {
+  const [pinned, setPinned] = useState<string[]>([]);
+  useEffect(() => {
+    if (!storageKey) return;
+    try {
+      const raw = window.localStorage.getItem(`fb_admin_cols_pin_${storageKey}`);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (raw) setPinned(JSON.parse(raw));
+    } catch {
+      /* ignore */
+    }
+  }, [storageKey]);
+  const update = useCallback(
+    (next: string[]) => {
+      setPinned(next);
+      if (storageKey) window.localStorage.setItem(`fb_admin_cols_pin_${storageKey}`, JSON.stringify(next));
+    },
+    [storageKey],
+  );
+  return [pinned, update] as const;
+}
 
 function useHiddenColumns(columns: Column<unknown>[], storageKey?: string) {
   const defaults = useMemo(() => columns.filter((c) => c.defaultHidden).map((c) => c.id), [columns]);
@@ -178,9 +207,39 @@ export function DataTable<T>({
   // Read-only roles: when no row has a usable action, drop the whole actions column / trigger instead of showing empty menus.
   const rowActions = useMemo(() => (rowActionsProp && rows?.some((r) => usableItems(rowActionsProp(r), can).length > 0) ? rowActionsProp : undefined), [rowActionsProp, rows, can]);
   const [hidden, setHidden] = useHiddenColumns(columns as Column<unknown>[], storageKey);
+  const [pinned, setPinned] = usePinnedColumns(storageKey);
   const [exporting, setExporting] = useState(false);
   const [jump, setJump] = useState("");
-  const cols = useMemo(() => columns.filter((c) => !hidden.includes(c.id)), [columns, hidden]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [auto, setAuto] = useState<string[]>([]);
+  const cols = useMemo(() => columns.filter((c) => !hidden.includes(c.id) && !auto.includes(c.id)), [columns, hidden, auto]);
+  // Auto-fit: while the table is wider than its box, drop the least important column (secondary first, right to left).
+  const dropOrder = useMemo(() => {
+    const droppable = columns.filter((c, i) => i > 0 && !c.locked && !pinned.includes(c.id) && !hidden.includes(c.id) && (c.keep === undefined ? !KEEP_HEADER.test(c.header) : !c.keep)).reverse();
+    return [...droppable.filter((c) => c.secondary), ...droppable.filter((c) => !c.secondary)].map((c) => c.id);
+  }, [columns, hidden, pinned]);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || isMobile || !rows?.length) return;
+    if (el.scrollWidth > el.clientWidth + 1) {
+      const next = dropOrder.find((id) => !auto.includes(id));
+      if (next) setAuto((a) => [...a, next]);
+    }
+  }, [rows, cols, dropOrder, auto, isMobile]);
+  // The box got wider or narrower (window, sidebar): start over from "everything fits?".
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let w = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (Math.abs(el.clientWidth - w) > 1) {
+        w = el.clientWidth;
+        setAuto([]);
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isMobile]);
   const selSet = useMemo(() => new Set(selected), [selected]);
   const hasRows = !!rows && rows.length > 0;
   const showSkeleton = loading && !rows;
@@ -241,9 +300,26 @@ export function DataTable<T>({
             <div className="space-y-0.5 p-1">
               {hideable.map((c) => (
                 <div key={c.id} className="rounded-md px-1.5 py-1.5 hover:bg-[#F1F5F3]">
-                  <Checkbox checked={!hidden.includes(c.id)} onChange={(v) => setHidden(v ? hidden.filter((h) => h !== c.id) : [...hidden, c.id])} label={c.header} />
+                  <Checkbox
+                    checked={!hidden.includes(c.id) && !auto.includes(c.id)}
+                    onChange={(v) => {
+                      if (!v) {
+                        if (pinned.includes(c.id)) setPinned(pinned.filter((p) => p !== c.id));
+                        setHidden([...new Set([...hidden, c.id])]);
+                        return;
+                      }
+                      setHidden(hidden.filter((h) => h !== c.id));
+                      if (auto.includes(c.id)) {
+                        // Wanted although it does not fit: pin it and let the table drop something less important instead.
+                        setPinned([...new Set([...pinned, c.id])]);
+                        setAuto([]);
+                      }
+                    }}
+                    label={c.header}
+                  />
                 </div>
               ))}
+              {auto.length > 0 && <p className="px-1.5 pb-1 pt-1.5 text-[11.5px] leading-snug text-[#8A9791]">Some columns are hidden to fit your screen. Tick one to show it.</p>}
             </div>
           )}
         </Popover>
@@ -349,7 +425,7 @@ export function DataTable<T>({
         toolbarNode && <div className="border-b border-[#EEF2F0] px-3 py-2.5 sm:px-4">{toolbarNode}</div>
       )}
 
-      <div className={cn("adm-scroll transition-opacity duration-150", !isMobile && "max-h-[calc(100dvh-280px)] min-h-[200px] overflow-auto", isMobile && "bg-[#FAFCFB]", fetching && hasRows && "opacity-70")}>{body}</div>
+      <div ref={scrollRef} className={cn("adm-scroll transition-opacity duration-150", !isMobile && "max-h-[calc(100dvh-280px)] min-h-[200px] overflow-auto", isMobile && "bg-[#FAFCFB]", fetching && hasRows && "opacity-70")}>{body}</div>
 
       {meta && hasRows && (
         <div className="flex flex-col gap-3 border-t border-[#E6ECE9] bg-white px-3 py-3 text-[13px] text-[#5B6B65] sm:flex-row sm:items-center sm:justify-between sm:px-4">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import FeedClient from "./FeedClient";
+import { Skeleton } from "../_browse/ui";
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
 
@@ -23,7 +24,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 
 export default function FeedPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<div className="min-h-[100dvh]" aria-hidden><Skeleton className="h-[60dvh] w-full" /></div>}>
       <FeedClient />
     </Suspense>
   );

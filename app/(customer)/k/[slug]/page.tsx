@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
 import KitchenClient from "./KitchenClient";
+import type { KitchenDetail } from "../../../../lib/browseTypes";
 import { jsonLdString, kitchenJsonLd, type KitchenLd } from "../../../../lib/jsonLd";
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
+
+/** Kitchen pages are public: render once, serve from the cache for 5 minutes (ISR) and revalidate in the background. */
+export const revalidate = 300;
+export function generateStaticParams() {
+  return [];
+}
 
 /** Kitchen detail is a public endpoint, so the title/preview can be set server-side. Any failure falls back to a generic title. */
 async function getKitchen(slug: string): Promise<KitchenLd | null> {
@@ -32,7 +39,7 @@ export default async function KitchenPage({ params }: { params: Promise<{ slug: 
   const ld = kitchen ? kitchenJsonLd(kitchen) : null;
   return (
     <>
-      <KitchenClient slug={decodeURIComponent(slug)} />
+      <KitchenClient slug={decodeURIComponent(slug)} initial={kitchen as unknown as KitchenDetail | null} />
       {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} /> : null}
     </>
   );

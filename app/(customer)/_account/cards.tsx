@@ -5,6 +5,7 @@ import { BadgeCheck, Flame, Star, UtensilsCrossed } from "lucide-react";
 import type { KitchenCard, MealCard } from "../../../lib/accountTypes";
 import { kitchenHref, mealHref } from "../../../lib/accountLinks";
 import { formatINR } from "./ui";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 const FOOD_DOT: Record<string, string> = { VEG: "#16A34A", VEGAN: "#16A34A", EGG: "#F59E0B", NON_VEG: "#DC2626" };
 
@@ -15,8 +16,7 @@ export function MealTile({ meal, action }: { meal: MealCard; action?: React.Reac
       <Link href={mealHref(meal.id)} className="block focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#12865F]">
         <div className="aspect-[5/4] bg-slate-100 relative overflow-hidden">
           {meal.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={meal.image} alt={meal.name} loading="lazy" className="w-full h-full object-cover motion-safe:group-hover:scale-105 transition-transform duration-500" />
+            <OptimizedImage src={meal.image} alt={meal.name} sizes="(min-width:1280px) 290px, (min-width:640px) 45vw, 92vw" className="w-full h-full object-cover motion-safe:group-hover:scale-105 transition-transform duration-500" />
           ) : (
             <span className="w-full h-full flex items-center justify-center text-slate-300"><UtensilsCrossed size={36} /></span>
           )}
@@ -47,13 +47,11 @@ export function KitchenTile({ kitchen, action }: { kitchen: KitchenCard; action?
     <div className="rounded-2xl bg-white shadow-[0_1px_2px_rgba(16,42,32,0.05),0_10px_30px_-14px_rgba(16,42,32,0.14)] ring-1 ring-slate-900/[0.04] overflow-hidden hover:shadow-[0_24px_50px_-24px_rgba(12,74,56,0.35)] transition-shadow">
       <Link href={kitchenHref(kitchen.slug)} className="block focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#12865F]">
         <div className="h-24 sm:h-28 bg-[linear-gradient(150deg,#34C98A,#12865F)] relative">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {kitchen.coverImage ? <img src={kitchen.coverImage} alt="" loading="lazy" className="w-full h-full object-cover" /> : null}
+          {kitchen.coverImage ? <OptimizedImage src={kitchen.coverImage} alt="" sizes="(min-width:1280px) 290px, (min-width:640px) 45vw, 92vw" className="w-full h-full object-cover" /> : null}
         </div>
         <div className="px-3 sm:px-4 pb-4 -mt-8 relative">
           <span className="w-16 h-16 rounded-2xl bg-white border-4 border-white shadow flex items-center justify-center overflow-hidden text-[#12865F] font-extrabold text-xl">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {kitchen.logoUrl ? <img src={kitchen.logoUrl} alt="" className="w-full h-full object-cover" /> : kitchen.name[0]}
+            {kitchen.logoUrl ? <OptimizedImage src={kitchen.logoUrl} alt="" w={56} className="w-full h-full object-cover" /> : kitchen.name[0]}
           </span>
           <p className="font-extrabold text-[#0D1B1E] mt-2 flex items-center gap-1.5 truncate">{kitchen.name}{kitchen.isVerified ? <BadgeCheck size={17} className="text-[#1E7BD8] shrink-0" aria-label="Verified" /> : null}</p>
           <p className="text-sm text-slate-500 truncate">{kitchen.username ? `@${kitchen.username} · ` : ""}{kitchen.locality ?? kitchen.city}</p>

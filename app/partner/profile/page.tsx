@@ -10,6 +10,7 @@ import type { AiDraft } from "../../../lib/kitchenApi";
 import type { KitchenProfile } from "../../../lib/types";
 import { UsernameField, useUsernameCheck } from "../components/UsernameField";
 import { Badge, Button, Card, EmptyState, Field, PageHeader, Spinner, TextArea, TextInput } from "../components/ui";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 type DeleteStep = "closed" | "phone" | "otp";
 
@@ -291,8 +292,7 @@ export default function ProfilePage() {
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-2xl bg-slate-100 overflow-hidden flex items-center justify-center">
                 {logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
+                  <OptimizedImage src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
                 ) : (
                   <span className="text-xs text-slate-400">None</span>
                 )}

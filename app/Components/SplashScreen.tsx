@@ -4,53 +4,55 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import BrandLogo from "./BrandLogo";
 
+const SEEN_KEY = "fb_splash_seen";
+
+/**
+ * Brand splash. It is a marketing moment, not a loading screen, so it must never delay content:
+ *  - only on the home page (deep links to /explore, /meal, /k, /feed ... go straight to the content)
+ *  - only for first-time visitors: after the first run `localStorage` remembers it, and a tiny inline script in <head>
+ *    hides it before first paint for returning visitors (no flash)
+ *  - short (1.1s) and `pointer-events: none` from the start, so it can never block a tap (INP)
+ */
 const SplashScreen = () => {
   const pathname = usePathname();
-  const isPartnerPortal = pathname?.startsWith("/partner") || pathname?.startsWith("/admin");
+  const eligible = pathname === "/";
   const [isVisible, setIsVisible] = useState(true);
-  const [shouldRender, setShouldRender] = useState(!isPartnerPortal);
+  const [shouldRender, setShouldRender] = useState(eligible);
 
   useEffect(() => {
-    // The partner portal is a business tool, not a marketing moment — skip it there.
-    if (isPartnerPortal) {
+    if (!eligible) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
+      setShouldRender(false);
+      return;
+    }
+    let seen = false;
+    try {
+      seen = !!localStorage.getItem(SEEN_KEY);
+      localStorage.setItem(SEEN_KEY, "1");
+    } catch {
+      /* private mode: show once per page load */
+    }
+    if (seen) {
       setIsVisible(false);
       setShouldRender(false);
       return;
     }
-
-    // Check if user has already seen the splash in this session
-    const hasSeenSplash = sessionStorage.getItem("hasSeenSplash");
-
-    if (hasSeenSplash) {
-      setIsVisible(false);
-      setShouldRender(false);
-      return;
-    }
-
-    // After animation duration, fade out
-    const fadeTimer = setTimeout(() => {
-      setIsVisible(false);
-      sessionStorage.setItem("hasSeenSplash", "true");
-    }, 2800);
-
-    // Completely remove from DOM after fade out animation
-    const removeTimer = setTimeout(() => {
-      setShouldRender(false);
-    }, 3500);
-
+    const fadeTimer = setTimeout(() => setIsVisible(false), 1100);
+    const removeTimer = setTimeout(() => setShouldRender(false), 1600);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(removeTimer);
     };
-  }, [isPartnerPortal]);
+  }, [eligible]);
 
   if (!shouldRender) return null;
 
   return (
     <div
-      className={`fixed inset-0 z-[9999] flex items-center justify-center bg-white transition-opacity duration-700 ease-in-out ${
-        isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+      data-fb-splash
+      aria-hidden
+      className={`pointer-events-none fixed inset-0 z-[9999] flex items-center justify-center bg-white transition-opacity duration-500 ease-in-out ${
+        isVisible ? "opacity-100" : "opacity-0"
       }`}
     >
       <div className="relative flex flex-col items-center justify-center">
@@ -94,13 +96,13 @@ const SplashScreen = () => {
           animation: pulse-slow 5s ease-in-out infinite;
         }
         .animate-logo-reveal {
-          animation: logo-reveal 1.4s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+          animation: logo-reveal 0.7s cubic-bezier(0.19, 1, 0.22, 1) forwards;
         }
         .animate-shimmer {
-          animation: shimmer 3s infinite 1.4s;
+          animation: shimmer 1.2s 0.5s;
         }
         .animate-progress-load {
-          animation: progress-load 2.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+          animation: progress-load 1s cubic-bezier(0.65, 0, 0.35, 1) forwards;
         }
       `}</style>
     </div>

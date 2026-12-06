@@ -11,10 +11,10 @@ if (!process.env.ADMIN_ACCESS_CODE) {
   }
 }
 
-const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
+const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3101";
 const chrome = {
   channel: "chrome" as const,
-  launchOptions: process.env.E2E_CHROME_PATH ? { executablePath: process.env.E2E_CHROME_PATH } : {},
+  launchOptions: { ...(process.env.E2E_CHROME_PATH ? { executablePath: process.env.E2E_CHROME_PATH } : {}), ...(process.env.E2E_CHROME_ARGS ? { args: process.env.E2E_CHROME_ARGS.split(/\s+/).filter(Boolean) } : {}) },
 };
 
 const mk = (name: string, width: number, height: number, extra: object) => ({
@@ -47,6 +47,8 @@ export default defineConfig({
     mk("r-tablet", 768, 1024, { testMatch: /responsive\/.*\.spec\.ts/ }),
     mk("r-desktop", 1280, 800, { testMatch: /responsive\/.*\.spec\.ts/ }),
     mk("r-wide", 1536, 864, { testMatch: /responsive\/.*\.spec\.ts/ }),
+    // Performance budgets are opt-in: they need a PRODUCTION build (PERF_BASE_URL, default :3101). See docs/PERFORMANCE.md
+    ...(process.env.E2E_PERF || process.argv.includes("--project=perf") ? [{ name: "perf", testMatch: /perf\/.*\.spec\.ts/, use: { ...chrome, baseURL: process.env.PERF_BASE_URL ?? "http://localhost:3101" }, fullyParallel: false }] : []),
     // Visual regression is opt-in: E2E_VISUAL=1 (see docs/TESTING.md)
     ...(process.env.E2E_VISUAL ? [mk("visual", 1280, 800, { testMatch: /visual\/.*\.spec\.ts/ }), mk("visual-mobile", 375, 812, { testMatch: /visual\/.*\.spec\.ts/ })] : []),
   ],

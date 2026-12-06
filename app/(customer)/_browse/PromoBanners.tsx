@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import type { PromoBanner } from "../../../lib/browseTypes";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 const ROUTE_NAMES: Record<string, string> = {
   referral: "/referral",
@@ -68,8 +69,7 @@ function Slide({ b }: { b: PromoBanner }) {
       style={{ background: `linear-gradient(120deg, ${from}, ${to})` }}
     >
       {b.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={b.imageUrl} alt="" loading="lazy" className="absolute inset-y-0 right-0 h-full w-1/2 sm:w-2/5 object-cover [mask-image:linear-gradient(to_left,black_60%,transparent)]" />
+        <OptimizedImage src={b.imageUrl} alt="" sizes="(min-width:640px) 40vw, 50vw" className="absolute inset-y-0 right-0 h-full w-1/2 sm:w-2/5 object-cover [mask-image:linear-gradient(to_left,black_60%,transparent)]" />
       ) : null}
       <div className="relative p-6 sm:p-8 max-w-[75%] sm:max-w-[60%]">
         <h3 className="text-xl sm:text-2xl font-extrabold leading-tight">{b.title}</h3>

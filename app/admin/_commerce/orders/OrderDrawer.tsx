@@ -9,6 +9,7 @@ import { Button, DateTime, Drawer, ErrorState, KeyValueGrid, Money, StatusBadge,
 import { Block, DrawerSkeleton, Empty, KLink, Line, Note, ULink, pretty } from "../shared";
 import { canCancel, canRefund, nextStatus, type useOrderActions } from "./actions";
 import { FlagPills, OrderStatusBadge, PaymentBadge, orderFlags } from "./parts";
+import OptimizedImage from "../../../Components/OptimizedImage";
 
 type Actions = ReturnType<typeof useOrderActions>;
 type Tab = "overview" | "items" | "bill" | "timeline" | "chat" | "notes" | "money";
@@ -222,8 +223,7 @@ function Items({ o }: { o: OrderDetail }) {
     <div className="flex flex-col gap-2.5">
       {o.items.map((i) => (
         <div key={i.id} className="flex gap-3 rounded-xl border border-[#E6ECE9] p-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {i.imageUrl ? <img src={i.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-[#EEF2F0] object-cover" onError={(e) => ((e.currentTarget.style.visibility = "hidden"))} /> : <div className="h-14 w-14 shrink-0 rounded-lg bg-[#EEF2F0]" />}
+          {i.imageUrl ? <OptimizedImage src={i.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-[#EEF2F0] object-cover" onError={(e) => ((e.currentTarget.style.visibility = "hidden"))} /> : <div className="h-14 w-14 shrink-0 rounded-lg bg-[#EEF2F0]" />}
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 font-semibold">{i.name}</div>

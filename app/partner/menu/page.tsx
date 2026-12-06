@@ -7,6 +7,7 @@ import { ApiError, kitchenMenuApi } from "../../../lib/kitchenApi";
 import type { MealDetail } from "../../../lib/types";
 import BulkMenuBar, { BULK_MAX } from "../components/BulkMenuBar";
 import { Badge, Button, Card, ConfirmDialog, EmptyState, FoodTypeDot, PageHeader, Spinner, TabBar } from "../components/ui";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 const ALL_CATEGORY = "all";
 
@@ -177,8 +178,7 @@ export default function MenuPage() {
               ) : null}
               <div className="w-full h-36 rounded-xl overflow-hidden bg-slate-100 mb-3">
                 {meal.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={meal.image} alt={meal.name} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} className="w-full h-full object-cover" />
+                  <OptimizedImage src={meal.image} alt={meal.name} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} className="w-full h-full object-cover" />
                 ) : null}
               </div>
               <div className="flex items-start justify-between gap-2 mb-1">

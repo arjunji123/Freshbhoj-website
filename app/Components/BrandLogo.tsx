@@ -1,5 +1,5 @@
-/* eslint-disable @next/next/no-img-element */
 import React from "react";
+import OptimizedImage from "./OptimizedImage";
 
 /**
  * The FreshBhoj logo (Paytone wordmark + leaf). Pick the variant that reads on the
@@ -26,7 +26,7 @@ export default function BrandLogo({
   intro?: boolean;
 }) {
   return (
-    <img
+    <OptimizedImage
       src={`/logo/logo-${variant}${intro && ["color", "white", "on-dark"].includes(variant) ? "-intro" : ""}.svg`}
       alt="FreshBhoj"
       width={424}

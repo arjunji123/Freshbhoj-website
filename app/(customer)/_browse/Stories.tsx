@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, ChevronLeft, ChevronRight, Heart, Pause, Play, ShoppingBag, X } from "lucide-react";
 import { rupees as rupeesOf, storiesApi } from "../../../lib/browseApi";
+import { cldUrl, videoUrl } from "../../../lib/imageUrl";
 import type { KitchenStoryGroup } from "../../../lib/browseTypes";
 import { Img, InitialsMark, Skeleton } from "./ui";
 
@@ -35,7 +36,7 @@ export function StoriesRail({ groups, onOpen }: { groups: KitchenStoryGroup[]; o
         >
           <span className={`p-[3px] rounded-full ${g.hasUnseen ? "bg-[conic-gradient(from_180deg,#2BBE82,#12865F,#FFC21A,#2BBE82)]" : "bg-slate-300"}`}>
             <span className="block p-[3px] rounded-full bg-[#FAFCFB]">
-              <Img src={g.kitchen.logoUrl || g.coverImage} alt="" fallback={<InitialsMark name={g.kitchen.name} className="text-xl" />} className="w-[68px] h-[68px] rounded-full object-cover group-hover:scale-105 transition-transform motion-reduce:transition-none" />
+              <Img src={g.kitchen.logoUrl || g.coverImage} alt="" w={68} fallback={<InitialsMark name={g.kitchen.name} className="text-xl" />} className="w-[68px] h-[68px] rounded-full object-cover group-hover:scale-105 transition-transform motion-reduce:transition-none" />
             </span>
           </span>
           <span className="text-xs font-bold text-slate-700 truncate w-full text-center">{g.kitchen.name}</span>
@@ -78,6 +79,20 @@ export function StoryViewer({ groups, startIndex, onClose }: { groups: KitchenSt
       setSi(0);
     }
   }, [si, gi]);
+
+  // Warm the next two stories (image bytes / video poster) so tapping forward never shows an empty frame.
+  useEffect(() => {
+    if (!group) return;
+    const upcoming = [...group.items.slice(si + 1, si + 3), ...(si + 1 >= group.items.length ? (groups[gi + 1]?.items.slice(0, 1) ?? []) : [])];
+    for (const it of upcoming) {
+      const u = it.mediaType === "IMAGE" ? it.mediaUrl : it.thumbnailUrl;
+      if (u) {
+        const im = new Image();
+        im.decoding = "async";
+        im.src = cldUrl(u, { w: 540 * (window.devicePixelRatio > 1.5 ? 2 : 1), fit: "limit" });
+      }
+    }
+  }, [group, gi, groups, si]);
 
   // Mark seen + reset progress when the story changes.
   useEffect(() => {
@@ -168,8 +183,9 @@ export function StoryViewer({ groups, startIndex, onClose }: { groups: KitchenSt
           <video
             key={item.id}
             ref={videoRef}
-            src={item.mediaUrl}
-            poster={item.thumbnailUrl ?? undefined}
+            src={item.streamUrl ?? videoUrl(item.mediaUrl, 720)}
+            poster={item.posterUrl ?? (item.thumbnailUrl ? cldUrl(item.thumbnailUrl, { w: 540, fit: "limit" }) : undefined)}
+            preload="auto"
             autoPlay
             playsInline
             muted={false}
@@ -178,7 +194,7 @@ export function StoryViewer({ groups, startIndex, onClose }: { groups: KitchenSt
             className="w-full h-full object-cover"
           />
         ) : (
-          <Img key={item.id} src={item.mediaUrl} alt={item.caption ?? ""} className="w-full h-full object-cover" />
+          <Img key={item.id} src={item.mediaUrl} alt={item.caption ?? ""} w={540} fit="limit" priority className="w-full h-full object-cover" />
         )}
         <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
         <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/75 to-transparent pointer-events-none" />
@@ -193,7 +209,7 @@ export function StoryViewer({ groups, startIndex, onClose }: { groups: KitchenSt
 
         <div className="absolute top-7 inset-x-3 flex items-center gap-3 text-white">
           <Link href={`/k/${group.kitchen.slug}`} onClick={onClose} className="flex items-center gap-2.5 min-w-0 hover:opacity-90">
-            <Img src={group.kitchen.logoUrl} className="w-10 h-10 rounded-full object-cover border-2 border-white/80" />
+            <Img src={group.kitchen.logoUrl} w={40} className="w-10 h-10 rounded-full object-cover border-2 border-white/80" />
             <span className="min-w-0">
               <span className="flex items-center gap-1 font-extrabold text-sm truncate">
                 {group.kitchen.name}
@@ -212,7 +228,7 @@ export function StoryViewer({ groups, startIndex, onClose }: { groups: KitchenSt
           <div className="flex items-center gap-3">
             {item.meal ? (
               <Link href={`/meal/${item.meal.id}`} onClick={onClose} className="flex-1 min-w-0 flex items-center gap-3 rounded-2xl bg-white text-[#0D1B1E] p-2 pr-4 hover:bg-[#EEFBF4]">
-                <Img src={item.meal.image} className="w-11 h-11 rounded-xl object-cover" />
+                <Img src={item.meal.image} w={44} className="w-11 h-11 rounded-xl object-cover" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-extrabold truncate">{item.meal.name}</span>
                   <span className="block text-xs text-slate-500">{rupeesOf(item.meal.price)}</span>

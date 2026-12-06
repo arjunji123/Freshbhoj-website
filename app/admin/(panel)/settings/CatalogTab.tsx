@@ -5,6 +5,7 @@ import { EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { taxonomyApi, type Category, type Cuisine, type TaxonomyKind } from "../../../../lib/admin/api/settings";
 import { useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { Button, ConfirmDialog, DataTable, FormField, Input, Modal, Select, StatusBadge, Switch, Tabs, type Column, type MenuItem } from "../../_ui";
+import OptimizedImage from "../../../Components/OptimizedImage";
 
 type Item = Category & Partial<Pick<Cuisine, "imageUrl">>;
 const SLOTS = ["BREAKFAST", "LUNCH", "DINNER", "SNACKS"];
@@ -74,8 +75,7 @@ function Taxonomy({ kind }: { kind: TaxonomyKind }) {
         header: "Name",
         cell: (i) => (
           <span className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {i.iconUrl ? <img src={i.iconUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg bg-[#EEF2F0] object-cover" loading="lazy" /> : <span className="h-8 w-8 shrink-0 rounded-lg bg-[#EEF2F0]" />}
+            {i.iconUrl ? <OptimizedImage src={i.iconUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg bg-[#EEF2F0] object-cover" loading="lazy" /> : <span className="h-8 w-8 shrink-0 rounded-lg bg-[#EEF2F0]" />}
             <b className="font-semibold">{i.name}</b>
           </span>
         ),

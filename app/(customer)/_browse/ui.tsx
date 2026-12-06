@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { BadgeCheck, Heart, Leaf, Clock, Star, SearchX, TriangleAlert } from "lucide-react";
+import { BadgeCheck, Heart, Clock, Star, SearchX, TriangleAlert } from "lucide-react";
 import { CustomerApiError } from "../../../lib/customerApi";
+import { hasSession } from "../../../lib/guestGate";
 import { FOOD_TYPE_LABEL, mealsApi, ratingLabel, rupees } from "../../../lib/browseApi";
 import type { FoodType, KitchenCard, MealCard } from "../../../lib/browseTypes";
+import OptimizedImage, { type OptimizedImageProps } from "../../Components/OptimizedImage";
 
 // ── Data hook ─────────────────────────────────────────────────────────────
 
@@ -22,8 +24,10 @@ export interface AsyncState<T> {
 }
 
 /** Runs `fn` on mount and whenever `key` changes; ignores stale results. Loading is derived, not set in the effect. */
-export function useAsync<T>(fn: () => Promise<T>, key: string, enabled = true): AsyncState<T> {
-  const [res, setRes] = useState<{ fkey: string; data: T | null; error: string | null } | null>(null);
+export function useAsync<T>(fn: () => Promise<T>, key: string, enabled = true, initial?: T | null): AsyncState<T> {
+  // `initial` = data the server already rendered (public, anonymous view): shown instantly with no client fetch for guests;
+  // a signed-in visitor refetches to get the personalised flags (favourite, follow ...) without ever showing a skeleton.
+  const [res, setRes] = useState<{ fkey: string; data: T | null; error: string | null } | null>(initial ? { fkey: `${key}#0`, data: initial, error: null } : null);
   const [nonce, setNonce] = useState(0);
   const fnRef = useRef(fn);
   useEffect(() => {
@@ -33,6 +37,7 @@ export function useAsync<T>(fn: () => Promise<T>, key: string, enabled = true): 
 
   useEffect(() => {
     if (!enabled) return;
+    if (initial && nonce === 0 && !hasSession()) return;
     let live = true;
     fnRef
       .current()
@@ -41,6 +46,7 @@ export function useAsync<T>(fn: () => Promise<T>, key: string, enabled = true): 
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fkey, enabled]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
@@ -51,17 +57,9 @@ export function useAsync<T>(fn: () => Promise<T>, key: string, enabled = true): 
 
 // ── Primitives ────────────────────────────────────────────────────────────
 
-export function Img({ src, alt = "", className = "", fallback, ...rest }: { src: string | null | undefined; alt?: string; className?: string; fallback?: ReactNode } & Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src" | "alt" | "className">) {
-  const [failed, setFailed] = useState<string | null>(null);
-  if (!src || failed === src) {
-    return (
-      <div className={`flex items-center justify-center bg-[linear-gradient(135deg,#EEFBF4,#cdeedd)] text-[#12865F]/50 ${className}`} aria-hidden>
-        {fallback ?? <Leaf size={28} />}
-      </div>
-    );
-  }
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(src)} className={className} {...rest} />;
+/** Branded, CDN-sized, lazy image with a graceful fallback. See app/Components/OptimizedImage.tsx. */
+export function Img(props: OptimizedImageProps) {
+  return <OptimizedImage {...props} />;
 }
 
 /** Soft green tile with the first letters of a name; used when an image is missing or broken. */
@@ -142,7 +140,7 @@ export function RatingPill({ rating, count }: { rating: number | null | undefine
 
 // ── Cards ─────────────────────────────────────────────────────────────────
 
-export function MealTile({ meal, onFavorite, variant = "auto" }: { meal: MealCard; onFavorite?: (m: MealCard) => void; variant?: "auto" | "card" }) {
+function MealTileInner({ meal, onFavorite, variant = "auto" }: { meal: MealCard; onFavorite?: (m: MealCard) => void; variant?: "auto" | "card" }) {
   const row = variant === "auto";
   const unavailable = !meal.isOrderable;
   return (
@@ -150,7 +148,7 @@ export function MealTile({ meal, onFavorite, variant = "auto" }: { meal: MealCar
       <Link href={`/meal/${meal.id}`} className={`flex flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] rounded-3xl ${row ? "flex-row sm:flex-col" : "flex-col"}`}>
         <div className={`relative bg-slate-100 overflow-hidden ${row ? "w-[118px] sm:w-auto aspect-square sm:aspect-[4/3] shrink-0 m-3 sm:m-0 rounded-2xl sm:rounded-none" : "aspect-[4/3]"}`}>
           <Img
-            src={meal.image}
+            src={meal.thumbnailUrl ?? meal.image}
             alt={meal.name}
             sizes="(min-width:1280px) 290px, (min-width:1024px) 30vw, (min-width:640px) 45vw, 92vw"
             fallback={<InitialsMark name={meal.name} className="text-4xl" />}
@@ -196,6 +194,9 @@ export function MealTile({ meal, onFavorite, variant = "auto" }: { meal: MealCar
   );
 }
 
+/** Memoised: a favourite toggle or "load more" re-renders only the tiles whose data changed (onFavorite is behaviourally stable). */
+export const MealTile = memo(MealTileInner, (a, b) => a.meal === b.meal && a.variant === b.variant);
+
 export function KitchenTile({ kitchen }: { kitchen: KitchenCard }) {
   return (
     <Link
@@ -203,13 +204,13 @@ export function KitchenTile({ kitchen }: { kitchen: KitchenCard }) {
       className="group block h-full rounded-3xl bg-white border border-slate-200/70 overflow-hidden active:scale-[0.99] hover:shadow-[0_24px_50px_-28px_rgba(12,74,56,0.45)] hover:-translate-y-0.5 transition-all focus-visible:outline-2 focus-visible:outline-[#12865F]"
     >
       <div className="relative h-36 bg-slate-100 overflow-hidden">
-        <Img src={kitchen.coverImage} alt="" sizes="(min-width:1280px) 290px, (min-width:640px) 45vw, 92vw" fallback={<InitialsMark name={kitchen.name} className="text-3xl" />} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none" />
+        <Img src={kitchen.coverThumbUrl ?? kitchen.coverImage} alt="" sizes="(min-width:1280px) 290px, (min-width:640px) 45vw, 92vw" fallback={<InitialsMark name={kitchen.name} className="text-3xl" />} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none" />
         <span className={`absolute top-3 right-3 rounded-full text-[11px] font-extrabold px-2.5 py-1 ${kitchen.isOpenNow ? "bg-[#12865F] text-white" : "bg-slate-800/80 text-white"}`}>
           {kitchen.isOpenNow ? "Open" : "Closed"}
         </span>
       </div>
       <div className="px-4 pb-4 -mt-7 relative">
-        <Img src={kitchen.logoUrl} alt="" fallback={<InitialsMark name={kitchen.name} className="text-base" />} className="w-14 h-14 rounded-2xl object-cover border-4 border-white bg-white shadow" />
+        <Img src={kitchen.logoThumbUrl ?? kitchen.logoUrl} alt="" w={56} fallback={<InitialsMark name={kitchen.name} className="text-base" />} className="w-14 h-14 rounded-2xl object-cover border-4 border-white bg-white shadow" />
         <div className="mt-2 flex items-center gap-1.5">
           <h3 className="font-extrabold text-[#0D1B1E] truncate">{kitchen.name}</h3>
           {kitchen.isVerified ? <BadgeCheck size={15} className="text-[#12865F] shrink-0" /> : null}

@@ -48,14 +48,14 @@ function Gallery({ meal }: { meal: MealDetail }) {
   return (
     <div>
       <div className="relative aspect-[4/3] rounded-3xl overflow-hidden bg-slate-100">
-        <Img src={images[i]} alt={meal.name} className="w-full h-full object-cover" loading="eager" />
+        <Img src={images[i]} alt={meal.name} sizes="(min-width:1024px) 600px, 100vw" priority className="w-full h-full object-cover" />
         {meal.isBestseller ? <span className="absolute top-4 left-4 rounded-full bg-[#FFC21A] text-[#0D1B1E] text-xs font-extrabold px-3 py-1.5">Bestseller</span> : null}
       </div>
       {images.length > 1 ? (
         <div className="flex gap-2 mt-3 overflow-x-auto" role="group" aria-label="Dish photos">
           {images.map((src, idx) => (
             <button key={src} type="button" onClick={() => setI(idx)} aria-label={`Photo ${idx + 1}`} aria-current={idx === i} className={`w-20 h-16 shrink-0 rounded-xl overflow-hidden border-2 ${idx === i ? "border-[#12865F]" : "border-transparent opacity-70 hover:opacity-100"}`}>
-              <Img src={src} className="w-full h-full object-cover" />
+              <Img src={src} w={80} className="w-full h-full object-cover" />
             </button>
           ))}
         </div>
@@ -158,7 +158,7 @@ function Reviews({ id }: { id: string }) {
           {data.items.map((r) => (
             <article key={r.id} className="rounded-2xl bg-white border border-slate-200/70 p-4">
               <div className="flex items-center gap-3 mb-2">
-                {r.author.avatar ? <Img src={r.author.avatar} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-[#EEFBF4] text-[#12865F] font-extrabold flex items-center justify-center text-sm">{r.author.initials}</span>}
+                {r.author.avatar ? <Img src={r.author.avatar} w={36} className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-[#EEFBF4] text-[#12865F] font-extrabold flex items-center justify-center text-sm">{r.author.initials}</span>}
                 <div className="min-w-0 flex-1">
                   <p className="font-bold text-sm truncate">{r.author.name}</p>
                   <p className="text-xs text-slate-500">{new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}{r.isVerified ? " · Verified order" : ""}</p>
@@ -167,7 +167,7 @@ function Reviews({ id }: { id: string }) {
               </div>
               {r.comment ? <p className="text-sm text-slate-700">{r.comment}</p> : null}
               <KitchenReply reply={r.reply} />
-              {r.photos.length ? <div className="flex gap-2 mt-2">{r.photos.slice(0, 3).map((p) => <Img key={p} src={p} className="w-16 h-16 rounded-xl object-cover" />)}</div> : null}
+              {r.photos.length ? <div className="flex gap-2 mt-2">{r.photos.slice(0, 3).map((p) => <Img key={p} src={p} w={64} className="w-16 h-16 rounded-xl object-cover" />)}</div> : null}
             </article>
           ))}
         </div>
@@ -345,8 +345,8 @@ function Detail({ meal, onFavorite }: { meal: MealDetail; onFavorite: (v: boolea
   );
 }
 
-export default function MealClient({ id }: { id: string }) {
-  const { data, loading, error, reload, setData } = useAsync(() => mealsApi.detail(id), `meal:${id}`);
+export default function MealClient({ id, initial }: { id: string; initial?: MealDetail | null }) {
+  const { data, loading, error, reload, setData } = useAsync(() => mealsApi.detail(id), `meal:${id}`, true, initial);
 
   useEffect(() => {
     if (data?.name) document.title = `${data.name} | FreshBhoj`;

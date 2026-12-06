@@ -7,6 +7,7 @@ import { ApiError, kitchenMenuApi, kitchenStoriesApi, kitchenUploadApi } from ".
 import type { KitchenStory, MealDetail } from "../../../lib/types";
 import { UploadProgress } from "../components/UploadProgress";
 import { Button, Card, ConfirmDialog, EmptyState, Field, HideLikeCountOption, PageHeader, Select, Spinner, TextArea, TextInput } from "../components/ui";
+import OptimizedImage from "../../Components/OptimizedImage";
 
 function timeLeft(expiresAt: string): string {
   const ms = new Date(expiresAt).getTime() - Date.now();
@@ -119,8 +120,7 @@ export default function StoriesPage() {
                     <Video className="text-white/60" size={28} />
                   </div>
                 ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={story.mediaUrl} alt={story.caption ?? "Story"} className="w-full h-full object-cover" />
+                  <OptimizedImage src={story.mediaUrl} alt={story.caption ?? "Story"} className="w-full h-full object-cover" />
                 )}
                 <div className="absolute top-2 left-2">
                   <span className="inline-flex items-center rounded-full bg-black/55 px-2.5 py-1 text-[11px] sm:text-xs font-bold uppercase tracking-wide text-white backdrop-blur-sm">{timeLeft(story.expiresAt)}</span>
@@ -293,8 +293,7 @@ function ComposeStory({ meals, onPublished }: { meals: MealDetail[]; onPublished
                 <Video className="text-white/60" size={24} />
               </div>
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
+              <OptimizedImage src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
             )}
             <button
               onClick={() => handlePickFile(null)}

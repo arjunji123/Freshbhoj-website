@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Torana } from "./desi";
 import { BadgeCheck, MapPinned, ClipboardCheck, Star, Clock3, Search } from "lucide-react";
 import { formatRating, getPublicKitchens, type PublicKitchenCard } from "../../lib/publicApi";
+import OptimizedImage from "./OptimizedImage";
 
 const STEPS = [
   {
@@ -163,8 +164,7 @@ export default function VerifiedKitchens() {
                   >
                     <div className="relative w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-br from-[#D5F5E4] to-[#5EE6D0] flex items-center justify-center overflow-hidden">
                       {k.logoUrl || k.coverImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={(k.logoUrl || k.coverImage) as string} alt="" className="w-full h-full object-cover" />
+                        <OptimizedImage src={(k.logoUrl || k.coverImage) as string} alt="" className="w-full h-full object-cover" />
                       ) : (
                         <span className="text-xl font-extrabold text-[#0C4A38]">{k.name.charAt(0).toUpperCase()}</span>
                       )}

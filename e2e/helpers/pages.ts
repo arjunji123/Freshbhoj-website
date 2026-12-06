@@ -49,9 +49,12 @@ export const ADMIN_PAGES: PageDef[] = [
   "premium", "reels", "referrals", "reviews", "settings", "stories", "subscriptions", "support", "users", "waitlist", "withdrawals",
 ].map((p) => ({ path: `/admin${p ? "/" + p : ""}`, name: `admin-${p || "overview"}` }));
 
-export interface Discovered { kitchenSlug: string; kitchenId: string; mealId: string; demoKitchenSlug: string; demoMealId: string }
+export interface Discovered { kitchenSlug: string; kitchenId: string; mealId: string; demoKitchenSlug: string; demoMealId: string; livePhone: string; liveReelId: string | null }
 let cached: Promise<Discovered> | undefined;
-/** Picks a real kitchen + meal from the API (prefers the seeded demo kitchen "Maa Annapurna Rasoi"). */
+/**
+ * Ids used by the specs. `kitchenSlug` / `kitchenId` / `mealId` belong to an always-open throwaway kitchen (orders can be
+ * placed on it at any hour); `demoKitchenSlug` / `demoMealId` are the seeded demo kitchen, read-only in tests.
+ */
 export function discover(): Promise<Discovered> {
   cached ??= (async () => {
     const api = await newApi();
@@ -59,7 +62,9 @@ export function discover(): Promise<Discovered> {
     const demo = kitchens.find((k) => /maa annapurna/i.test(k.name)) ?? kitchens[0];
     const menu = (await (await api.get(`kitchens/${demo.id}/menu?limit=5`)).json()).data.items as { id: string }[];
     await api.dispose();
-    return { kitchenSlug: demo.slug, kitchenId: demo.id, mealId: menu[0]?.id, demoKitchenSlug: demo.slug, demoMealId: menu[0]?.id };
+    const { createLiveKitchen } = await import("./data");
+    const lk = await createLiveKitchen();
+    return { kitchenSlug: lk.kitchenSlug, kitchenId: lk.kitchenId, mealId: lk.mealId, demoKitchenSlug: demo.slug, demoMealId: menu[0]?.id, livePhone: lk.phone, liveReelId: lk.reelId };
   })();
   return cached;
 }

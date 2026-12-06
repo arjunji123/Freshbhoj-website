@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { adminLogin, newApi, PHONE_LOG_DIR } from "./helpers/api";
+import { sweepE2eStaff } from "./helpers/staff";
 
 export default async function globalTeardown() {
   if (process.env.E2E_KEEP_DATA) return;
@@ -35,7 +36,8 @@ export default async function globalTeardown() {
       if (!body?.meta?.hasNextPage) break;
     }
     await api.dispose();
-    console.log(`\n[e2e cleanup] removed ${users} fixture users and ${kitchens} fixture kitchens`);
+    const staff = await sweepE2eStaff().catch(() => 0);
+    console.log(`\n[e2e cleanup] removed ${users} fixture users, ${kitchens} fixture kitchens and ${staff} fixture staff`);
   } catch (e) {
     console.warn("[e2e cleanup] skipped:", (e as Error).message);
   }

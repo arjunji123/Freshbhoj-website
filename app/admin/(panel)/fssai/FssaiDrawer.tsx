@@ -7,6 +7,7 @@ import { fssaiApi, type FssaiDetail, type FssaiDocument, type FssaiStatusInput, 
 import { formatDate, formatDateTime, formatMoney } from "../../../../lib/admin/format";
 import { Button, Card, ConfirmDialog, Drawer, ErrorState, FormField, Input, KeyValueGrid, Modal, Skeleton, StatusBadge, Timeline, type TimelineItem } from "../../_ui";
 import { EntityLink, SectionTitle } from "../../_content/shared";
+import OptimizedImage from "../../../Components/OptimizedImage";
 
 /** Same table as the API (FSSAI_FROM): which targets are reachable from a status. */
 const FROM: Record<FssaiTarget, string[]> = {
@@ -33,8 +34,7 @@ function DocCard({ d }: { d: FssaiDocument }) {
     <li className="flex gap-3 rounded-xl border border-[#E6ECE9] bg-white p-3">
       <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#F1F5F3] text-[#8A9791]">
         {url && isImage(url) && !broken ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt={DOC_LABEL(d.type)} className="h-full w-full object-cover" onError={() => setBroken(true)} />
+          <OptimizedImage src={url} alt={DOC_LABEL(d.type)} className="h-full w-full object-cover" onError={() => setBroken(true)} />
         ) : <FileText className="h-6 w-6" />}
       </div>
       <div className="min-w-0 flex-1">
