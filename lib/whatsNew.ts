@@ -34,6 +34,11 @@ export const WHATS_NEW: MonthUpdates[] = [
     items: [
       {
         tag: 'better',
+        title: 'A fresher look in the app',
+        text: 'The sign-in screen has a new handwritten welcome, and the bottom bar is slimmer so your food gets more room.',
+      },
+      {
+        tag: 'better',
         title: 'Easier to read, day and night',
         text: 'Order tracking, your cart and the top of the home screen are now clear in both light and dark mode. After signing up, you are no longer asked to log in a second time.',
       },
