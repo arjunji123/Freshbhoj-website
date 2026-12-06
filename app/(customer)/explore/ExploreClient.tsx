@@ -14,6 +14,7 @@ import { LoadMore, toggleFav, usePagedMeals } from "../_browse/paged";
 import PromoBanners from "../_browse/PromoBanners";
 import { StoriesRail, StoriesRailSkeleton, StoryViewer } from "../_browse/Stories";
 import OptimizedImage from "../../Components/OptimizedImage";
+import { categoryArtUri } from "../../../lib/categoryArtUri";
 
 const GOAL_LABELS: Record<GoalTag, string> = {
   HIGH_PROTEIN: "High protein",
@@ -315,14 +316,15 @@ function Discover({ home }: { home: { data: HomeFeed | null; loading: boolean } 
         <section aria-label="Categories">
           <SectionHeader title="Browse by meal" subtitle="Breakfast, lunch, dinner and more" />
           {home.loading ? (
-            <div className="flex gap-3 overflow-hidden">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-[4/5] w-[132px] sm:w-[160px] shrink-0 rounded-3xl" />)}</div>
+            <div className="flex gap-3 overflow-hidden">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-square w-[118px] sm:w-[150px] shrink-0 rounded-3xl" />)}</div>
           ) : (
             <div className="fb-rail !gap-3 sm:!gap-4 pb-2 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 lg:grid lg:grid-cols-4 xl:grid-cols-6">
               {home.data?.categories.map((c) => (
-                <Link key={c.id} href={`/category/${c.slug}`} className="group relative block w-[132px] sm:w-[160px] lg:w-auto aspect-[4/5] rounded-3xl overflow-hidden bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] hover:shadow-[0_20px_40px_-24px_rgba(12,74,56,0.6)] hover:-translate-y-0.5 active:scale-[0.98] transition-all motion-reduce:transition-none">
-                  <Img src={c.iconUrl} alt="" sizes="(min-width:1024px) 190px, 160px" fallback={<InitialsMark name={c.name} className="text-4xl" />} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none" />
-                  <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" aria-hidden />
-                  <span className="absolute bottom-3 left-3 right-3 font-extrabold text-white text-[15px] leading-tight drop-shadow">{c.name}</span>
+                <Link key={c.id} href={`/category/${c.slug}`} className="group block w-[118px] sm:w-[150px] lg:w-auto shrink-0 rounded-3xl text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] active:scale-[0.98] transition-transform motion-reduce:transition-none">
+                  <span className="relative block aspect-square overflow-hidden rounded-3xl bg-slate-100 transition-all group-hover:-translate-y-0.5 group-hover:shadow-[0_20px_40px_-24px_rgba(12,74,56,0.6)] motion-reduce:transition-none">
+                    <Img src={c.iconUrl || categoryArtUri(c.slug)} alt="" sizes="(min-width:1024px) 190px, 150px" fallback={<InitialsMark name={c.name} className="text-4xl" />} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 motion-reduce:transition-none" />
+                  </span>
+                  <span className="mt-2 block text-[14px] font-extrabold leading-tight text-[#0C4A38]">{c.name}</span>
                 </Link>
               ))}
             </div>

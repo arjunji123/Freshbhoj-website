@@ -35,7 +35,7 @@ export const WHATS_NEW: MonthUpdates[] = [
       {
         tag: 'better',
         title: 'A fresher look in the app',
-        text: 'The sign-in screen has a new handwritten welcome, and the bottom bar is slimmer so your food gets more room.',
+        text: 'A new handwritten welcome at sign-in, a slimmer bottom bar, and hand-drawn pictures for breakfast, lunch, dinner and snacks.',
       },
       {
         tag: 'better',
