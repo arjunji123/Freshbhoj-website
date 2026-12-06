@@ -1,0 +1,25 @@
+// Barrel for the admin UI kit. Import from "../_ui" (relative to your page) or "@/app/admin/_ui".
+export { cn } from "./cn";
+export { ADMIN_NAV, ADMIN_NAV_ITEMS, findNav, isNavActive } from "./adminNav";
+export { default as AdminShell } from "./AdminShell";
+export { Button, IconButton, buttonClass } from "./Button";
+export type { ButtonProps, ButtonVariant, ButtonSize } from "./Button";
+export { FormField, Input, Select, Textarea, Switch, Checkbox } from "./Form";
+export { Skeleton, Spinner, EmptyState, ErrorState, StatusBadge, statusTone } from "./Feedback";
+export { Modal, Drawer, BottomSheet, ConfirmDialog } from "./Overlay";
+export type { ConfirmDialogProps } from "./Overlay";
+export { Tabs } from "./Tabs";
+export type { TabItem } from "./Tabs";
+export { ToastProvider, useToast } from "./Toast";
+export { Money, NumberText, DateTime, PageHeader, Card, KeyValueGrid, Timeline } from "./Display";
+export type { KeyValueItem, TimelineItem } from "./Display";
+export { StatCard } from "./StatCard";
+export { LineChart, AreaChart, BarChart, DonutChart, Sparkline, CHART_COLORS } from "./charts";
+export type { ChartRow, ChartSeries, DonutDatum } from "./charts";
+export { DataTable } from "./DataTable";
+export type { Column, SortState, DataTableProps } from "./DataTable";
+export { FilterBar } from "./FilterBar";
+export type { FilterDef, FilterBarProps } from "./FilterBar";
+export { ActionMenu, Popover, MenuList } from "./Menu";
+export type { MenuItem } from "./Menu";
+export { useIsMobile, useMedia } from "./useMedia";

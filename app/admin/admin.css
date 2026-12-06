@@ -1,0 +1,55 @@
+/* Admin-only styles (loaded only on /admin/**). Tokens: bg #F6F8F7, border #E6ECE9, ink #0F1F1A, green #12865F. */
+.adm-root {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #0f1f1a;
+  background: #f6f8f7;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 100dvh;
+}
+.adm-root ::selection { background: #bfead6; }
+.adm-root :focus-visible { outline: 2px solid #12865f; outline-offset: 2px; border-radius: 6px; }
+.adm-root button, .adm-root a { -webkit-tap-highlight-color: transparent; }
+
+@keyframes adm-spin { to { transform: rotate(360deg); } }
+@keyframes adm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes adm-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes adm-in-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes adm-in-left { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes adm-in-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes adm-toast { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes adm-shimmer { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
+@keyframes adm-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes adm-draw { from { stroke-dashoffset: var(--len, 600); } to { stroke-dashoffset: 0; } }
+@keyframes adm-bar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+.adm-spin { animation: adm-spin .7s linear infinite; }
+.adm-fade { animation: adm-fade .16s ease-out both; }
+.adm-pop { animation: adm-pop .18s cubic-bezier(.2,.8,.2,1) both; }
+.adm-in-right { animation: adm-in-right .24s cubic-bezier(.2,.8,.2,1) both; }
+.adm-in-left { animation: adm-in-left .24s cubic-bezier(.2,.8,.2,1) both; }
+.adm-in-up { animation: adm-in-up .26s cubic-bezier(.2,.8,.2,1) both; }
+.adm-modal { animation: adm-in-up .26s cubic-bezier(.2,.8,.2,1) both; }
+@media (min-width: 640px) { .adm-modal { animation: adm-pop .18s cubic-bezier(.2,.8,.2,1) both; } }
+.adm-toast { animation: adm-toast .2s cubic-bezier(.2,.8,.2,1) both; }
+.adm-rise { animation: adm-rise .28s cubic-bezier(.2,.8,.2,1) backwards; }
+.adm-skel {
+  background: linear-gradient(100deg, #eaf0ed 30%, #f4f7f6 50%, #eaf0ed 70%);
+  background-size: 250% 100%;
+  animation: adm-shimmer 1.4s ease-in-out infinite;
+}
+.adm-scroll { scrollbar-width: thin; scrollbar-color: #d3ddd9 transparent; }
+.adm-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.adm-scroll::-webkit-scrollbar-thumb { background: #d3ddd9; border-radius: 8px; }
+.adm-card { background: #fff; border: 1px solid #e6ece9; border-radius: 12px; box-shadow: 0 1px 2px rgba(15,31,26,.04); }
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-root *, .adm-root *::before, .adm-root *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .adm-spin { animation: adm-spin 1.5s linear infinite !important; animation-duration: 1.5s !important; }
+}

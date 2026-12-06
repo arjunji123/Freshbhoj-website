@@ -219,7 +219,7 @@ export default function BhojuWidget() {
   }, [messages, sending, open]);
 
   // The partner panel has its own helper (BhojAI), so Bhoju is for the public site only.
-  if (pathname.startsWith("/partner")) return null;
+  if (pathname.startsWith("/partner") || pathname.startsWith("/admin")) return null;
 
   return (
     <div className="fb-bhoju-fab fixed bottom-4 right-4 md:bottom-5 md:right-5 z-[110] flex flex-col items-end gap-3 font-sans">

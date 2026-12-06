@@ -6,7 +6,7 @@ import BrandLogo from "./BrandLogo";
 
 const SplashScreen = () => {
   const pathname = usePathname();
-  const isPartnerPortal = pathname?.startsWith("/partner");
+  const isPartnerPortal = pathname?.startsWith("/partner") || pathname?.startsWith("/admin");
   const [isVisible, setIsVisible] = useState(true);
   const [shouldRender, setShouldRender] = useState(!isPartnerPortal);
 
