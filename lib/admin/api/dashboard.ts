@@ -12,7 +12,7 @@ export interface Kpi {
   deltaPct: number | null;
 }
 export type KpiKey =
-  | "gmvRs" | "orders" | "deliveredOrders" | "cancellationRatePct" | "avgOrderValueRs" | "newUsers"
+  | "gmvRs" | "tipsRs" | "orders" | "deliveredOrders" | "cancellationRatePct" | "avgOrderValueRs" | "newUsers"
   | "activeUsers" | "newKitchens" | "platformCommissionRs" | "walletTopupsRs" | "refundsRs" | "refundedOrders";
 
 export interface DashAttention {

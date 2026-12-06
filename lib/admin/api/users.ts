@@ -94,7 +94,9 @@ export interface UserDetail {
     delivered: number;
     cancelled: number;
     inProgress: number;
+    /** Delivered spend WITHOUT tips. */
     totalSpent: number;
+    totalTips?: number;
     avgOrderValue: number;
     byStatus: Record<string, number>;
     recent: Array<{ id: string; orderNumber: string; status: string; paymentStatus: string; paymentMethod: string | null; totalAmount: number; createdAt: string; kitchen: { id: string; name: string } | null }>;

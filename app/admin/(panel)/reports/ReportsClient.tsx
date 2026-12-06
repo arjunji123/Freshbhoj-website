@@ -74,7 +74,8 @@ export default function ReportsClient() {
       {rangeInvalid && <p role="alert" className="mb-4 text-[13px] font-medium text-[#C43030]">The start date is after the end date.</p>}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="GMV" value={s ? formatMoney(s.sales.gmv) : "—"} hint={s ? `${formatNumber(s.sales.orders)} orders (excl. cancelled)` : undefined} icon={<ShoppingBag className="h-4 w-4" />} loading={summary.isLoading} />
+        <StatCard label="GMV (excl. tips)" value={s ? formatMoney(s.sales.gmv) : "—"} hint={s ? `${formatNumber(s.sales.orders)} orders (excl. cancelled)` : undefined} icon={<ShoppingBag className="h-4 w-4" />} loading={summary.isLoading} />
+        <StatCard label="Tips (pass-through to kitchens)" value={s ? formatMoney(s.sales.tips ?? 0) : "—"} hint="Not part of GMV or commission" icon={<Wallet className="h-4 w-4" />} loading={summary.isLoading} />
         <StatCard label="Commission earned" value={s ? formatMoney(s.commission.earned) : "—"} hint={s ? `${formatNumber(s.commission.deliveredOrders)} delivered orders` : undefined} icon={<Percent className="h-4 w-4" />} loading={summary.isLoading} />
         <StatCard label="Refunds" value={s ? formatMoney(s.refunds.walletAmount + s.refunds.owedAmount) : "—"} hint={s ? `${formatMoney(s.refunds.walletAmount)} to wallets, ${formatMoney(s.refunds.owedAmount)} still owed` : undefined} invertDelta icon={<RotateCcw className="h-4 w-4" />} loading={summary.isLoading} />
         <StatCard label="Payouts paid" value={s ? formatMoney(s.payouts.paid) : "—"} hint={s ? `${formatMoney(s.payouts.pending)} pending (${s.payouts.pendingCount}), as of now` : undefined} icon={<Banknote className="h-4 w-4" />} loading={summary.isLoading} />

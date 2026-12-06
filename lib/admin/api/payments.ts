@@ -2,7 +2,10 @@
 export interface PaymentsSummary {
   range: { from: string; to: string };
   commissionPercent: number;
+  /** Revenue / GMV of delivered orders: items + delivery + GST - discounts, WITHOUT tips. */
   gmv: number;
+  /** Tips (pass-through to kitchens) on delivered orders; not revenue. */
+  tips: number;
   deliveredOrders: number;
   itemsSubtotal: number;
   discountsGiven: number;
@@ -11,20 +14,21 @@ export interface PaymentsSummary {
   commissionBase: number;
   commissionEarned: number;
   kitchenNetEarnings: number;
-  grossOrderValueByPaymentMethod: Array<{ paymentMethod: string; orders: number; value: number }>;
+  grossOrderValueByPaymentMethod: Array<{ paymentMethod: string; orders: number; value: number; tips?: number }>;
   refunds: { amount: number; walletRefunds: number; refundedOrders: number };
   walletTopups: { customer: { amount: number; count: number }; kitchen: { amount: number; count: number } };
   walletLiabilities: { customerWallets: number; customerWalletCount: number; kitchenWallets: number; asOf: string };
   kitchenPayouts: { paid: { amount: number; count: number }; pending: { amount: number; count: number; asOf: string } };
   adRevenue: { gross: number; refunded: number; net: number };
   premiumRevenue: { amount: number; count: number };
-  cod: { orders: number; collected: number; commissionDue: number; kitchenNet: number; settled: number | null; note: string };
-  timeseries: Array<{ date: string; orders: number; revenue: number; commission: number }>;
+  cod: { orders: number; collected: number; tips?: number; commissionDue: number; kitchenNet: number; settled: number | null; note: string };
+  timeseries: Array<{ date: string; orders: number; revenue: number; tips?: number; commission: number }>;
 }
 export interface CodReport {
   range: { from: string; to: string };
   orders: number;
   collected: number;
+  tips?: number;
   commissionDue: number;
   kitchenNet: number;
   settled: number | null;

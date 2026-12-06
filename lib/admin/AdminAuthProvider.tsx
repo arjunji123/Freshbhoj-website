@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import type { AdminPerm } from "./permissions";
 import { ADMIN_AUTH_EVENT, AdminApiError, adminAuthApi, adminSession, setAdminUnauthorizedHandler, type AdminMe } from "./adminApi";
 
 export type AdminAuthStatus = "loading" | "anonymous" | "authenticated";
@@ -13,7 +14,7 @@ interface AdminAuthValue {
   /** Who is signed in (role + permissions); null until the first /me answer (cached across reloads). */
   me: AdminMe | null;
   /** `can("users:money")`. Always true for "self". While `me` is unknown nothing is allowed. */
-  can: (permission?: string) => boolean;
+  can: (permission?: AdminPerm | "self") => boolean;
   /** Exchange the access code for a token. Throws AdminApiError. */
   login: (code: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -52,7 +53,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       return null;
     }
   }, [meRaw]);
-  const can = useCallback((perm?: string) => !perm || perm === "self" || !!me?.permissions.includes(perm), [me]);
+  const can = useCallback((perm?: AdminPerm | "self") => !perm || perm === "self" || !!me?.permissions.includes(perm), [me]);
 
   const status: AdminAuthStatus = !hydrated ? "loading" : token ? "authenticated" : "anonymous";
 

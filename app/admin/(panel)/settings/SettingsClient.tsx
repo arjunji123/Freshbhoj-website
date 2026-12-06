@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Lock } from "lucide-react";
 import { PageHeader, Tabs } from "../../_ui";
 import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
+import type { AdminPerm } from "../../../../lib/admin/permissions";
 import { useUrlState } from "../../../../lib/admin/useUrlState";
 import AvailabilityTab from "./AvailabilityTab";
 import CatalogTab from "./CatalogTab";
@@ -25,7 +26,10 @@ const TABS = [
 ];
 
 /** Permission a tab needs to EDIT (everything here is readable with platform:read). Read-only roles get the same form, disabled. */
-const WRITE_PERM: Record<string, string> = { general: "config:write", availability: "platform:write", legal: "platform:write", faqs: "content:write", catalog: "catalog:write", areas: "ops:write", partners: "ops:write" };
+const WRITE_PERM: Record<string, AdminPerm> = { general: "config:write", availability: "platform:write", legal: "platform:write", faqs: "content:write", catalog: "catalog:write", areas: "ops:write", partners: "ops:write" };
+
+/** Tabs whose write controls are individually permission-gated (hidden), so no blanket fieldset is needed. */
+const PER_CONTROL = new Set(["faqs", "catalog", "areas", "partners"]);
 
 function Guarded({ tab, children }: { tab: string; children: ReactNode }) {
   const { can } = useAdminAuth();
@@ -34,8 +38,8 @@ function Guarded({ tab, children }: { tab: string; children: ReactNode }) {
   return (
     <>
       <p className="mb-4 flex items-center gap-2 rounded-lg bg-[#F1F5F3] px-3 py-2 text-[13px] text-[#4A5A54]" role="status" data-testid="settings-readonly"><Lock className="h-4 w-4 shrink-0" />Read-only for your role. Ask the owner to make changes here.</p>
-      {/* A disabled fieldset disables every button, input, select and switch inside it. */}
-      <fieldset disabled className="m-0 min-w-0 border-0 p-0 [&_button:disabled]:opacity-60">{children}</fieldset>
+      {/* Form tabs: a disabled fieldset disables every input inside. List tabs hide each write control by permission instead. */}
+      {PER_CONTROL.has(tab) ? children : <fieldset disabled className="m-0 min-w-0 border-0 p-0 [&_button:disabled]:opacity-60">{children}</fieldset>}
     </>
   );
 }

@@ -6,7 +6,7 @@ import { CheckCircle2, ExternalLink, RotateCcw, Send, UserCheck } from "lucide-r
 import { useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { ISSUE_LABEL, supportApi, type EscalationDetail } from "../../../../lib/admin/api/support";
 import { formatDateTime, formatMoney } from "../../../../lib/admin/format";
-import { Button, ConfirmDialog, DateTime, Drawer, ErrorState, FormField, Input, KeyValueGrid, Modal, Skeleton, StatusBadge, Textarea } from "../../_ui";
+import { Button, ConfirmDialog, DateTime, Drawer, ErrorState, FormField, Input, KeyValueGrid, Modal, Skeleton, StatusBadge, Textarea, Can } from "../../_ui";
 import { cn } from "../../_ui/cn";
 import { EntityLink, SectionTitle } from "../../_content/shared";
 
@@ -55,11 +55,11 @@ export default function SupportDrawer({ id, onClose }: { id: string | null; onCl
       open={!!id} onClose={onClose} width="lg" title={d ? (d.order ? `Order #${d.order.orderNumber}` : d.account?.kitchen?.name ?? "Support request") : "Support request"} description={d ? (d.account ? `${d.account.ownerName || "Partner"} · ${d.account.phone}` : `${d.user?.fullName || "Customer"} · ${d.user?.phone ?? ""}${d.issueType ? ` · ${ISSUE_LABEL[d.issueType]}` : ""}`) : undefined}
       headerExtra={d && <EscalationBadge e={d} />}
       footer={d && (d.status === "RESOLVED" ? (
-        <Button variant="secondary" leftIcon={<RotateCcw className="h-4 w-4" />} onClick={() => setDlg("reopen")}>Reopen</Button>
+        <Button perm="support:write" variant="secondary" leftIcon={<RotateCcw className="h-4 w-4" />} onClick={() => setDlg("reopen")}>Reopen</Button>
       ) : (
         <>
-          <Button variant="secondary" leftIcon={<UserCheck className="h-4 w-4" />} onClick={() => setDlg("assign")}>{d.assignedTo ? "Reassign" : "Assign"}</Button>
-          <Button variant="primary" leftIcon={<CheckCircle2 className="h-4 w-4" />} onClick={() => setDlg("resolve")}>Resolve</Button>
+          <Button perm="support:write" variant="secondary" leftIcon={<UserCheck className="h-4 w-4" />} onClick={() => setDlg("assign")}>{d.assignedTo ? "Reassign" : "Assign"}</Button>
+          <Button perm="support:write" variant="primary" leftIcon={<CheckCircle2 className="h-4 w-4" />} onClick={() => setDlg("resolve")}>Resolve</Button>
         </>
       ))}
     >
@@ -81,7 +81,7 @@ export default function SupportDrawer({ id, onClose }: { id: string | null; onCl
             <>
               <SectionTitle>Conversation with the customer</SectionTitle>
               <Thread d={d} />
-              {d.status === "OPEN" ? <ReplyBox busy={reply.loading} onSend={(t) => reply.mutateAsync(t)} /> : <p className="mt-2 text-[12.5px] text-[#6B7A74]">Resolved. Reopen the request to reply.</p>}
+              {d.status !== "OPEN" ? <p className="mt-2 text-[12.5px] text-[#6B7A74]">Resolved. Reopen the request to reply.</p> : <Can perm="support:write"><ReplyBox busy={reply.loading} onSend={(t) => reply.mutateAsync(t)} /></Can>}
             </>
           ) : (
             <>

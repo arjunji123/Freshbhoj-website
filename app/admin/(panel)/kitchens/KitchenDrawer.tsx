@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { BadgeCheck, CheckCircle2, ExternalLink, FileText, ImageIcon, MoreHorizontal, XCircle } from "lucide-react";
+import { BadgeCheck, CheckCircle2, ExternalLink, FileText, ImageIcon, XCircle } from "lucide-react";
 import { adminGet, type Paged } from "../../../../lib/admin/adminApi";
 import { useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { kitchensApi, type DocumentStatus, type KitchenDetail, type KitchenDocument } from "../../../../lib/admin/api/kitchens";
 import type { MealRow } from "../../../../lib/admin/api/catalog";
 import { DAY_LABEL, DOC_TYPE_LABEL, KITCHEN_TYPE_LABEL, humanize, prettyPhone, time12 } from "../../../../lib/admin/text";
 import { formatMoney } from "../../../../lib/admin/format";
-import { Button, Card, ConfirmDialog, DateTime, Drawer, EmptyState, ErrorState, KeyValueGrid, Money, Popover, MenuList, StatusBadge, Tabs, type TabItem } from "../../_ui";
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
+import { Button, Card, ConfirmDialog, DateTime, Drawer, EmptyState, ErrorState, KeyValueGrid, Money, StatusBadge, Tabs, type TabItem, ActionsPopover } from "../../_ui";
 import { Callout, DrawerSkeleton, MiniStat, MiniStatGrid, Section } from "../../_ui/detail";
 import { EntityActivity } from "../../_ui/EntityActivity";
 import { FoodMark, Rating, Thumb, initials } from "../../_ui/media";
@@ -49,7 +50,9 @@ export function KitchenDrawer({ id, onClose, actions }: { id: string | null; onC
   const q = useAdminQuery<KitchenDetail>(id ? `kitchens/detail/${id}` : null, (signal) => kitchensApi.detail(id!, signal), { staleTime: 5_000 });
   const d = q.data && q.data.kitchen.id === id ? q.data : undefined;
   const lite = d ? toLite(d) : null;
-  const tabs = TABS.map((t) => (t.id === "documents" && d ? { ...t, count: d.documents.length } : t));
+  const { can } = useAdminAuth();
+  // Edit tab: kitchen + owner forms need kitchens:write, the commission form config:write.
+  const tabs = TABS.filter((t) => t.id !== "edit" || can("kitchens:write") || can("config:write")).map((t) => (t.id === "documents" && d ? { ...t, count: d.documents.length } : t));
 
   return (
     <Drawer
@@ -60,17 +63,7 @@ export function KitchenDrawer({ id, onClose, actions }: { id: string | null; onC
       description={d ? `@${d.kitchen.username ?? "—"} · ${d.kitchen.city ?? "No city"}` : undefined}
       headerExtra={
         lite && (
-          <Popover
-            label="Kitchen actions"
-            width={240}
-            trigger={({ toggle, ref, props }) => (
-              <Button ref={ref} size="sm" variant="secondary" onClick={toggle} rightIcon={<MoreHorizontal className="h-4 w-4" />} {...props}>
-                Actions
-              </Button>
-            )}
-          >
-            {(close) => <MenuList close={close} items={actions.menu(lite)} />}
-          </Popover>
+          <ActionsPopover label="Kitchen actions" width={240} items={actions.menu(lite)} />
         )
       }
     >
@@ -130,10 +123,10 @@ function Summary({ d, actions }: { d: KitchenDetail; actions: Actions }) {
           title="Application waiting for your review"
           actions={
             <>
-              <Button variant="secondary" size="sm" onClick={() => actions.request("reject", lite)}>
+              <Button perm="kitchens:write" variant="secondary" size="sm" onClick={() => actions.request("reject", lite)}>
                 Reject…
               </Button>
-              <Button variant="primary" size="sm" leftIcon={<CheckCircle2 className="h-4 w-4" />} onClick={() => actions.request("approve", lite)}>
+              <Button perm="kitchens:write" variant="primary" size="sm" leftIcon={<CheckCircle2 className="h-4 w-4" />} onClick={() => actions.request("approve", lite)}>
                 Approve
               </Button>
             </>
@@ -152,7 +145,7 @@ function Summary({ d, actions }: { d: KitchenDetail; actions: Actions }) {
           tone="danger"
           title="This kitchen is suspended"
           actions={
-            <Button size="sm" variant="secondary" onClick={() => actions.request("unsuspend", lite)}>
+            <Button perm="kitchens:write" size="sm" variant="secondary" onClick={() => actions.request("unsuspend", lite)}>
               Lift suspension
             </Button>
           }
@@ -165,7 +158,7 @@ function Summary({ d, actions }: { d: KitchenDetail; actions: Actions }) {
           tone="warn"
           title="This kitchen is paused"
           actions={
-            <Button size="sm" variant="secondary" onClick={() => actions.request("activate", lite)}>
+            <Button perm="kitchens:write" size="sm" variant="secondary" onClick={() => actions.request("activate", lite)}>
               Activate
             </Button>
           }
@@ -184,7 +177,7 @@ function OverviewTab({ d }: { d: KitchenDetail }) {
     <div className="space-y-4">
       <MiniStatGrid>
         <MiniStat label="Rating" value={<Rating value={d.ratingSummary.rating} count={d.ratingSummary.ratingCount} />} />
-        <MiniStat label="Delivered revenue" value={<Money value={d.orderStats.gmv} />} hint={`${d.orderStats.delivered} delivered`} />
+        <MiniStat label="Delivered revenue (excl. tips)" value={<Money value={d.orderStats.gmv} />} hint={`${d.orderStats.delivered} delivered${d.orderStats.tips ? ` · ${formatMoney(d.orderStats.tips)} tips` : ""}`} />
         <MiniStat label="Wallet balance" value={<Money value={d.walletBalanceRs} />} />
         <MiniStat label="Meals" value={d.counts.meals} />
         <MiniStat label="Followers" value={d.counts.followers} />
@@ -251,7 +244,7 @@ function OrdersTab({ d }: { d: KitchenDetail }) {
         <MiniStat label="Delivered" value={o.delivered} tone="good" />
         <MiniStat label="Cancelled" value={o.cancelled} tone={o.cancelled ? "warn" : "default"} />
         <MiniStat label="In progress" value={o.inProgress} />
-        <MiniStat label="Delivered revenue" value={<Money value={o.gmv} />} />
+        <MiniStat label="Delivered revenue (excl. tips)" value={<Money value={o.gmv} />} hint={o.tips ? `${formatMoney(o.tips)} tips` : undefined} />
         <MiniStat label="Avg order value" value={<Money value={o.avgOrderValue} />} />
         <MiniStat label="Last 30 days" value={o.last30d.orders} hint={formatMoney(o.last30d.gmv)} />
       </MiniStatGrid>
@@ -371,12 +364,12 @@ function DocumentsTab({ d }: { d: KitchenDetail }) {
               <span className="inline-flex h-8 items-center text-[12.5px] text-[#8A9791]">File not available</span>
             )}
             {doc.status !== "VERIFIED" && (
-              <Button size="sm" variant="soft" leftIcon={<CheckCircle2 className="h-4 w-4" />} loading={review.loading} onClick={() => review.mutate({ doc, status: "VERIFIED" })}>
+              <Button perm="kitchens:write" size="sm" variant="soft" leftIcon={<CheckCircle2 className="h-4 w-4" />} loading={review.loading} onClick={() => review.mutate({ doc, status: "VERIFIED" })}>
                 Verify
               </Button>
             )}
             {doc.status !== "REJECTED" && (
-              <Button size="sm" variant="dangerSoft" leftIcon={<XCircle className="h-4 w-4" />} onClick={() => setRejecting(doc)}>
+              <Button perm="kitchens:write" size="sm" variant="dangerSoft" leftIcon={<XCircle className="h-4 w-4" />} onClick={() => setRejecting(doc)}>
                 Reject…
               </Button>
             )}

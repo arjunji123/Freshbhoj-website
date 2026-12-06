@@ -1,3 +1,4 @@
+import type { AdminPerm } from "../../../lib/admin/permissions";
 import { Bot, BookOpenCheck, KeyRound, UserCog, BarChart3, Bell, BellRing, Crown, Banknote, BadgeCheck, GalleryHorizontal, CalendarClock, ChefHat, ClipboardList, CreditCard, FileClock, Film, Gift, Hourglass, Image as ImageIcon, LayoutDashboard, LifeBuoy, Megaphone, Settings, Star, Tag, Users, UtensilsCrossed, Wallet, type LucideIcon } from "lucide-react";
 
 export interface AdminNavItem {
@@ -7,7 +8,7 @@ export interface AdminNavItem {
   /** One-line summary used by the placeholder pages and quick search. */
   description: string;
   /** Permission needed to see this page (`resource:action`, from /admin/auth/me). Omitted = everyone signed in. */
-  perm?: string;
+  perm?: AdminPerm;
 }
 export interface AdminNavSection {
   /** Omit for the top (Overview) group. */

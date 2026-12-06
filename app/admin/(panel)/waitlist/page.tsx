@@ -58,8 +58,8 @@ export default function WaitlistPage() {
     { id: "createdAt", header: "Joined", sortable: true, cell: (k) => <DateTime value={k.createdAt} relative /> },
   ], []);
 
-  const userActions = useCallback((u: WaitlistUser) => [{ label: "View", icon: <Eye />, onClick: () => setView({ kind: "user", row: u }) }, { label: "Delete", icon: <Trash2 />, tone: "danger" as const, separator: true, onClick: () => setDel({ kind: "user", row: u }) }], []);
-  const kitchenActions = useCallback((k: WaitlistKitchen) => [{ label: "View", icon: <Eye />, onClick: () => setView({ kind: "kitchen", row: k }) }, { label: "Delete", icon: <Trash2 />, tone: "danger" as const, separator: true, onClick: () => setDel({ kind: "kitchen", row: k }) }], []);
+  const userActions = useCallback((u: WaitlistUser) => [{ label: "View", icon: <Eye />, onClick: () => setView({ kind: "user", row: u }) }, { label: "Delete", icon: <Trash2 />, perm: "content:delete" as const, tone: "danger" as const, separator: true, onClick: () => setDel({ kind: "user", row: u }) }], []);
+  const kitchenActions = useCallback((k: WaitlistKitchen) => [{ label: "View", icon: <Eye />, onClick: () => setView({ kind: "kitchen", row: k }) }, { label: "Delete", icon: <Trash2 />, perm: "content:delete" as const, tone: "danger" as const, separator: true, onClick: () => setDel({ kind: "kitchen", row: k }) }], []);
 
   const s = summary.data;
   const cities = s?.[tab].byCity.slice(0, 5) ?? [];
@@ -99,7 +99,7 @@ export default function WaitlistPage() {
       )}
 
       <Drawer open={!!view} onClose={() => setView(null)} title={view?.kind === "user" ? view.row.fullName : view?.row.kitchenName} description={view ? (view.kind === "user" ? "Customer waitlist entry" : "Kitchen waitlist entry") : undefined}
-        footer={view && <Button variant="dangerSoft" leftIcon={<Trash2 className="h-4 w-4" />} onClick={() => setDel(view)}>Delete entry</Button>}>
+        footer={view && <Button perm="content:delete" variant="dangerSoft" leftIcon={<Trash2 className="h-4 w-4" />} onClick={() => setDel(view)}>Delete entry</Button>}>
         {view?.kind === "user" && (
           <KeyValueGrid items={[
             { label: "Mobile", value: view.row.mobileNo }, { label: "Email", value: view.row.email }, { label: "City", value: view.row.city }, { label: "State", value: view.row.state },

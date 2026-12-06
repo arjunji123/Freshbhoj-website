@@ -36,8 +36,8 @@ export default function AdsPage() {
   ], []);
   const actions = useCallback((a: Ad) => [
     { label: "View details", icon: <Eye />, onClick: () => setOpen(a.id) },
-    { label: "Pause", icon: <Pause />, hidden: a.status !== "ACTIVE", onClick: () => act.mutate({ id: a.id, fn: "pause" }) },
-    { label: "Resume", icon: <Play />, hidden: a.status !== "PAUSED", onClick: () => act.mutate({ id: a.id, fn: "resume" }) },
+    { label: "Pause", icon: <Pause />, perm: "content:write" as const, hidden: a.status !== "ACTIVE", onClick: () => act.mutate({ id: a.id, fn: "pause" }) },
+    { label: "Resume", icon: <Play />, perm: "content:write" as const, hidden: a.status !== "PAUSED", onClick: () => act.mutate({ id: a.id, fn: "resume" }) },
   ], [act]);
 
   return (

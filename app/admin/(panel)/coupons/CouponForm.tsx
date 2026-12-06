@@ -5,7 +5,7 @@ import { Check, Info } from "lucide-react";
 import { formatMoney } from "../../../../lib/admin/format";
 import { useAdminMutation } from "../../../../lib/admin/useAdminQuery";
 import { couponsApi, type Coupon, type CouponInput, type CouponType } from "../../../../lib/admin/api/growth";
-import { Button, Drawer, FormField, Input, Switch, Textarea } from "../../_ui";
+import { Button, Drawer, FormField, Input, Switch, Textarea, PermFieldset } from "../../_ui";
 import { cn } from "../../_ui/cn";
 import { fromIstLocal, toIstLocal } from "../../_content/shared";
 
@@ -142,11 +142,11 @@ function Body({ coupon, onClose, onSaved }: { coupon: Coupon | null; onClose: ()
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={save.loading}>Cancel</Button>
-          <Button variant="primary" onClick={submit} loading={save.loading} leftIcon={<Check className="h-4 w-4" />}>{editing ? "Save changes" : "Create coupon"}</Button>
+          <Button perm="content:write" variant="primary" onClick={submit} loading={save.loading} leftIcon={<Check className="h-4 w-4" />}>{editing ? "Save changes" : "Create coupon"}</Button>
         </>
       }
     >
-      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
+      <PermFieldset perm="content:write"><form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
         {serverErr && <div role="alert" className="rounded-lg border border-[#F3C4C4] bg-[#FDECEC] px-3 py-2.5 text-[13px] text-[#B42323]">{serverErr}</div>}
         <FormField label="Code" required error={show("code")} hint={editing ? undefined : "Uppercase letters, digits, _ and -. Customers type this at checkout."}>
           {({ id, describedBy, invalid }) => <Input id={id} aria-describedby={describedBy} invalid={invalid} value={f.code} disabled={!!editing} maxLength={20} autoCapitalize="characters" onChange={(e) => set("code", e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))} placeholder="WELCOME50" className="font-mono tracking-wide" data-autofocus={!editing || undefined} />}
@@ -204,7 +204,7 @@ function Body({ coupon, onClose, onSaved }: { coupon: Coupon | null; onClose: ()
           </FormField>
         </div>
         {!editing && <Switch checked={f.isActive} onChange={(v) => set("isActive", v)} label="Active immediately" description="Turn off to save it as a draft you can activate later." />}
-      </form>
+      </form></PermFieldset>
     </Drawer>
   );
 }

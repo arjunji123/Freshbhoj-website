@@ -3,8 +3,10 @@
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
-import { IconButton } from "./Button";
+import { Button, IconButton } from "./Button";
 import { cn } from "./cn";
+import { useAdminAuth } from "../../../lib/admin/AdminAuthProvider";
+import type { AdminPerm } from "../../../lib/admin/permissions";
 
 export interface MenuItem {
   label: string;
@@ -14,6 +16,8 @@ export interface MenuItem {
   tone?: "default" | "danger";
   disabled?: boolean;
   hidden?: boolean;
+  /** Permission needed (`"kitchens:write"`). Items the role cannot use are removed; a menu with nothing left renders no trigger at all. */
+  perm?: AdminPerm;
   /** Renders a divider above this item. */
   separator?: boolean;
 }
@@ -95,11 +99,18 @@ export function Popover({ trigger, children, align = "end", width, label }: { tr
   );
 }
 
+/** Items the role may use. A leading `separator` is dropped so a trimmed menu never starts with a divider. */
+export function usableItems(items: MenuItem[], can: (p?: AdminPerm) => boolean): MenuItem[] {
+  const out = items.filter((i) => !i.hidden && (!i.perm || can(i.perm)));
+  if (out[0]?.separator) out[0] = { ...out[0], separator: false };
+  return out;
+}
+
 export function MenuList({ items, close }: { items: MenuItem[]; close: () => void }) {
+  const { can } = useAdminAuth();
   return (
     <>
-      {items
-        .filter((i) => !i.hidden)
+      {usableItems(items, can)
         .map((it, idx) => {
           const cls = cn("flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] font-medium transition-colors disabled:opacity-45 [&>svg]:h-4 [&>svg]:w-4", it.tone === "danger" ? "text-[#B42323] hover:bg-[#FDECEC]" : "text-[#2B3A35] hover:bg-[#F1F5F3]");
           return (
@@ -134,8 +145,8 @@ export function MenuList({ items, close }: { items: MenuItem[]; close: () => voi
 
 /** "⋯" button with a menu of actions. */
 export function ActionMenu({ items, label = "Actions", align = "end", trigger }: { items: MenuItem[]; label?: string; align?: "start" | "end"; trigger?: ReactNode }) {
-  const visible = items.filter((i) => !i.hidden);
-  if (!visible.length) return null;
+  const { can } = useAdminAuth();
+  if (!usableItems(items, can).length) return null;
   return (
     <Popover
       label={label}
@@ -147,6 +158,25 @@ export function ActionMenu({ items, label = "Actions", align = "end", trigger }:
       )}
     >
       {(close) => <MenuList items={items} close={close} />}
+    </Popover>
+  );
+}
+
+/** "Actions ▾" dropdown button used in drawer headers. Renders NOTHING when the role may use none of the items. */
+export function ActionsPopover({ items, label = "Actions", width = 230 }: { items: MenuItem[]; label?: string; width?: number }) {
+  const { can } = useAdminAuth();
+  if (!usableItems(items, can).length) return null;
+  return (
+    <Popover
+      label={label}
+      width={width}
+      trigger={({ toggle, ref, props }) => (
+        <Button ref={ref} size="sm" variant="secondary" onClick={toggle} rightIcon={<MoreHorizontal className="h-4 w-4" />} {...props}>
+          Actions
+        </Button>
+      )}
+    >
+      {(close) => <MenuList close={close} items={items} />}
     </Popover>
   );
 }

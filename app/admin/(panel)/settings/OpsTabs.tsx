@@ -79,13 +79,13 @@ export function AreasTab() {
     [],
   );
   const rowActions = (a: ServiceArea): MenuItem[] => [
-    { label: "Edit", icon: <Pencil />, onClick: () => setEditing(a) },
-    { label: a.isActive ? "Deactivate" : "Activate", icon: a.isActive ? <EyeOff /> : <Eye />, onClick: () => void toggle.mutate(a) },
-    { label: "Delete…", icon: <Trash2 />, tone: "danger", separator: true, onClick: () => setDel(a) },
+    { label: "Edit", icon: <Pencil />, perm: "ops:write", onClick: () => setEditing(a) },
+    { label: a.isActive ? "Deactivate" : "Activate", icon: a.isActive ? <EyeOff /> : <Eye />, perm: "ops:write", onClick: () => void toggle.mutate(a) },
+    { label: "Delete…", icon: <Trash2 />, perm: "ops:delete", tone: "danger", separator: true, onClick: () => setDel(a) },
   ];
   return (
     <div className="space-y-4">
-      <FilterBar filters={filters} values={url.params} onChange={url.set} search={{ placeholder: "Search locality, city or PIN…" }} actions={<Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setEditing("new")}>New area</Button>} />
+      <FilterBar filters={filters} values={url.params} onChange={url.set} search={{ placeholder: "Search locality, city or PIN…" }} actions={<Button perm="ops:write" variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setEditing("new")}>New area</Button>} />
       <DataTable
         columns={columns}
         rows={list.data?.items}
@@ -175,14 +175,14 @@ export function PartnersTab() {
     [],
   );
   const rowActions = (p: DeliveryPartner): MenuItem[] => [
-    { label: "Edit", icon: <Pencil />, onClick: () => setEditing(p) },
-    { label: p.isActive ? "Deactivate" : "Activate", icon: p.isActive ? <EyeOff /> : <Eye />, onClick: () => void toggle.mutate(p) },
-    { label: "Delete…", icon: <Trash2 />, tone: "danger", separator: true, onClick: () => setDel(p) },
+    { label: "Edit", icon: <Pencil />, perm: "ops:write", onClick: () => setEditing(p) },
+    { label: p.isActive ? "Deactivate" : "Activate", icon: p.isActive ? <EyeOff /> : <Eye />, perm: "ops:write", onClick: () => void toggle.mutate(p) },
+    { label: "Delete…", icon: <Trash2 />, perm: "ops:delete", tone: "danger", separator: true, onClick: () => setDel(p) },
   ];
   const inUse = (del?.ordersCount ?? 0) > 0;
   return (
     <div className="space-y-4">
-      <FilterBar filters={[ACTIVE_FILTER]} values={url.params} onChange={url.set} search={{ placeholder: "Search name, phone or vehicle…" }} actions={<Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setEditing("new")}>New partner</Button>} />
+      <FilterBar filters={[ACTIVE_FILTER]} values={url.params} onChange={url.set} search={{ placeholder: "Search name, phone or vehicle…" }} actions={<Button perm="ops:write" variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setEditing("new")}>New partner</Button>} />
       <DataTable
         columns={columns}
         rows={list.data?.items}

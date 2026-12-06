@@ -33,9 +33,9 @@ export default function CouponDrawer({ id, onClose, onEdit, onDelete }: { id: st
       headerExtra={c && <StatusBadge status={c.status} />}
       footer={c && (
         <>
-          <Button variant="dangerSoft" leftIcon={<Trash2 className="h-4 w-4" />} onClick={() => onDelete(c)} className="mr-auto">Delete</Button>
-          <Button variant="secondary" leftIcon={c.isActive ? <Ban className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />} loading={toggle.loading} onClick={() => toggle.mutate(c)}>{c.isActive ? "Deactivate" : "Activate"}</Button>
-          <Button variant="primary" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => onEdit(c)}>Edit</Button>
+          <Button perm="content:delete" variant="dangerSoft" leftIcon={<Trash2 className="h-4 w-4" />} onClick={() => onDelete(c)} className="mr-auto">Delete</Button>
+          <Button perm="content:write" variant="secondary" leftIcon={c.isActive ? <Ban className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />} loading={toggle.loading} onClick={() => toggle.mutate(c)}>{c.isActive ? "Deactivate" : "Activate"}</Button>
+          <Button perm="content:write" variant="primary" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => onEdit(c)}>Edit</Button>
         </>
       )}
     >

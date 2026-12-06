@@ -5,7 +5,8 @@ import { AlertTriangle, Bell, CheckCircle2, ChefHat, MapPin, Send, Users } from 
 import { notificationsApi, type BroadcastAudience, type BroadcastResult } from "../../../../lib/admin/api/notifications";
 import { formatNumber } from "../../../../lib/admin/format";
 import { useAdminMutation, useAdminQuery, useDebouncedValue } from "../../../../lib/admin/useAdminQuery";
-import { Button, Card, ConfirmDialog, FormField, Input, PageHeader, Skeleton, Textarea, cn } from "../../_ui";
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
+import { Button, Card, ConfirmDialog, FormField, Input, PageHeader, Skeleton, Textarea, cn, ReadOnlyNotice } from "../../_ui";
 
 const AUDIENCES: { id: BroadcastAudience; title: string; desc: string; icon: React.ReactNode }[] = [
   { id: "ALL_KITCHENS", title: "All kitchens", desc: "Every active kitchen partner", icon: <ChefHat /> },
@@ -14,6 +15,7 @@ const AUDIENCES: { id: BroadcastAudience; title: string; desc: string; icon: Rea
 ];
 
 export default function NotificationsClient() {
+  const { can } = useAdminAuth();
   const [audience, setAudience] = useState<BroadcastAudience>("ALL_KITCHENS");
   const [city, setCity] = useState("");
   const [title, setTitle] = useState("");
@@ -57,6 +59,14 @@ export default function NotificationsClient() {
   const customers = valid?.customers.count ?? q.data?.customers.count ?? 0;
   const canSend = !!valid && valid.kitchens.count > 0;
 
+  if (!can("content:write")) {
+    return (
+      <>
+        <PageHeader title="Notifications" description="Quick in-app message to kitchen partners. Always preview first, then confirm." />
+        <ReadOnlyNotice>Sending a notification to kitchen partners needs permission to edit content.</ReadOnlyNotice>
+      </>
+    );
+  }
   return (
     <>
       <PageHeader title="Notifications" description="Quick in-app message to kitchen partners. Always preview first, then confirm." />

@@ -37,9 +37,9 @@ export default function AdDrawer({ id, onClose }: { id: string | null; onClose: 
       headerExtra={c && <StatusBadge status={c.status} />}
       footer={c && c.status !== "ENDED" && (
         <>
-          <Button variant="dangerSoft" leftIcon={<Square className="h-4 w-4" />} onClick={() => setConfirm("stop")} className="mr-auto">Stop campaign</Button>
-          {c.status === "ACTIVE" && <Button variant="secondary" leftIcon={<Pause className="h-4 w-4" />} loading={act.loading} onClick={() => act.mutate({ fn: "pause" })}>Pause</Button>}
-          {c.status === "PAUSED" && <Button variant="primary" leftIcon={<Play className="h-4 w-4" />} loading={act.loading} onClick={() => act.mutate({ fn: "resume" })}>Resume</Button>}
+          <Button perm="content:write" variant="dangerSoft" leftIcon={<Square className="h-4 w-4" />} onClick={() => setConfirm("stop")} className="mr-auto">Stop campaign</Button>
+          {c.status === "ACTIVE" && <Button perm="content:write" variant="secondary" leftIcon={<Pause className="h-4 w-4" />} loading={act.loading} onClick={() => act.mutate({ fn: "pause" })}>Pause</Button>}
+          {c.status === "PAUSED" && <Button perm="content:write" variant="primary" leftIcon={<Play className="h-4 w-4" />} loading={act.loading} onClick={() => act.mutate({ fn: "resume" })}>Resume</Button>}
         </>
       )}
     >

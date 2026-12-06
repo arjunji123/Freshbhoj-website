@@ -6,7 +6,8 @@ import type { PageMeta } from "../../../lib/admin/adminApi";
 import { Button } from "./Button";
 import { Checkbox, Input } from "./Form";
 import { EmptyState, ErrorState, Skeleton } from "./Feedback";
-import { ActionMenu, Popover, type MenuItem } from "./Menu";
+import { ActionMenu, Popover, usableItems, type MenuItem } from "./Menu";
+import { useAdminAuth } from "../../../lib/admin/AdminAuthProvider";
 import { cn } from "./cn";
 import { useIsMobile } from "./useMedia";
 
@@ -170,9 +171,12 @@ function CardInner<T>({ row, id, cols, selected, selectable, clickable, getActio
 const CardRow = memo(CardInner, (a, b) => a.row === b.row && a.selected === b.selected && a.cols === b.cols && a.selectable === b.selectable && a.clickable === b.clickable && a.onClick === b.onClick && a.onToggle === b.onToggle && a.getActions === b.getActions) as typeof CardInner;
 
 export function DataTable<T>({
-  columns, rows, rowKey, loading, fetching, error, onRetry, meta, onPageChange, onPageSizeChange, pageSizeOptions = [10, 20, 50, 100], sort, onSortChange, onRowClick, rowActions, selectable, selected = [], onSelectedChange, bulkActions, onExport, toolbar, emptyTitle = "Nothing here yet", emptyDescription, emptyAction, storageKey, className,
+  columns, rows, rowKey, loading, fetching, error, onRetry, meta, onPageChange, onPageSizeChange, pageSizeOptions = [10, 20, 50, 100], sort, onSortChange, onRowClick, rowActions: rowActionsProp, selectable, selected = [], onSelectedChange, bulkActions, onExport, toolbar, emptyTitle = "Nothing here yet", emptyDescription, emptyAction, storageKey, className,
 }: DataTableProps<T>) {
   const isMobile = useIsMobile();
+  const { can } = useAdminAuth();
+  // Read-only roles: when no row has a usable action, drop the whole actions column / trigger instead of showing empty menus.
+  const rowActions = useMemo(() => (rowActionsProp && rows?.some((r) => usableItems(rowActionsProp(r), can).length > 0) ? rowActionsProp : undefined), [rowActionsProp, rows, can]);
   const [hidden, setHidden] = useHiddenColumns(columns as Column<unknown>[], storageKey);
   const [exporting, setExporting] = useState(false);
   const [jump, setJump] = useState("");

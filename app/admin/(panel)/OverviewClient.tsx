@@ -140,7 +140,8 @@ function Kpis({ range, q }: { range: DashRange; q: ReturnType<typeof useOverview
   if (!q.data && q.error) return <Card><ErrorState className="py-6" message={q.error.message} onRetry={() => void q.refetch()} /></Card>;
   return (
     <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-      {card("Revenue (GMV)", "gmvRs", (v) => <Money value={v} />, <Banknote />, { spark: spark(gmv) })}
+      {card("Revenue (GMV, excl. tips)", "gmvRs", (v) => <Money value={v} />, <Banknote />, { spark: spark(gmv) })}
+      {card("Tips (pass-through to kitchens)", "tipsRs", (v) => <Money value={v} />, <Wallet />)}
       {card("Orders", "orders", (v) => formatNumber(v), <ClipboardList />, { spark: spark(orders) })}
       {card("New customers", "newUsers", (v) => formatNumber(v), <Users />, { spark: spark(users) })}
       {card("Platform commission", "platformCommissionRs", (v) => <Money value={v} />, <Percent />, { spark: spark(commission) })}

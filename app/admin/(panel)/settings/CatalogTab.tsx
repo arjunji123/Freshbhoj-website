@@ -90,9 +90,9 @@ function Taxonomy({ kind }: { kind: TaxonomyKind }) {
   );
   const actions = useMemo(
     () => (i: Item): MenuItem[] => [
-      { label: "Edit", icon: <Pencil />, onClick: () => setEditing(i) },
-      { label: "Deactivate", icon: <EyeOff />, hidden: !i.isActive, onClick: () => void deactivate.mutate(i) },
-      { label: "Delete", icon: <Trash2 />, tone: "danger" as const, separator: true, onClick: () => setDel(i) },
+      { label: "Edit", icon: <Pencil />, perm: "catalog:write", onClick: () => setEditing(i) },
+      { label: "Deactivate", icon: <EyeOff />, perm: "catalog:write", hidden: !i.isActive, onClick: () => void deactivate.mutate(i) },
+      { label: "Delete", icon: <Trash2 />, perm: "catalog:delete", tone: "danger" as const, separator: true, onClick: () => setDel(i) },
     ],
     [deactivate],
   );
@@ -110,7 +110,7 @@ function Taxonomy({ kind }: { kind: TaxonomyKind }) {
         onRowClick={setEditing}
         rowActions={actions}
         emptyTitle={`No ${kind} yet`}
-        toolbar={<Button variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setEditing("new")}>New {word}</Button>}
+        toolbar={<Button perm="catalog:write" variant="primary" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setEditing("new")}>New {word}</Button>}
       />
       {editing && <TaxForm key={editing === "new" ? "new" : editing.id} kind={kind} item={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
       <ConfirmDialog

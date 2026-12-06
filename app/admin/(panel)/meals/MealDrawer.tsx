@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { MoreHorizontal, Save, Star } from "lucide-react";
+import { Save, Star } from "lucide-react";
 import { useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { catalogApi, type FoodType, type MealDetail, type MealSlot, type UpdateMealBody } from "../../../../lib/admin/api/catalog";
 import { humanize } from "../../../../lib/admin/text";
-import { Button, DateTime, Drawer, EmptyState, ErrorState, FormField, Input, KeyValueGrid, MenuList, Money, Popover, Select, StatusBadge, Tabs, Textarea, cn, type TabItem } from "../../_ui";
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
+import { Button, DateTime, Drawer, EmptyState, ErrorState, FormField, Input, KeyValueGrid, Money, Select, StatusBadge, Tabs, Textarea, cn, type TabItem, ActionsPopover } from "../../_ui";
 import { Callout, DrawerSkeleton, MiniStat, MiniStatGrid, Section } from "../../_ui/detail";
 import { FoodMark, Rating, Thumb, initials } from "../../_ui/media";
 import { KitchenLink, UserLink } from "../../_ui/links";
@@ -35,7 +36,8 @@ export function MealDrawer({ id, onClose, actions }: { id: string | null; onClos
   const [tab, setTab] = useState("overview");
   const q = useAdminQuery<MealDetail>(id ? `meals/detail/${id}` : null, (signal) => catalogApi.meal(id!, signal), { staleTime: 5_000 });
   const d = q.data && q.data.id === id ? q.data : undefined;
-  const tabs = TABS.map((t) => (t.id === "custom" && d ? { ...t, count: d.customizationGroups.length } : t));
+  const { can } = useAdminAuth();
+  const tabs = TABS.filter((t) => t.id !== "edit" || can("catalog:write")).map((t) => (t.id === "custom" && d ? { ...t, count: d.customizationGroups.length } : t));
   return (
     <Drawer
       open={!!id}
@@ -45,17 +47,7 @@ export function MealDrawer({ id, onClose, actions }: { id: string | null; onClos
       description={d ? `${d.kitchen.name}${d.category ? ` · ${d.category.name}` : ""}` : undefined}
       headerExtra={
         d && (
-          <Popover
-            label="Meal actions"
-            width={230}
-            trigger={({ toggle, ref, props }) => (
-              <Button ref={ref} size="sm" variant="secondary" onClick={toggle} rightIcon={<MoreHorizontal className="h-4 w-4" />} {...props}>
-                Actions
-              </Button>
-            )}
-          >
-            {(close) => <MenuList close={close} items={actions.menu(lite(d))} />}
-          </Popover>
+          <ActionsPopover label="Meal actions" width={230} items={actions.menu(lite(d))} />
         )
       }
     >

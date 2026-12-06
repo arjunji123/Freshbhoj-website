@@ -82,9 +82,9 @@ function List({ url }: { url: Url }) {
   ], []);
   const rowActions = useCallback((s: SubscriptionRow) => [
     { label: "View details", icon: <Eye />, onClick: () => setOpen(s.id) },
-    { label: "Pause…", icon: <Pause />, hidden: s.status !== "ACTIVE", separator: true, onClick: () => act("pause", s) },
-    { label: "Resume", icon: <Play />, hidden: s.status !== "PAUSED", separator: true, onClick: () => act("resume", s) },
-    { label: "Cancel…", icon: <Ban />, tone: "danger" as const, hidden: !["PENDING", "ACTIVE", "PAUSED"].includes(s.status), onClick: () => act("cancel", s) },
+    { label: "Pause…", icon: <Pause />, perm: "subscriptions:write" as const, hidden: s.status !== "ACTIVE", separator: true, onClick: () => act("pause", s) },
+    { label: "Resume", icon: <Play />, perm: "subscriptions:write" as const, hidden: s.status !== "PAUSED", separator: true, onClick: () => act("resume", s) },
+    { label: "Cancel…", icon: <Ban />, tone: "danger" as const, perm: "subscriptions:write" as const, hidden: !["PENDING", "ACTIVE", "PAUSED"].includes(s.status), onClick: () => act("cancel", s) },
   ], [act, setOpen]);
 
   return (
@@ -127,7 +127,7 @@ function Plans({ url }: { url: Url }) {
     { id: "subs", header: "Subscribers", align: "right", cell: (p) => <div><b>{p.subscribers.open}</b> <span className="text-[12px] text-[#6B7A74]">open · {p.subscribers.total} total</span></div> },
     { id: "active", header: "Active", cell: (p) => (
       <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-2">
-        <Switch checked={p.isActive} onChange={(v) => tg({ id: p.id, isActive: v })} label={undefined} />
+        <Switch perm="subscriptions:write" checked={p.isActive} onChange={(v) => tg({ id: p.id, isActive: v })} label={undefined} />
         <StatusBadge status={p.isActive ? "ACTIVE" : "INACTIVE"} />
       </div>
     ) },

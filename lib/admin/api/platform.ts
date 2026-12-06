@@ -72,14 +72,14 @@ export type ReportTypeId = (typeof REPORT_TYPES)[number]["id"];
 export interface ReportSummary {
   range: { from: string; to: string };
   city: string | null;
-  sales: { orders: number; gmv: number };
+  sales: { orders: number; gmv: number; tips: number };
   ordersByStatus: { status: string; orders: number; value: number }[];
   commission: { deliveredOrders: number; base: number; earned: number; kitchenNet: number };
   refunds: { walletCount: number; walletAmount: number; owedCount: number; owedAmount: number };
   payouts: { paid: number; pending: number; pendingCount: number };
   newUsers: number;
   newKitchens: number;
-  topKitchens: { kitchen: string; city: string | null; orders: number; gmv: number }[];
+  topKitchens: { kitchen: string; city: string | null; orders: number; gmv: number; tips?: number }[];
   topDishes: { dish: string; kitchen: string; units: number; revenue: number }[];
   notes: string[];
 }

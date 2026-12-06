@@ -187,7 +187,15 @@ test.describe("customer: profile + addresses", () => {
 });
 
 test.describe("customer: guards and expired tokens", () => {
-  for (const p of ["/orders", "/cart", "/checkout", "/wallet", "/profile", "/favourites", "/notifications", "/subscriptions"]) {
+  test("guest can open /cart (local guest cart) without being redirected to sign-in", async ({ page }) => {
+    await page.goto("/cart");
+    await expect(page).toHaveURL(/\/cart$/);
+    // Empty guest cart renders the normal empty state (no redirect to sign-in).
+    await expect(page.getByRole("heading", { name: /cart/i }).first()).toBeVisible();
+    await expect(page).not.toHaveURL(/signin/);
+  });
+
+  for (const p of ["/orders", "/checkout", "/wallet", "/profile", "/favourites", "/notifications", "/subscriptions"]) {
     test(`guest visiting ${p} is sent to sign-in with next=`, async ({ page }) => {
       await page.goto(p);
       await page.waitForURL(new RegExp(`/signin\\?next=${encodeURIComponent(p).replace(/%/g, "%")}`));

@@ -5,7 +5,7 @@ import { Save } from "lucide-react";
 import { useAdminMutation } from "../../../../lib/admin/useAdminQuery";
 import { kitchensApi, type KitchenDetail, type KitchenType, type UpdateKitchenBody } from "../../../../lib/admin/api/kitchens";
 import { KITCHEN_TYPE_LABEL } from "../../../../lib/admin/text";
-import { Button, FormField, Input, Select, Textarea } from "../../_ui";
+import { Button, FormField, Input, Select, Textarea, Can } from "../../_ui";
 import { Callout, Section } from "../../_ui/detail";
 
 type KForm = {
@@ -28,9 +28,13 @@ const NUMERIC: Array<keyof KForm> = ["prepTimeMins", "serviceRadiusKm", "hygiene
 export function KitchenEditForms({ d }: { d: KitchenDetail }) {
   return (
     <div className="space-y-4">
-      <KitchenForm key={`k-${d.kitchen.updatedAt}-${d.fssai.licenseNumber}-${d.fssai.hygieneScore}`} d={d} />
-      <OwnerForm key={`o-${d.account?.ownerName}-${d.account?.email}`} d={d} />
-      <CommissionForm key={`c-${d.kitchen.commissionPercentOverride ?? "none"}-${d.kitchen.effectiveCommissionPercent ?? ""}`} d={d} />
+      <Can perm="kitchens:write">
+        <KitchenForm key={`k-${d.kitchen.updatedAt}-${d.fssai.licenseNumber}-${d.fssai.hygieneScore}`} d={d} />
+        <OwnerForm key={`o-${d.account?.ownerName}-${d.account?.email}`} d={d} />
+      </Can>
+      <Can perm="config:write">
+        <CommissionForm key={`c-${d.kitchen.commissionPercentOverride ?? "none"}-${d.kitchen.effectiveCommissionPercent ?? ""}`} d={d} />
+      </Can>
     </div>
   );
 }

@@ -106,7 +106,7 @@ export default function FaqsTab() {
         </div>
         <div className="flex gap-2 sm:ml-auto">
           <Button leftIcon={<Download className="h-4 w-4" />} onClick={() => adminDownload("/admin/content/faqs", { category: cat || undefined }, "faqs.csv").catch((e) => toast.error(e.message))}>Export CSV</Button>
-          <Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setEditing("new")}>New FAQ</Button>
+          <Button perm="content:write" variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setEditing("new")}>New FAQ</Button>
         </div>
       </div>
 
@@ -121,7 +121,7 @@ export default function FaqsTab() {
       ) : !q.data ? (
         <Card><ErrorState message={q.error?.message} onRetry={() => void q.refetch()} /></Card>
       ) : visible.length === 0 ? (
-        <Card><EmptyState title={items.length ? "No FAQs match" : "No FAQs yet"} description={items.length ? "Try another search or category." : "Add the questions customers ask most."} action={!items.length && <Button variant="primary" onClick={() => setEditing("new")}>New FAQ</Button>} /></Card>
+        <Card><EmptyState title={items.length ? "No FAQs match" : "No FAQs yet"} description={items.length ? "Try another search or category." : "Add the questions customers ask most."} action={!items.length && <Button perm="content:write" variant="primary" onClick={() => setEditing("new")}>New FAQ</Button>} /></Card>
       ) : (
         shownCats.map((c) => {
           const group = items.filter((f) => f.category === c);
@@ -133,8 +133,8 @@ export default function FaqsTab() {
                   return (
                     <li key={f.id} className="flex items-start gap-2 px-3 py-3 sm:gap-3 sm:px-5">
                       <div className="flex shrink-0 flex-col">
-                        <IconButton label="Move up" size="sm" disabled={idx === 0 || !!needle} onClick={() => move(f, -1)}><ArrowUp className="h-4 w-4" /></IconButton>
-                        <IconButton label="Move down" size="sm" disabled={idx === group.length - 1 || !!needle} onClick={() => move(f, 1)}><ArrowDown className="h-4 w-4" /></IconButton>
+                        <IconButton perm="content:write" label="Move up" size="sm" disabled={idx === 0 || !!needle} onClick={() => move(f, -1)}><ArrowUp className="h-4 w-4" /></IconButton>
+                        <IconButton perm="content:write" label="Move down" size="sm" disabled={idx === group.length - 1 || !!needle} onClick={() => move(f, 1)}><ArrowDown className="h-4 w-4" /></IconButton>
                       </div>
                       <button type="button" onClick={() => setEditing(f)} className="min-w-0 flex-1 rounded-md py-0.5 text-left">
                         <span className="flex flex-wrap items-center gap-2">
@@ -144,9 +144,9 @@ export default function FaqsTab() {
                         <span className="mt-1 line-clamp-2 block text-[13px] text-[#5B6B65]">{f.answer}</span>
                       </button>
                       <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-                        <span className="hidden px-1 sm:block"><Switch checked={f.isActive} onChange={() => toggle.mutate(f)} ariaLabel={`FAQ visible: ${f.question}`} /></span>
-                        <IconButton label="Edit" size="sm" onClick={() => setEditing(f)}><Pencil className="h-4 w-4" /></IconButton>
-                        <IconButton label="Delete" size="sm" onClick={() => setDel(f)}><Trash2 className="h-4 w-4 text-[#D14343]" /></IconButton>
+                        <span className="hidden px-1 sm:block"><Switch perm="content:write" checked={f.isActive} onChange={() => toggle.mutate(f)} ariaLabel={`FAQ visible: ${f.question}`} /></span>
+                        <IconButton perm="content:write" label="Edit" size="sm" onClick={() => setEditing(f)}><Pencil className="h-4 w-4" /></IconButton>
+                        <IconButton perm="content:delete" label="Delete" size="sm" onClick={() => setDel(f)}><Trash2 className="h-4 w-4 text-[#D14343]" /></IconButton>
                       </div>
                     </li>
                   );

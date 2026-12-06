@@ -6,7 +6,7 @@ import { adminDownload } from "../../../../lib/admin/adminApi";
 import { adminCache, useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { bannersApi, type Banner } from "../../../../lib/admin/api/growth";
 import { formatDateTime } from "../../../../lib/admin/format";
-import { ActionMenu, Button, ConfirmDialog, EmptyState, ErrorState, FilterBar, IconButton, PageHeader, Skeleton, StatusBadge, type FilterDef } from "../../_ui";
+import { ActionMenu, Button, ConfirmDialog, EmptyState, ErrorState, FilterBar, IconButton, PageHeader, Skeleton, StatusBadge, type FilterDef, Can } from "../../_ui";
 import { useListQuery } from "../../_content/shared";
 import BannerForm, { CTA_TYPES, PLACEMENTS } from "./BannerForm";
 import { BannerThumb } from "./BannerPreview";
@@ -68,7 +68,7 @@ export default function BannersPage() {
 
   return (
     <>
-      <PageHeader title="Banners" description="Promo banners on the app's Home screen. The order here is the order customers see." actions={<><Button variant="secondary" onClick={() => adminDownload("/admin/content/banners", listQuery, "banners.csv")}>Export CSV</Button><Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setForm({ banner: null, placement: url.get("placement") || undefined })}>New banner</Button></>} />
+      <PageHeader title="Banners" description="Promo banners on the app's Home screen. The order here is the order customers see." actions={<><Button variant="secondary" onClick={() => adminDownload("/admin/content/banners", listQuery, "banners.csv")}>Export CSV</Button><Button perm="content:write" variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setForm({ banner: null, placement: url.get("placement") || undefined })}>New banner</Button></>} />
       <FilterBar filters={filters} values={url.params} onChange={url.set} search={{ placeholder: "Search title or subtitle…" }} />
       {!canReorder && <p className="mb-3 rounded-lg bg-[#FFF4D9] px-3 py-2 text-[12.5px] text-[#8A5A00]">Reordering is paused while you filter by status, city, switch or search. Clear those filters to move banners.</p>}
 
@@ -77,7 +77,7 @@ export default function BannersPage() {
       ) : !items ? (
         <div className="flex flex-col gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[92px] rounded-2xl" />)}</div>
       ) : items.length === 0 ? (
-        <div className="adm-card"><EmptyState title="No banners found" description="Try clearing the filters, or create the first banner." action={<Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setForm({ banner: null })}>New banner</Button>} /></div>
+        <div className="adm-card"><EmptyState title="No banners found" description="Try clearing the filters, or create the first banner." action={<Button perm="content:write" variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setForm({ banner: null })}>New banner</Button>} /></div>
       ) : (
         <div className={q.isFetching ? "opacity-80 transition-opacity" : "transition-opacity"}>
           {groups.map(([placement, group]) => (
@@ -103,15 +103,15 @@ export default function BannersPage() {
                           </div>
                         </div>
                       </div>
-                      <div className="flex shrink-0 items-center justify-end gap-1 border-t border-[#EEF2F0] pt-2 sm:border-0 sm:pt-0">
+                      <Can perm="content:write"><div className="flex shrink-0 items-center justify-end gap-1 border-t border-[#EEF2F0] pt-2 sm:border-0 sm:pt-0">
                         <IconButton label="Move up" size="sm" variant="secondary" disabled={!canReorder || i === 0 || reorder.loading} onClick={() => move(group, i, -1)}><ArrowUp className="h-4 w-4" /></IconButton>
                         <IconButton label="Move down" size="sm" variant="secondary" disabled={!canReorder || i === group.length - 1 || reorder.loading} onClick={() => move(group, i, 1)}><ArrowDown className="h-4 w-4" /></IconButton>
                         <ActionMenu items={[
                           { label: "Edit", icon: <Pencil />, onClick: () => setForm({ banner: b }) },
                           b.isActive ? { label: "Switch off", icon: <Ban />, onClick: () => toggle.mutate(b) } : { label: "Switch on", icon: <CheckCircle2 />, onClick: () => toggle.mutate(b) },
-                          { label: "Delete", icon: <Trash2 />, tone: "danger", separator: true, onClick: () => setDel(b) },
+                          { label: "Delete", icon: <Trash2 />, perm: "content:delete", tone: "danger", separator: true, onClick: () => setDel(b) },
                         ]} />
-                      </div>
+                      </div></Can>
                     </li>
                   );
                 })}

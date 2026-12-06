@@ -50,7 +50,7 @@ test.describe("admin: authentication", () => {
     expect(admin.token).toBeTruthy();
     await page.goto("/admin");
     await settle(page);
-    await page.getByRole("button", { name: "Owner menu" }).click();
+    await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("menuitem", { name: /log ?out|sign ?out/i }).click();
     await page.waitForURL(/\/admin\/login/);
     expect(await page.evaluate(() => localStorage.getItem("fb_admin_token"))).toBeNull();
@@ -213,9 +213,14 @@ test.describe("admin: kitchens", () => {
     await dlg.getByRole("button", { name: "Suspend kitchen" }).click();
     await expect(row).toContainText(/suspended/i);
 
-    const { kitchenLogin } = await import("../helpers/api");
-    const s = await kitchenLogin(k.phone);
-    expect(s.account.status).toBe("SUSPENDED");
+    // A suspended partner cannot sign in: 401 with a structured ACCOUNT_SUSPENDED body (reason + support).
+    const { newApi, OTP } = await import("../helpers/api");
+    const api = await newApi();
+    await api.post("partner/auth/otp/send", { data: { phone: k.phone } });
+    const blocked = await api.post("partner/auth/otp/verify", { data: { phone: k.phone, otp: OTP } });
+    expect(blocked.status()).toBe(401);
+    expect((await blocked.json()).code).toBe("ACCOUNT_SUSPENDED");
+    await api.dispose();
 
     await row.getByRole("button", { name: "Actions" }).click();
     await page.getByRole("menuitem", { name: /lift suspension/i }).click();

@@ -13,6 +13,7 @@ import { KitchenPicker, TextFilter, kitchenChipLabel } from "../../_ui/filters";
 import { KitchenLink } from "../../_ui/links";
 import { FoodMark, Rating, Thumb, initials } from "../../_ui/media";
 import { MealDrawer } from "./MealDrawer";
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
 import { useMealActions } from "./mealActions";
 
 const YES_NO = [
@@ -28,6 +29,7 @@ export default function MealsPage() {
   const cats = useAdminQuery("meals/categories", (signal) => catalogApi.categories(signal), { staleTime: 300_000 });
   const cuis = useAdminQuery("meals/cuisines", (signal) => catalogApi.cuisines(signal), { staleTime: 300_000 });
   const actions = useMealActions({ onDeleted: () => setOpen(null) });
+  const canWrite = useAdminAuth().can("catalog:write");
 
   const filters = useMemo<FilterDef[]>(
     () => [
@@ -107,7 +109,7 @@ export default function MealsPage() {
         header: "Available",
         cell: (m) => (
           <span onClick={(e) => e.stopPropagation()} className="inline-block">
-            <Switch checked={m.isAvailable} onChange={(on) => toggleAvailable(m, on)} id={`av-${m.id}`} ariaLabel={`${m.name} available`} />
+            <Switch perm="catalog:write" checked={m.isAvailable} onChange={(on) => toggleAvailable(m, on)} id={`av-${m.id}`} ariaLabel={`${m.name} available`} />
           </span>
         ),
       },
@@ -120,11 +122,13 @@ export default function MealsPage() {
             type="button"
             aria-label={m.isBestseller ? "Remove bestseller" : "Mark as bestseller"}
             aria-pressed={m.isBestseller}
+            disabled={!canWrite}
+            title={canWrite ? undefined : "Your role cannot do this"}
             onClick={(e) => {
               e.stopPropagation();
               toggleBest(m);
             }}
-            className="rounded-lg p-1.5 transition hover:bg-[#FFF4D9] active:scale-90"
+            className="rounded-lg p-1.5 transition hover:bg-[#FFF4D9] active:scale-90 disabled:cursor-not-allowed disabled:hover:bg-transparent"
           >
             <Star className={cn("h-[18px] w-[18px] transition", m.isBestseller ? "fill-[#F2A900] text-[#F2A900]" : "text-[#C5D1CC]")} />
           </button>
@@ -133,7 +137,7 @@ export default function MealsPage() {
       { id: "prepTimeMins", header: "Prep", sortable: true, defaultHidden: true, cell: (m) => (m.prepTimeMins ? `${m.prepTimeMins} min` : "—") },
       { id: "createdAt", header: "Created", sortable: true, defaultHidden: true, cell: (m) => <DateTime value={m.createdAt} relative /> },
     ],
-    [toggleAvailable, toggleBest],
+    [toggleAvailable, toggleBest, canWrite],
   );
 
   const rowActions = useCallback((m: MealRow) => actions.menu(m, [{ label: "Open details", icon: <ExternalLink />, onClick: () => setOpen(m.id) }]), [actions, setOpen]);

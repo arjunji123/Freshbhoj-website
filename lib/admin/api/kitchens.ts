@@ -147,9 +147,12 @@ export interface KitchenDetail {
     delivered: number;
     cancelled: number;
     inProgress: number;
+    /** Delivered revenue WITHOUT tips. */
     gmv: number;
+    /** Tips (pass-through to the kitchen) on delivered orders. */
+    tips?: number;
     avgOrderValue: number;
-    last30d: { orders: number; gmv: number };
+    last30d: { orders: number; gmv: number; tips?: number };
     byStatus: Record<string, number>;
   };
   ratingSummary: { rating: number; ratingCount: number; distribution: Record<string, number> };

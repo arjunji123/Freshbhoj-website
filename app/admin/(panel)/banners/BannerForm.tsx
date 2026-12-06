@@ -5,7 +5,7 @@ import { Check } from "lucide-react";
 import { adminGet } from "../../../../lib/admin/adminApi";
 import { useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { bannersApi, type Banner, type BannerCtaType, type BannerInput } from "../../../../lib/admin/api/growth";
-import { Button, Drawer, FormField, Input, Select, Switch, Textarea } from "../../_ui";
+import { Button, Drawer, FormField, Input, Select, Switch, Textarea, PermFieldset } from "../../_ui";
 import { cn } from "../../_ui/cn";
 import EntityPicker from "../../_content/EntityPicker";
 import { fromIstLocal, toIstLocal } from "../../_content/shared";
@@ -136,11 +136,11 @@ function Body({ banner, defaultPlacement, onClose }: { banner: Banner | null; de
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={save.loading}>Cancel</Button>
-          <Button variant="primary" onClick={submit} loading={save.loading} leftIcon={<Check className="h-4 w-4" />}>{banner ? "Save changes" : "Create banner"}</Button>
+          <Button perm="content:write" variant="primary" onClick={submit} loading={save.loading} leftIcon={<Check className="h-4 w-4" />}>{banner ? "Save changes" : "Create banner"}</Button>
         </>
       }
     >
-      <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
+      <PermFieldset perm="content:write"><form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
         <div className="-mx-5 -mt-4 sm:sticky sm:-top-4 sm:z-10 border-b border-[#E6ECE9] bg-[#F6F8F7]/95 px-5 py-4 backdrop-blur">
           <div className="mb-2 text-[11.5px] font-bold uppercase tracking-wide text-[#8A9791]">Live preview</div>
           <div className="mx-auto max-w-[400px]"><BannerPreview banner={previewBanner} /></div>
@@ -241,7 +241,7 @@ function Body({ banner, defaultPlacement, onClose }: { banner: Banner | null; de
           </FormField>
         </div>
         <Switch checked={f.isActive} onChange={(v) => set("isActive", v)} label="Active" description="Inactive banners are never shown, whatever their dates." />
-      </form>
+      </form></PermFieldset>
     </Drawer>
   );
 }

@@ -5,7 +5,7 @@ import { adminGet, adminPost } from "../../../../lib/admin/adminApi";
 import { useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { ACTIVE_ORDER_STATUSES, ORDER_STATUS_LABEL, type OrderDetail } from "../../../../lib/admin/api/orders";
 import { formatDateTime } from "../../../../lib/admin/format";
-import { Button, DateTime, Drawer, ErrorState, KeyValueGrid, Money, StatusBadge, Tabs, Timeline, cn, type TimelineItem } from "../../_ui";
+import { Button, DateTime, Drawer, ErrorState, KeyValueGrid, Money, StatusBadge, Tabs, Timeline, cn, type TimelineItem, Can } from "../../_ui";
 import { Block, DrawerSkeleton, Empty, KLink, Line, Note, ULink, pretty } from "../shared";
 import { canCancel, canRefund, nextStatus, type useOrderActions } from "./actions";
 import { FlagPills, OrderStatusBadge, PaymentBadge, orderFlags } from "./parts";
@@ -189,7 +189,7 @@ function Overview({ o, onAssign }: { o: OrderDetail; onAssign: () => void }) {
             <span className="text-[#8A9791]">Not assigned yet</span>
           )}
           {o.status !== "DELIVERED" && o.status !== "CANCELLED" && (
-            <div className="mt-2"><Button size="sm" variant="secondary" onClick={onAssign}>{o.deliveryPartner ? "Change partner" : "Assign partner"}</Button></div>
+            <Can perm="ops:write"><div className="mt-2"><Button size="sm" variant="secondary" onClick={onAssign}>{o.deliveryPartner ? "Change partner" : "Assign partner"}</Button></div></Can>
           )}
         </Block>
       </div>
@@ -259,8 +259,9 @@ function Bill({ o }: { o: OrderDetail }) {
         {b.coinsRedeemed > 0 && <Line label="FreshBhoj Coins" value={<>−<Money value={b.coinsRedeemed} /></>} tone="pos" />}
         <Line label="GST" value={<Money value={b.gst} />} />
         <Line label="Delivery fee" value={b.deliveryFee ? <Money value={b.deliveryFee} /> : "Free"} />
-        {!!b.tip && <Line label="Tip (goes to the kitchen in full)" value={<Money value={b.tip} />} />}
-        <Line label="Total" value={<Money value={b.total} />} strong />
+        {!!b.tip && <Line label="Tips (pass-through to kitchens)" value={<Money value={b.tip} />} />}
+        <Line label="Total paid by customer" value={<Money value={b.total} />} strong />
+        {!!b.tip && <Line label="Order revenue (excludes the tip)" value={<Money value={b.total - b.tip} />} tone="muted" />}
       </Block>
       <Block title="Payment">
         <Line label="Method" value={o.paymentMethod === "COD" ? "Cash on delivery" : o.paymentMethod} />
@@ -314,7 +315,7 @@ function Chat({ o }: { o: OrderDetail }) {
 function Notes({ o, onAdd }: { o: OrderDetail; onAdd: () => void }) {
   return (
     <div className="flex flex-col gap-3">
-      <Button variant="soft" onClick={onAdd} leftIcon={<StickyNote className="h-4 w-4" />} className="self-start">
+      <Button perm="orders:write" variant="soft" onClick={onAdd} leftIcon={<StickyNote className="h-4 w-4" />} className="self-start">
         Add note
       </Button>
       {o.notes.length === 0 ? (

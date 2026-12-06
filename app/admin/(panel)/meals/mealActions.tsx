@@ -34,9 +34,9 @@ export function useMealActions(opts: { onDeleted?: (m: MealLite) => void } = {})
 
   const menu = (m: MealLite, extra: MenuItem[] = []): MenuItem[] => [
     ...extra,
-    { label: m.isAvailable ? "Hide from customers" : "Make available", icon: m.isAvailable ? <EyeOff /> : <Eye />, separator: extra.length > 0, onClick: () => availability.mutate({ m, on: !m.isAvailable }) },
-    { label: m.isBestseller ? "Remove bestseller" : "Mark as bestseller", icon: <Star />, onClick: () => bestseller.mutate({ m, on: !m.isBestseller }) },
-    { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", separator: true, onClick: () => setDel(m) },
+    { label: m.isAvailable ? "Hide from customers" : "Make available", icon: m.isAvailable ? <EyeOff /> : <Eye />, perm: "catalog:write", separator: extra.length > 0, onClick: () => availability.mutate({ m, on: !m.isAvailable }) },
+    { label: m.isBestseller ? "Remove bestseller" : "Mark as bestseller", icon: <Star />, perm: "catalog:write", onClick: () => bestseller.mutate({ m, on: !m.isBestseller }) },
+    { label: "Delete permanently…", icon: <Trash2 />, perm: "catalog:delete", tone: "danger", separator: true, onClick: () => setDel(m) },
   ];
 
   const dialogs: ReactNode = (

@@ -61,15 +61,15 @@ export default function CouponsPage() {
   ], []);
   const actions = useCallback((c: Coupon) => [
     { label: "View details", icon: <Eye />, onClick: () => setViewId(c.id) },
-    { label: "Edit", icon: <Pencil />, onClick: () => setForm({ coupon: c }) },
-    c.isActive ? { label: "Deactivate", icon: <Ban />, onClick: () => toggle.mutate(c) } : { label: "Activate", icon: <CheckCircle2 />, onClick: () => toggle.mutate(c) },
-    { label: "Delete", icon: <Trash2 />, tone: "danger" as const, separator: true, onClick: () => setDel(c) },
+    { label: "Edit", icon: <Pencil />, perm: "content:write" as const, onClick: () => setForm({ coupon: c }) },
+    c.isActive ? { label: "Deactivate", icon: <Ban />, perm: "content:write" as const, onClick: () => toggle.mutate(c) } : { label: "Activate", icon: <CheckCircle2 />, perm: "content:write" as const, onClick: () => toggle.mutate(c) },
+    { label: "Delete", icon: <Trash2 />, perm: "content:delete" as const, tone: "danger" as const, separator: true, onClick: () => setDel(c) },
   ], [toggle]);
 
   const status = url.get("status") || "all";
   return (
     <>
-      <PageHeader title="Coupons" description="Discount codes, who used them and what they cost." actions={<Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setForm({ coupon: null })}>New coupon</Button>} />
+      <PageHeader title="Coupons" description="Discount codes, who used them and what they cost." actions={<Button perm="content:write" variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setForm({ coupon: null })}>New coupon</Button>} />
       <Tabs items={TABS} value={status} onChange={(id) => url.set({ status: id === "all" ? null : id })} className="mb-3" ariaLabel="Coupon status" />
       <FilterBar filters={FILTERS} values={url.params} onChange={url.set} search={{ placeholder: "Search code or title…" }} actions={<MoreFilters fields={ADV} values={url.params} onChange={url.set} count={chips.length} />} />
       <AdvChips chips={chips} />
@@ -79,7 +79,7 @@ export default function CouponsPage() {
         sort={sort} onSortChange={onSortChange} onRowClick={(c) => setViewId(c.id)} rowActions={actions}
         onExport={() => adminDownload("/admin/content/coupons", query, "coupons.csv")} storageKey="coupons"
         emptyTitle="No coupons found" emptyDescription="Try another status or clear the filters, or create a new coupon."
-        emptyAction={<Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setForm({ coupon: null })}>New coupon</Button>}
+        emptyAction={<Button perm="content:write" variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setForm({ coupon: null })}>New coupon</Button>}
       />
       <CouponDrawer id={viewId} onClose={() => setViewId(null)} onEdit={(c) => { setViewId(null); setForm({ coupon: c }); }} onDelete={setDel} />
       <CouponForm open={!!form} coupon={form?.coupon ?? null} onClose={() => setForm(null)} onSaved={(c) => { setForm(null); setViewId(c.id); }} />

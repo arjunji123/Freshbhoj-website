@@ -278,6 +278,13 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const { can, me } = useAdminAuth();
   // Direct URL to a page this role cannot open: say so instead of showing a wall of 403 toasts.
   const blocked = !!me && !!item?.perm && !can(item.perm);
+  // Until /me answers we do not know the role: hold the page back (no 403 flash for restricted roles). Fail open after 4s.
+  const [meWaited, setMeWaited] = useState(false);
+  useEffect(() => {
+    if (me) return;
+    const t = setTimeout(() => setMeWaited(true), 4000);
+    return () => clearTimeout(t);
+  }, [me]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -359,7 +366,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         </header>
         <main id="adm-main" className="mx-auto w-full max-w-[1480px] px-3 py-5 sm:px-5 sm:py-6 lg:px-8">
           <div key={pathname} className="adm-rise">
-            {blocked ? <NoAccess what={item?.label} role={me?.role} /> : children}
+            {!me && !meWaited ? <div className="grid min-h-[40dvh] place-items-center" role="status" aria-label="Loading"><span className="adm-spin h-6 w-6 rounded-full border-2 border-[#12865F]/20 border-t-[#12865F]" /></div> : blocked ? <NoAccess what={item?.label} role={me?.role} /> : children}
           </div>
         </main>
       </div>

@@ -59,7 +59,7 @@ export default function FssaiDrawer({ id, onClose }: { id: string | null; onClos
     invalidate: ["content/fssai"],
   });
   const d = q.data && q.data.id === id ? q.data : undefined;
-  const can = (t: FssaiTarget) => !!d && FROM[t].includes(d.status);
+  const reachable = (t: FssaiTarget) => !!d && FROM[t].includes(d.status);
 
   const timeline: TimelineItem[] = d ? ([
     { title: "Request created", time: d.createdAt, tone: "gray" as const },
@@ -74,12 +74,12 @@ export default function FssaiDrawer({ id, onClose }: { id: string | null; onClos
     <Drawer
       open={!!id} onClose={onClose} width="lg" title={d?.account.kitchen?.name ?? "FSSAI request"} description={d ? `${d.account.ownerName || "Owner"} · ${d.account.phone}` : undefined}
       headerExtra={d && <FssaiBadge status={d.status} />}
-      footer={d && (can("REJECTED") || can("APPROVED") || can("APPLICATION_FILED") || can("GOVT_REVIEW_IN_PROGRESS")) && (
+      footer={d && (reachable("REJECTED") || reachable("APPROVED") || reachable("APPLICATION_FILED") || reachable("GOVT_REVIEW_IN_PROGRESS")) && (
         <>
-          {can("REJECTED") && <Button variant="dangerSoft" leftIcon={<XCircle className="h-4 w-4" />} className="mr-auto" onClick={() => setAction("REJECTED")}>Reject</Button>}
-          {can("APPLICATION_FILED") && <Button variant="secondary" leftIcon={<Send className="h-4 w-4" />} onClick={() => setAction("APPLICATION_FILED")}>Mark as filed</Button>}
-          {can("GOVT_REVIEW_IN_PROGRESS") && <Button variant="secondary" leftIcon={<Gavel className="h-4 w-4" />} onClick={() => setAction("GOVT_REVIEW_IN_PROGRESS")}>Govt review started</Button>}
-          {can("APPROVED") && <Button variant="primary" leftIcon={<BadgeCheck className="h-4 w-4" />} onClick={() => setAction("APPROVED")}>Approve</Button>}
+          {reachable("REJECTED") && <Button perm="support:write" variant="dangerSoft" leftIcon={<XCircle className="h-4 w-4" />} className="mr-auto" onClick={() => setAction("REJECTED")}>Reject</Button>}
+          {reachable("APPLICATION_FILED") && <Button perm="support:write" variant="secondary" leftIcon={<Send className="h-4 w-4" />} onClick={() => setAction("APPLICATION_FILED")}>Mark as filed</Button>}
+          {reachable("GOVT_REVIEW_IN_PROGRESS") && <Button perm="support:write" variant="secondary" leftIcon={<Gavel className="h-4 w-4" />} onClick={() => setAction("GOVT_REVIEW_IN_PROGRESS")}>Govt review started</Button>}
+          {reachable("APPROVED") && <Button perm="support:write" variant="primary" leftIcon={<BadgeCheck className="h-4 w-4" />} onClick={() => setAction("APPROVED")}>Approve</Button>}
         </>
       )}
     >
@@ -147,7 +147,7 @@ function ApproveBody({ onClose, onSubmit, busy }: { onClose: () => void; onSubmi
   };
   return (
     <Modal open onClose={busy ? () => {} : onClose} title="Approve FSSAI request" description="The licence number is saved on the kitchen's public profile and the partner is notified."
-      footer={<><Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button><Button variant="primary" loading={busy} onClick={submit} leftIcon={<BadgeCheck className="h-4 w-4" />}>Approve</Button></>}>
+      footer={<><Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button><Button perm="support:write" variant="primary" loading={busy} onClick={submit} leftIcon={<BadgeCheck className="h-4 w-4" />}>Approve</Button></>}>
       <form className="flex flex-col gap-4" noValidate onSubmit={(ev) => { ev.preventDefault(); void submit(); }}>
         <FormField label="Licence number" required error={touched ? e.lic : undefined}>{({ id, invalid }) => <Input id={id} invalid={invalid} value={lic} maxLength={40} onChange={(x) => setLic(x.target.value)} className="font-mono" placeholder="14-digit FSSAI number" data-autofocus />}</FormField>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

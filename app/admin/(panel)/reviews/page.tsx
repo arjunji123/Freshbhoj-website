@@ -1,14 +1,13 @@
 "use client";
 
-import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
 import { useCallback, useMemo, useState } from "react";
-import { BadgeCheck, Eye, EyeOff, ExternalLink, MoreHorizontal, ThumbsUp, Trash2, X } from "lucide-react";
+import { BadgeCheck, Eye, EyeOff, ExternalLink, ThumbsUp, Trash2, X } from "lucide-react";
 import { adminDownload, type Paged } from "../../../../lib/admin/adminApi";
 import { useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { useListState } from "../../../../lib/admin/useListState";
 import { contentApi, type KitchenRating, type ReviewDetail, type ReviewRow } from "../../../../lib/admin/api/content";
 import { prettyPhone } from "../../../../lib/admin/text";
-import { Button, Card, ConfirmDialog, DataTable, DateTime, Drawer, ErrorState, FilterBar, KeyValueGrid, MenuList, Money, PageHeader, Popover, StatusBadge, type Column, type FilterDef, type MenuItem } from "../../_ui";
+import { Card, ConfirmDialog, DataTable, DateTime, Drawer, ErrorState, FilterBar, KeyValueGrid, Money, PageHeader, StatusBadge, type Column, type FilterDef, type MenuItem, ActionsPopover } from "../../_ui";
 import { Callout, DrawerSkeleton, Section } from "../../_ui/detail";
 import { EntityActivity } from "../../_ui/EntityActivity";
 import { StatTabs } from "../../_ui/StatTabs";
@@ -31,9 +30,6 @@ export default function ReviewsPage() {
   const { url, openId, setOpen } = ls;
   const list = useAdminQuery<Paged<ReviewRow>>(`reviews?${ls.key}`, (signal) => contentApi.reviews(ls.query, signal));
   const [act, setAct] = useState<Act | null>(null);
-  const { can } = useAdminAuth();
-  const canHide = can("moderation:hide");
-  const canDelete = can("moderation:delete");
 
   const hide = useAdminMutation((v: { r: ReviewRow; hidden: boolean; reason?: string }) => contentApi.hideReview(v.r.id, v.hidden, v.reason), {
     successMessage: (res, v) => `${v.hidden ? "Review hidden." : "Review visible again."}${ratingNote(v.r.kitchen.name, res.kitchenRating)}`,
@@ -48,12 +44,12 @@ export default function ReviewsPage() {
   const menu = useCallback(
     (r: ReviewRow, extra: MenuItem[] = []): MenuItem[] => [
       ...extra,
-      { label: "Hide review…", icon: <EyeOff />, hidden: !canHide || r.isHidden, separator: extra.length > 0, onClick: () => setAct({ kind: "hide", r }) },
-      { label: "Unhide review", icon: <Eye />, hidden: !canHide || !r.isHidden, separator: extra.length > 0, onClick: () => hide.mutate({ r, hidden: false }) },
-      { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", hidden: !canDelete, separator: true, onClick: () => setAct({ kind: "delete", r }) },
+      { label: "Hide review…", icon: <EyeOff />, perm: "moderation:hide", hidden: r.isHidden, separator: extra.length > 0, onClick: () => setAct({ kind: "hide", r }) },
+      { label: "Unhide review", icon: <Eye />, perm: "moderation:hide", hidden: !r.isHidden, separator: extra.length > 0, onClick: () => hide.mutate({ r, hidden: false }) },
+      { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", perm: "moderation:delete", separator: true, onClick: () => setAct({ kind: "delete", r }) },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [hide.mutate, canHide, canDelete],
+    [hide.mutate],
   );
 
   const columns = useMemo<Column<ReviewRow>[]>(
@@ -171,17 +167,7 @@ function ReviewDrawer({ id, onClose, menu }: { id: string | null; onClose: () =>
       description={d ? `${d.user.fullName || "Customer"} on ${d.kitchen.name}` : undefined}
       headerExtra={
         d && (
-          <Popover
-            label="Review actions"
-            width={230}
-            trigger={({ toggle, ref, props }) => (
-              <Button ref={ref} size="sm" variant="secondary" onClick={toggle} rightIcon={<MoreHorizontal className="h-4 w-4" />} {...props}>
-                Actions
-              </Button>
-            )}
-          >
-            {(close) => <MenuList close={close} items={menu(d)} />}
-          </Popover>
+          <ActionsPopover label="Review actions" width={230} items={menu(d)} />
         )
       }
     >

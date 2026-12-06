@@ -1,14 +1,13 @@
 "use client";
 
-import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
 import { useCallback, useMemo, useState } from "react";
-import { ExternalLink, Image as ImageIcon, MoreHorizontal, Trash2, Video, XCircle } from "lucide-react";
+import { ExternalLink, Image as ImageIcon, Trash2, Video, XCircle } from "lucide-react";
 import { adminDownload, type Paged } from "../../../../lib/admin/adminApi";
 import { useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { useListState } from "../../../../lib/admin/useListState";
 import { contentApi, type StoryDetail, type StoryRow } from "../../../../lib/admin/api/content";
 import { formatNumber } from "../../../../lib/admin/format";
-import { Button, Card, ConfirmDialog, DataTable, DateTime, Drawer, ErrorState, FilterBar, KeyValueGrid, MenuList, PageHeader, Popover, StatusBadge, type Column, type FilterDef, type MenuItem } from "../../_ui";
+import { Card, ConfirmDialog, DataTable, DateTime, Drawer, ErrorState, FilterBar, KeyValueGrid, PageHeader, StatusBadge, type Column, type FilterDef, type MenuItem, ActionsPopover } from "../../_ui";
 import { Callout, DrawerSkeleton, MiniStat, MiniStatGrid, Section } from "../../_ui/detail";
 import { EntityActivity } from "../../_ui/EntityActivity";
 import { StatTabs } from "../../_ui/StatTabs";
@@ -36,9 +35,6 @@ export default function StoriesPage() {
   const { url, openId, setOpen } = ls;
   const list = useAdminQuery<Paged<StoryRow>>(`stories?${ls.key}`, (signal) => contentApi.stories(ls.query, signal));
   const [act, setAct] = useState<Act | null>(null);
-  const { can } = useAdminAuth();
-  const canHide = can("moderation:hide");
-  const canDelete = can("moderation:delete");
 
   const remove = useAdminMutation((v: { s: StoryRow; reason: string }) => contentApi.removeStory(v.s.id, v.reason), { successMessage: "Story taken down", invalidate: ["stories"] });
   const del = useAdminMutation((s: StoryRow) => contentApi.deleteStory(s.id), {
@@ -50,10 +46,10 @@ export default function StoriesPage() {
   const menu = useCallback(
     (s: StoryRow, extra: MenuItem[] = []): MenuItem[] => [
       ...extra,
-      { label: "Take down…", icon: <XCircle />, hidden: !canHide || !s.isActive, separator: extra.length > 0, onClick: () => setAct({ kind: "remove", s }) },
-      { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", hidden: !canDelete, separator: true, onClick: () => setAct({ kind: "delete", s }) },
+      { label: "Take down…", icon: <XCircle />, perm: "moderation:hide", hidden: !s.isActive, separator: extra.length > 0, onClick: () => setAct({ kind: "remove", s }) },
+      { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", perm: "moderation:delete", separator: true, onClick: () => setAct({ kind: "delete", s }) },
     ],
-    [canHide, canDelete],
+    [],
   );
 
   const columns = useMemo<Column<StoryRow>[]>(
@@ -156,17 +152,7 @@ function StoryDrawer({ id, onClose, menu }: { id: string | null; onClose: () => 
       description={d?.kitchen.name}
       headerExtra={
         d && (
-          <Popover
-            label="Story actions"
-            width={230}
-            trigger={({ toggle, ref, props }) => (
-              <Button ref={ref} size="sm" variant="secondary" onClick={toggle} rightIcon={<MoreHorizontal className="h-4 w-4" />} {...props}>
-                Actions
-              </Button>
-            )}
-          >
-            {(close) => <MenuList close={close} items={menu(d)} />}
-          </Popover>
+          <ActionsPopover label="Story actions" width={230} items={menu(d)} />
         )
       }
     >

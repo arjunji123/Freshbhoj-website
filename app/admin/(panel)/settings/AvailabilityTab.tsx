@@ -140,7 +140,7 @@ function AvailabilityForm({ data, onSaved }: { data: AppAvailabilityResponse; on
           </span>
           <span className="flex shrink-0 gap-2">
             <Button size="sm" onClick={() => { setForm(toForm(q.data.settings)); setShown(false); }} disabled={save.loading}>Discard</Button>
-            <Button size="sm" variant="primary" leftIcon={<Save className="h-4 w-4" />} loading={save.loading} onClick={() => void onSave()}>Save changes</Button>
+            <Button perm="platform:write" size="sm" variant="primary" leftIcon={<Save className="h-4 w-4" />} loading={save.loading} onClick={() => void onSave()}>Save changes</Button>
           </span>
         </div>
       )}

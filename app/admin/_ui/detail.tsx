@@ -45,7 +45,7 @@ export function Callout({ tone = "info", title, children, actions }: { tone?: "i
         {title && <div className="font-bold">{title}</div>}
         {children && <div className={cn("leading-relaxed", !!title && "mt-0.5 opacity-90")}>{children}</div>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap gap-2 empty:hidden">{actions}</div>}
     </div>
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 
-import { Heart, MessageCircle, MoreHorizontal, Share2 } from "lucide-react";
+import { Heart, MessageCircle, Share2 } from "lucide-react";
 import { useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { contentApi, type ReelDetail, type ReelRow } from "../../../../lib/admin/api/content";
 import { formatNumber } from "../../../../lib/admin/format";
-import { Button, Card, DateTime, Drawer, ErrorState, KeyValueGrid, MenuList, Money, Popover, StatusBadge, type MenuItem } from "../../_ui";
+import { Card, DateTime, Drawer, ErrorState, KeyValueGrid, Money, StatusBadge, type MenuItem, ActionsPopover } from "../../_ui";
 import { Callout, DrawerSkeleton, MiniStat, MiniStatGrid, Section } from "../../_ui/detail";
 import { EntityActivity } from "../../_ui/EntityActivity";
 import { KitchenLink, MealLink } from "../../_ui/links";
@@ -32,17 +32,7 @@ export function ReelDrawer({ id, onClose, menu }: { id: string | null; onClose: 
       description={d?.kitchen.name}
       headerExtra={
         d && (
-          <Popover
-            label="Reel actions"
-            width={230}
-            trigger={({ toggle, ref, props }) => (
-              <Button ref={ref} size="sm" variant="secondary" onClick={toggle} rightIcon={<MoreHorizontal className="h-4 w-4" />} {...props}>
-                Actions
-              </Button>
-            )}
-          >
-            {(close) => <MenuList close={close} items={menu(d)} />}
-          </Popover>
+          <ActionsPopover label="Reel actions" width={230} items={menu(d)} />
         )
       }
     >

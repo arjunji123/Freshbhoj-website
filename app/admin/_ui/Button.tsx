@@ -4,6 +4,8 @@ import Link from "next/link";
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "./cn";
+import { usePerm } from "./Can";
+import type { AdminPerm } from "../../../lib/admin/permissions";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "soft" | "dangerSoft";
 export type ButtonSize = "sm" | "md" | "lg";
@@ -31,12 +33,18 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
   fullWidth?: boolean;
+  /** Permission this control needs (`"content:write"`). Missing => hidden (or disabled with a tooltip when `permMode="disable"`). */
+  perm?: AdminPerm;
+  permMode?: "hide" | "disable";
 }
 
 export const buttonClass = (variant: ButtonVariant = "secondary", size: ButtonSize = "md", extra?: string) =>
   cn("inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-semibold transition-[background-color,border-color,transform,box-shadow] duration-150 active:scale-[.98] disabled:pointer-events-none disabled:opacity-50", VARIANT[variant], SIZE[size], extra);
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant = "secondary", size = "md", loading, href, leftIcon, rightIcon, fullWidth, className, children, disabled, type = "button", ...rest }, ref) {
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant = "secondary", size = "md", loading, href, leftIcon, rightIcon, fullWidth, className, children, disabled: disabledProp, type = "button", perm, permMode = "hide", title, ...rest }, ref) {
+  const gate = usePerm(perm);
+  if (!gate.allowed && permMode === "hide") return null;
+  const disabled = disabledProp || !gate.allowed;
   const cls = buttonClass(variant, size, cn(fullWidth && "w-full", className));
   const inner = (
     <>
@@ -53,7 +61,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     );
   }
   return (
-    <button ref={ref} type={type} disabled={disabled || loading} aria-busy={loading || undefined} className={cls} {...rest}>
+    <button ref={ref} type={type} title={gate.deniedTitle ?? title} data-perm-denied={gate.allowed ? undefined : perm} disabled={disabled || loading} aria-busy={loading || undefined} className={cls} {...rest}>
       {inner}
     </button>
   );
@@ -63,14 +71,19 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
   label: string;
   variant?: "ghost" | "secondary";
   size?: "sm" | "md";
+  perm?: AdminPerm;
+  permMode?: "hide" | "disable";
 }
-export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton({ label, variant = "ghost", size = "md", className, children, type = "button", ...rest }, ref) {
+export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton({ label, variant = "ghost", size = "md", className, children, type = "button", perm, permMode = "hide", disabled, ...rest }, ref) {
+  const gate = usePerm(perm);
+  if (!gate.allowed && permMode === "hide") return null;
   return (
     <button
       ref={ref}
       type={type}
       aria-label={label}
-      title={label}
+      title={gate.deniedTitle ?? label}
+      disabled={disabled || !gate.allowed}
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-lg text-[#3D4D47] transition duration-150 active:scale-95 disabled:opacity-50",
         size === "sm" ? "h-8 w-8" : "h-9 w-9",

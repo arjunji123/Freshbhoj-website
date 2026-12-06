@@ -38,8 +38,8 @@ export default function HistoryTab({ onCompose }: { onCompose: () => void }) {
   );
 
   const actions = (b: Broadcast): MenuItem[] => [
-    { label: "Send now", icon: <Send className="h-4 w-4" />, hidden: b.status !== "SCHEDULED", onClick: () => setSendId(b) },
-    { label: "Cancel", icon: <Ban className="h-4 w-4" />, tone: "danger", hidden: b.status !== "SCHEDULED", onClick: () => setCancelId(b) },
+    { label: "Send now", icon: <Send className="h-4 w-4" />, perm: "content:write", hidden: b.status !== "SCHEDULED", onClick: () => setSendId(b) },
+    { label: "Cancel", icon: <Ban className="h-4 w-4" />, perm: "content:write", tone: "danger", hidden: b.status !== "SCHEDULED", onClick: () => setCancelId(b) },
   ];
 
   const s = q.data?.summary;
@@ -70,7 +70,7 @@ export default function HistoryTab({ onCompose }: { onCompose: () => void }) {
         rowActions={actions}
         emptyTitle="No broadcasts yet"
         emptyDescription="Compose your first announcement to customers or kitchen partners."
-        emptyAction={<Button onClick={onCompose}>Compose a broadcast</Button>}
+        emptyAction={<Button perm="content:write" onClick={onCompose}>Compose a broadcast</Button>}
         storageKey="broadcasts"
       />
 

@@ -3,6 +3,8 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "./cn";
+import { usePerm } from "./Can";
+import type { AdminPerm } from "../../../lib/admin/permissions";
 
 const FIELD = "w-full rounded-lg border bg-white text-[13.5px] text-[#0F1F1A] placeholder:text-[#9AA7A1] transition-[border-color,box-shadow] duration-150 disabled:bg-[#F6F8F7] disabled:text-[#8A9791]";
 const FIELD_OK = "border-[#DDE5E1] hover:border-[#C5D1CC] focus:border-[#12865F] focus:outline-none focus:ring-[3px] focus:ring-[#12865F]/15";
@@ -101,8 +103,12 @@ export interface SwitchProps {
   id?: string;
   /** Accessible name when there is no visible label/description. */
   ariaLabel?: string;
+  /** Permission needed to flip it; without it the switch stays visible but is disabled with a tooltip. */
+  perm?: AdminPerm;
 }
-export function Switch({ checked, onChange, label, description, disabled, id, ariaLabel }: SwitchProps) {
+export function Switch({ checked, onChange, label, description, disabled: disabledProp, id, ariaLabel, perm }: SwitchProps) {
+  const gate = usePerm(perm);
+  const disabled = disabledProp || !gate.allowed;
   const auto = useId();
   const sid = id ?? auto;
   return (
@@ -114,6 +120,8 @@ export function Switch({ checked, onChange, label, description, disabled, id, ar
         aria-checked={checked}
         aria-label={!label && !description ? ariaLabel : undefined}
         disabled={disabled}
+        title={gate.deniedTitle}
+        data-perm-denied={gate.allowed ? undefined : perm}
         onClick={() => onChange(!checked)}
         className={cn("relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors duration-200 disabled:opacity-50", checked ? "bg-[#12865F]" : "bg-[#CFD9D5]")}
       >

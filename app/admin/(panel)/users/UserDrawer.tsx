@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
-import { Coins, Lock, MoreHorizontal, Save, Smartphone, Wallet } from "lucide-react";
+import { Coins, Lock, Save, Smartphone, Wallet } from "lucide-react";
 import { useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { usersApi, type UpdateUserBody, type UserDetail } from "../../../../lib/admin/api/users";
 import { humanize, prettyPhone } from "../../../../lib/admin/text";
-import { Button, Card, DateTime, Drawer, EmptyState, ErrorState, FormField, Input, KeyValueGrid, MenuList, Modal, Money, Popover, StatusBadge, Tabs, Textarea, type TabItem } from "../../_ui";
+import { Button, Card, DateTime, Drawer, EmptyState, ErrorState, FormField, Input, KeyValueGrid, Modal, Money, StatusBadge, Tabs, Textarea, type TabItem, ActionsPopover } from "../../_ui";
 import { Callout, DrawerSkeleton, MiniStat, MiniStatGrid, Section } from "../../_ui/detail";
 import { UserLedger } from "./UserLedger";
 import { EntityActivity } from "../../_ui/EntityActivity";
@@ -48,17 +48,7 @@ export function UserDrawer({ id, onClose, actions }: { id: string | null; onClos
       description={d ? prettyPhone(d.profile.phone) : undefined}
       headerExtra={
         lite && (
-          <Popover
-            label="Customer actions"
-            width={230}
-            trigger={({ toggle, ref, props }) => (
-              <Button ref={ref} size="sm" variant="secondary" onClick={toggle} rightIcon={<MoreHorizontal className="h-4 w-4" />} {...props}>
-                Actions
-              </Button>
-            )}
-          >
-            {(close) => <MenuList close={close} items={actions.menu(lite)} />}
-          </Popover>
+          <ActionsPopover label="Customer actions" width={230} items={actions.menu(lite)} />
         )
       }
     >
@@ -120,7 +110,7 @@ function Header({ d, actions }: { d: UserDetail; actions: Actions }) {
           tone="danger"
           title="This customer is banned"
           actions={
-            <Button size="sm" variant="secondary" onClick={() => actions.request("unban", lite)}>
+            <Button perm="users:write" size="sm" variant="secondary" onClick={() => actions.request("unban", lite)}>
               Unban
             </Button>
           }
@@ -137,7 +127,9 @@ function ProfileTab({ d }: { d: UserDetail }) {
   const p = d.profile;
   const [f, setF] = useState({ fullName: p.fullName ?? "", email: p.email ?? "", city: p.city ?? "", state: p.state ?? "", pincode: p.pincode ?? "" });
   const [err, setErr] = useState<string | null>(null);
-  const locked = p.status === "DELETED";
+  const { can: canDo } = useAdminAuth();
+  // Read-only roles see the same fields, disabled.
+  const locked = p.status === "DELETED" || !canDo("users:write");
   const save = useAdminMutation((b: UpdateUserBody) => usersApi.update(p.id, b), {
     successMessage: "Profile saved",
     invalidate: ["users"],
@@ -157,7 +149,7 @@ function ProfileTab({ d }: { d: UserDetail }) {
     <div className="space-y-4">
       <MiniStatGrid>
         <MiniStat label="Orders" value={d.orders.total} />
-        <MiniStat label="Total spent" value={<Money value={d.orders.totalSpent} />} />
+        <MiniStat label="Total spent (excl. tips)" value={<Money value={d.orders.totalSpent} />} />
         <MiniStat label="Wallet" value={<Money value={d.wallet.balanceRs} />} />
         <MiniStat label="Coins" value={d.coins.balance} />
         <MiniStat label="Reviews" value={d.reviewsCount} />
@@ -174,7 +166,7 @@ function ProfileTab({ d }: { d: UserDetail }) {
         <Section
           title="Profile"
           actions={
-            <Button type="submit" size="sm" variant="primary" leftIcon={<Save className="h-4 w-4" />} loading={save.loading} disabled={!dirty || !!bad || locked}>
+            <Button perm="users:write" type="submit" size="sm" variant="primary" leftIcon={<Save className="h-4 w-4" />} loading={save.loading} disabled={!dirty || !!bad || locked}>
               Save
             </Button>
           }
@@ -229,7 +221,7 @@ function OrdersTab({ d }: { d: UserDetail }) {
         <MiniStat label="Delivered" value={o.delivered} tone="good" />
         <MiniStat label="Cancelled" value={o.cancelled} tone={o.cancelled ? "warn" : "default"} />
         <MiniStat label="In progress" value={o.inProgress} />
-        <MiniStat label="Total spent" value={<Money value={o.totalSpent} />} />
+        <MiniStat label="Total spent (excl. tips)" value={<Money value={o.totalSpent} />} />
         <MiniStat label="Avg order value" value={<Money value={o.avgOrderValue} />} />
       </MiniStatGrid>
       <Section title="Recent orders" actions={<Link href={`/admin/orders?userId=${d.profile.id}`} className="text-[13px] font-semibold text-[#12865F] hover:underline">All orders</Link>}>
@@ -262,9 +254,7 @@ function OrdersTab({ d }: { d: UserDetail }) {
 
 function WalletTab({ d }: { d: UserDetail }) {
   const [dlg, setDlg] = useState<"wallet" | "coins" | null>(null);
-  const { can } = useAdminAuth();
   const locked = d.profile.status === "DELETED";
-  const money = can("users:money");
   const w = d.wallet;
   return (
     <div className="space-y-4">
@@ -275,22 +265,18 @@ function WalletTab({ d }: { d: UserDetail }) {
           </div>
           <div className="mt-1 text-[26px] font-bold tabular-nums"><Money value={w.balanceRs} /></div>
           {w.pendingWithdrawals > 0 && <div className="text-[12.5px] text-[#8A5A00]">{w.pendingWithdrawals} withdrawal(s) pending</div>}
-          {money && (
-            <Button size="sm" className="mt-3" onClick={() => setDlg("wallet")} disabled={locked}>
-              Adjust wallet
-            </Button>
-          )}
+          <Button perm="users:money" size="sm" className="mt-3" onClick={() => setDlg("wallet")} disabled={locked}>
+            Adjust wallet
+          </Button>
         </div>
         <div className="rounded-xl border border-[#E6ECE9] bg-[#FAFCFB] p-4">
           <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-[#8A9791]">
             <Coins className="h-4 w-4" /> FreshBhoj Coins
           </div>
           <div className="mt-1 text-[26px] font-bold tabular-nums">{d.coins.balance.toLocaleString("en-IN")}</div>
-          {money && (
-            <Button size="sm" className="mt-3" onClick={() => setDlg("coins")} disabled={locked}>
-              Adjust coins
-            </Button>
-          )}
+          <Button perm="users:money" size="sm" className="mt-3" onClick={() => setDlg("coins")} disabled={locked}>
+            Adjust coins
+          </Button>
         </div>
       </div>
       <UserLedger userId={d.profile.id} kind="wallet" />

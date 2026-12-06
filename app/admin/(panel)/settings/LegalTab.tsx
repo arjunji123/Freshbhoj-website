@@ -90,9 +90,9 @@ function EditorForm({ docKey, doc, refetch }: { docKey: string; doc: LegalDoc; r
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex gap-2">
               {dirty && <Button size="sm" variant="ghost" leftIcon={<Undo2 className="h-4 w-4" />} onClick={() => { setTitle(doc.title); setBody(doc.body); }}>Discard changes</Button>}
-              {doc.edited && <Button size="sm" variant="dangerSoft" leftIcon={<RotateCcw className="h-4 w-4" />} onClick={() => setConfirmReset(true)}>Use built-in text</Button>}
+              {doc.edited && <Button perm="platform:delete" size="sm" variant="dangerSoft" leftIcon={<RotateCcw className="h-4 w-4" />} onClick={() => setConfirmReset(true)}>Use built-in text</Button>}
             </div>
-            <Button variant="primary" leftIcon={<Save className="h-4 w-4" />} loading={save.loading} disabled={!dirty || !!errs.title || !!errs.body} onClick={() => save.mutate({ t: title.trim(), b: body, ver: doc.version })}>
+            <Button perm="platform:write" variant="primary" leftIcon={<Save className="h-4 w-4" />} loading={save.loading} disabled={!dirty || !!errs.title || !!errs.body} onClick={() => save.mutate({ t: title.trim(), b: body, ver: doc.version })}>
               Save and publish
             </Button>
           </div>
@@ -111,7 +111,7 @@ function EditorForm({ docKey, doc, refetch }: { docKey: string; doc: LegalDoc; r
                   <div className="font-semibold">Version {r.version}{r.version === doc.version && <span className="ml-1.5 rounded-full bg-[#E6F6EF] px-2 py-0.5 text-[11px] text-[#0C6446]">live</span>}</div>
                   <div className="truncate text-[12px] text-[#8A9791]">{formatDateTime(r.createdAt)}</div>
                 </div>
-                {r.version !== doc.version && <Button size="sm" variant="secondary" disabled={dirty} title={dirty ? "Save or discard your edits first" : undefined} onClick={() => setRestoreId(r.id)}>Restore</Button>}
+                {r.version !== doc.version && <Button perm="platform:write" size="sm" variant="secondary" disabled={dirty} title={dirty ? "Save or discard your edits first" : undefined} onClick={() => setRestoreId(r.id)}>Restore</Button>}
               </li>
             ))}
           </ul>

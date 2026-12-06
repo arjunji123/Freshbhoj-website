@@ -83,19 +83,19 @@ export default function OrdersPage() {
     ],
     [],
   );
-  const { open: openAction, write: canWrite, refund: canMoney } = actions;
+  const { open: openAction } = actions;
   const rowActions = useCallback(
     (o: OrderRow) => {
       const next = nextStatus(o.status);
       return [
         { label: "View details", icon: <Eye />, onClick: () => setOpen(o.id) },
-        { label: next ? `Mark ${ORDER_STATUS_LABEL[next].toLowerCase()}` : "Mark next step", icon: <CheckCheck />, hidden: !canWrite || !next, onClick: () => openAction("advance", o) },
-        { label: "Refund…", icon: <CircleDollarSign />, hidden: !canMoney || !canRefund(o), onClick: () => openAction("refund", o) },
-        { label: "Add note", icon: <MessageSquarePlus />, hidden: !canWrite, onClick: () => openAction("note", o) },
-        { label: "Cancel order…", icon: <Ban />, tone: "danger" as const, separator: true, hidden: !canWrite || !canCancel(o.status), onClick: () => openAction("cancel", o) },
+        { label: next ? `Mark ${ORDER_STATUS_LABEL[next].toLowerCase()}` : "Mark next step", icon: <CheckCheck />, perm: "orders:write" as const, hidden: !next, onClick: () => openAction("advance", o) },
+        { label: "Refund…", icon: <CircleDollarSign />, perm: "orders:money" as const, hidden: !canRefund(o), onClick: () => openAction("refund", o) },
+        { label: "Add note", icon: <MessageSquarePlus />, perm: "orders:write" as const, onClick: () => openAction("note", o) },
+        { label: "Cancel order…", icon: <Ban />, tone: "danger" as const, separator: true, perm: "orders:write" as const, hidden: !canCancel(o.status), onClick: () => openAction("cancel", o) },
       ];
     },
-    [openAction, setOpen, canWrite, canMoney],
+    [openAction, setOpen],
   );
 
   const promote = useAdminMutation(() => adminPost<{ checked: number; promoted: number; cancelled: number; skipped: number }>("/admin/orders/scheduled/promote"), {
@@ -105,7 +105,7 @@ export default function OrdersPage() {
   const t = stats.data?.today;
   return (
     <>
-      <PageHeader title="Orders" description="Every order across all kitchens. Track, advance, cancel and refund." actions={tab === "SCHEDULED" ? <Button variant="secondary" loading={promote.loading} onClick={() => promote.mutate()}>Promote due orders now</Button> : tab === "active" ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EF] px-2.5 py-1 text-[12px] font-semibold text-[#0C6446]"><Radio className="h-3.5 w-3.5" />Live · refreshes every 30s</span> : undefined} />
+      <PageHeader title="Orders" description="Every order across all kitchens. Track, advance, cancel and refund." actions={tab === "SCHEDULED" ? <Button perm="orders:write" variant="secondary" loading={promote.loading} onClick={() => promote.mutate()}>Promote due orders now</Button> : tab === "active" ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EF] px-2.5 py-1 text-[12px] font-semibold text-[#0C6446]"><Radio className="h-3.5 w-3.5" />Live · refreshes every 30s</span> : undefined} />
 
       <div className="adm-card mb-4 grid grid-cols-2 divide-[#EEF2F0] sm:grid-cols-4 sm:divide-x [&>div]:p-3.5 sm:[&>div]:p-4 max-sm:[&>div:nth-child(n+3)]:border-t max-sm:[&>div]:border-[#EEF2F0] max-sm:[&>div:nth-child(even)]:border-l" aria-label="Today">
         {[

@@ -5,7 +5,7 @@ import { AdminApiError, adminGet, adminPost } from "../../../../lib/admin/adminA
 import { adminCache, useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import type { SubscriptionDetail, SubscriptionStatus, Weekday } from "../../../../lib/admin/api/subscriptions";
 import { formatDate, formatMoney, istDateString, shiftIstDate } from "../../../../lib/admin/format";
-import { Button, ConfirmDialog, DateTime, Drawer, ErrorState, FormField, Input, KeyValueGrid, Modal, Money, StatusBadge, Tabs, Textarea, cn } from "../../_ui";
+import { Button, ConfirmDialog, DateTime, Drawer, ErrorState, FormField, Input, KeyValueGrid, Modal, Money, StatusBadge, Tabs, Textarea, cn, Can } from "../../_ui";
 import { Block, CheckRow, DrawerSkeleton, Empty, KLink, Line, Note, ULink, pretty } from "../shared";
 
 const DAYS: Array<[Weekday, string]> = [["MONDAY", "Mon"], ["TUESDAY", "Tue"], ["WEDNESDAY", "Wed"], ["THURSDAY", "Thu"], ["FRIDAY", "Fri"], ["SATURDAY", "Sat"], ["SUNDAY", "Sun"]];
@@ -136,9 +136,9 @@ export function SubscriptionDrawer({ id, onClose, actions }: { id: string | null
     <Drawer open={!!id} onClose={onClose} width="xl" title={s ? s.planName : "Subscription"} description={s ? <>{s.customer.fullName || s.customer.phone} · {s.kitchen.name}</> : undefined} headerExtra={s && <SubStatus status={s.status} pausedUntil={s.pausedUntil} />}
       footer={s && ref ? (
         <>
-          {s.status === "ACTIVE" && <Button variant="secondary" onClick={() => actions.open("pause", ref)} leftIcon={<Pause className="h-4 w-4" />} className="sm:mr-auto">Pause</Button>}
-          {(s.status === "ACTIVE" || s.status === "PAUSED" || s.status === "PENDING") && <Button variant="dangerSoft" onClick={() => actions.open("cancel", ref)} leftIcon={<Ban className="h-4 w-4" />} className={s.status === "ACTIVE" ? "" : "sm:mr-auto"}>Cancel subscription</Button>}
-          {s.status === "PAUSED" && <Button variant="primary" onClick={() => actions.open("resume", ref)} leftIcon={<Play className="h-4 w-4" />}>Resume</Button>}
+          {s.status === "ACTIVE" && <Button perm="subscriptions:write" variant="secondary" onClick={() => actions.open("pause", ref)} leftIcon={<Pause className="h-4 w-4" />} className="sm:mr-auto">Pause</Button>}
+          {(s.status === "ACTIVE" || s.status === "PAUSED" || s.status === "PENDING") && <Button perm="subscriptions:write" variant="dangerSoft" onClick={() => actions.open("cancel", ref)} leftIcon={<Ban className="h-4 w-4" />} className={s.status === "ACTIVE" ? "" : "sm:mr-auto"}>Cancel subscription</Button>}
+          {s.status === "PAUSED" && <Button perm="subscriptions:write" variant="primary" onClick={() => actions.open("resume", ref)} leftIcon={<Play className="h-4 w-4" />}>Resume</Button>}
         </>
       ) : undefined}>
       {q.error && !s ? <ErrorState message={q.error.message} onRetry={q.refetch} /> : !s ? <DrawerSkeleton /> : (
@@ -197,7 +197,7 @@ export function SubscriptionDrawer({ id, onClose, actions }: { id: string | null
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
                             <StatusBadge status={dl.status} tone={dl.status === "DISPATCHED" ? "green" : dl.status === "SKIPPED" ? "gray" : "amber"} />
-                            {can && <Button size="sm" variant="secondary" onClick={() => setSkip(date)} leftIcon={<SkipForward className="h-3.5 w-3.5" />}>Skip</Button>}
+                            {can && <Button perm="subscriptions:write" size="sm" variant="secondary" onClick={() => setSkip(date)} leftIcon={<SkipForward className="h-3.5 w-3.5" />}>Skip</Button>}
                           </div>
                         </li>
                       );
@@ -205,14 +205,14 @@ export function SubscriptionDrawer({ id, onClose, actions }: { id: string | null
                   </ul>
                 )}
                 {canSkipAny && (
-                  <div className="rounded-xl border border-dashed border-[#DDE5E1] p-3">
+                  <Can perm="subscriptions:write"><div className="rounded-xl border border-dashed border-[#DDE5E1] p-3">
                     <div className="mb-2 text-[13px] font-semibold">Skip an upcoming date</div>
                     <div className="flex gap-2">
                       <Input type="date" aria-label="Date to skip" min={today} max={horizon} value={pick} onChange={(e) => setPick(e.target.value)} />
                       <Button variant="secondary" disabled={!pick || pick < today || pick > horizon} onClick={() => setSkip(pick)}>Skip</Button>
                     </div>
                     <p className="mt-2 text-[12.5px] text-[#6B7A74]">Any delivery day of this plan from today up to 60 days ahead. Dates that are not a delivery day are rejected.</p>
-                  </div>
+                  </div></Can>
                 )}
               </div>
             )}

@@ -34,6 +34,16 @@ export const WHATS_NEW: MonthUpdates[] = [
     items: [
       {
         tag: 'better',
+        title: 'Smoother meal plans and order progress',
+        text: 'The Resume button on a paused meal plan always shows properly, and cancelled plans no longer show a next delivery. Order progress now clearly shows which steps are done and which are still to come.',
+      },
+      {
+        tag: 'better',
+        title: 'Scheduled orders show your delivery time',
+        text: 'After you order for later, the confirmation now shows the day and time you picked. The Get help button and the bill total are also easier to read on small phones.',
+      },
+      {
+        tag: 'better',
         title: 'Clearer wallet history',
         text: 'If we add or fix an amount in your wallet, it now shows as Adjustment by FreshBhoj in your history.',
       },

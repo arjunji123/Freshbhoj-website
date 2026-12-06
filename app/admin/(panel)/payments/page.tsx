@@ -104,7 +104,8 @@ function Overview({ url }: { url: Url }) {
       ) : (
         <div className={cn("transition-opacity", s.isFetching && d && "opacity-70")}>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard loading={loading} label="GMV (delivered)" icon={<ShoppingBag />} value={<Money value={d?.gmv} />} hint={`${formatNumber(d?.deliveredOrders)} delivered orders`} spark={spark("revenue")} />
+            <StatCard loading={loading} label="GMV (delivered, excl. tips)" icon={<ShoppingBag />} value={<Money value={d?.gmv} />} hint={`${formatNumber(d?.deliveredOrders)} delivered orders`} spark={spark("revenue")} />
+            <StatCard loading={loading} label="Tips (pass-through to kitchens)" icon={<Coins />} value={<Money value={d?.tips} />} hint="Paid to kitchens in full; not revenue or commission" />
             <StatCard loading={loading} label="Commission earned" icon={<Percent />} value={<Money value={d?.commissionEarned} />} hint={`${d?.commissionPercent ?? 10}% of item value after discounts`} spark={spark("commission")} />
             <StatCard loading={loading} label="GST collected" icon={<ReceiptText />} value={<Money value={d?.gstCollected} />} hint="On delivered orders" />
             <StatCard loading={loading} label="Delivery fees" icon={<Truck />} value={<Money value={d?.deliveryFees} />} hint="On delivered orders" />
@@ -116,7 +117,7 @@ function Overview({ url }: { url: Url }) {
             <StatCard loading={loading} label="Kitchen wallet balances" icon={<Landmark />} value={<Money value={d?.walletLiabilities.kitchenWallets} />} hint="Ad and premium credit, as of now" />
             <StatCard loading={loading} label="Ad revenue (net)" icon={<Megaphone />} value={<Money value={d?.adRevenue.net} />} hint={d ? `${formatMoney(d.adRevenue.gross)} boosted − ${formatMoney(d.adRevenue.refunded)} refunded` : undefined} />
             <StatCard loading={loading} label="Premium revenue" icon={<Sparkles />} value={<Money value={d?.premiumRevenue.amount} />} hint={`${formatNumber(d?.premiumRevenue.count)} plan purchases`} />
-            <StatCard loading={loading} label="COD collected" icon={<Banknote />} value={<Money value={d?.cod.collected} />} hint={`${formatNumber(d?.cod.orders)} cash orders · ${formatMoney(d?.cod.commissionDue)} commission due`} />
+            <StatCard loading={loading} label="COD collected" icon={<Banknote />} value={<Money value={d?.cod.collected} />} hint={`${formatNumber(d?.cod.orders)} cash orders · ${formatMoney(d?.cod.commissionDue)} commission due · incl. ${formatMoney(d?.cod.tips ?? 0)} tips`} />
             <StatCard loading={loading} label="Kitchen payouts paid" icon={<CreditCard />} value={<Money value={d?.kitchenPayouts.paid.amount} />} hint={`${formatNumber(d?.kitchenPayouts.paid.count)} payout${d?.kitchenPayouts.paid.count === 1 ? "" : "s"}`} />
             <StatCard loading={loading} label="Payouts pending" icon={<CreditCard />} value={<Money value={d?.kitchenPayouts.pending.amount} />} hint={`${formatNumber(d?.kitchenPayouts.pending.count)} requested or processing`} />
             <StatCard loading={loading} label="Kitchen net earnings" icon={<Banknote />} value={<Money value={d?.kitchenNetEarnings} />} hint="After commission" />

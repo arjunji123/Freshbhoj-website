@@ -58,7 +58,7 @@ export interface OrderRow {
 export interface OrderStats {
   counts: Record<OrderStatus, number>;
   total: number;
-  today: { date: string; placedOrders: number; placedValue: number; discountsGiven: number; deliveredOrders: number; deliveredValue: number; cancelledOrders: number };
+  today: { date: string; placedOrders: number; placedValue: number; placedTips?: number; discountsGiven: number; deliveredOrders: number; deliveredValue: number; deliveredTips?: number; cancelledOrders: number };
 }
 export interface OrderItem {
   id: string;

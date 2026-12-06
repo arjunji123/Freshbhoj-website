@@ -188,7 +188,7 @@ export default function GeneralTab() {
           </span>
           <span className="flex shrink-0 gap-2">
             <Button size="sm" onClick={() => setDraft({})} disabled={save.loading}>Discard</Button>
-            <Button size="sm" variant="primary" leftIcon={<Save className="h-4 w-4" />} loading={save.loading} disabled={Object.keys(changes.errors).length > 0} onClick={() => void onSave()}>Save changes</Button>
+            <Button perm="config:write" size="sm" variant="primary" leftIcon={<Save className="h-4 w-4" />} loading={save.loading} disabled={Object.keys(changes.errors).length > 0} onClick={() => void onSave()}>Save changes</Button>
           </span>
         </div>
       )}

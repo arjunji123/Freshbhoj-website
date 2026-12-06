@@ -2,13 +2,17 @@
 
 import { History, PenSquare } from "lucide-react";
 import { useUrlState } from "../../../../lib/admin/useUrlState";
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
 import { PageHeader, Tabs } from "../../_ui";
 import ComposeTab from "./ComposeTab";
 import HistoryTab from "./HistoryTab";
 
 export default function BroadcastsClient() {
   const url = useUrlState();
-  const tab = url.get("tab") === "history" ? "history" : "compose";
+  const { can } = useAdminAuth();
+  // Composing needs content:write; read-only roles only get the history.
+  const canCompose = can("content:write");
+  const tab = url.get("tab") === "history" || !canCompose ? "history" : "compose";
   return (
     <>
       <PageHeader
@@ -21,7 +25,7 @@ export default function BroadcastsClient() {
         value={tab}
         onChange={(id) => url.set({ tab: id === "history" ? "history" : null }, { push: true })}
         items={[
-          { id: "compose", label: "Compose", icon: <PenSquare className="h-4 w-4" /> },
+          ...(canCompose ? [{ id: "compose", label: "Compose", icon: <PenSquare className="h-4 w-4" /> }] : []),
           { id: "history", label: "History", icon: <History className="h-4 w-4" /> },
         ]}
       />
