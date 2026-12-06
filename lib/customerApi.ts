@@ -295,6 +295,13 @@ export async function customerFetch<T>(path: string, options: CustomerFetchOptio
     }
   }
 
+  // The backend lazily creates per-user rows (e.g. the wallet) on first read; two concurrent first reads can make the
+  // loser answer 409 "That record already exists." although the row now exists. A single delayed retry of a GET is safe.
+  if (res.status === 409 && method === "GET" && !isRetry && /already exists/i.test(String(envelope?.message ?? ""))) {
+    await new Promise((r) => setTimeout(r, 300));
+    return customerFetch<T>(path, options, true);
+  }
+
   if (!res.ok) {
     const code = typeof envelope?.code === "string" ? envelope.code : undefined;
     const retry =

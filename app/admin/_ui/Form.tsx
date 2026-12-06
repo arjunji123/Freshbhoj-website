@@ -99,8 +99,10 @@ export interface SwitchProps {
   description?: string;
   disabled?: boolean;
   id?: string;
+  /** Accessible name when there is no visible label/description. */
+  ariaLabel?: string;
 }
-export function Switch({ checked, onChange, label, description, disabled, id }: SwitchProps) {
+export function Switch({ checked, onChange, label, description, disabled, id, ariaLabel }: SwitchProps) {
   const auto = useId();
   const sid = id ?? auto;
   return (
@@ -110,6 +112,7 @@ export function Switch({ checked, onChange, label, description, disabled, id }: 
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={!label && !description ? ariaLabel : undefined}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn("relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors duration-200 disabled:opacity-50", checked ? "bg-[#12865F]" : "bg-[#CFD9D5]")}

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiError, kitchenAuthApi, onboardingApi, setOnSessionExpired } from "./kitchenApi";
+import { ApiError, kitchenAuthApi, onboardingApi, setOnSessionExpired, wasSuspended } from "./kitchenApi";
 import type { KitchenTokenPair, OnboardingStatus } from "./types";
 
 interface KitchenAuthState {
@@ -62,7 +62,9 @@ export function KitchenAuthProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     setOnSessionExpired(() => {
       setOnboarding(null);
-      router.replace("/signin");
+      // Two requests can 401 at once on a suspended account: the first marks it suspended, the second (whose refresh
+      // then fails) must not override that and bounce the partner to sign-in.
+      router.replace(wasSuspended() ? "/partner/suspended" : "/signin");
     });
     refresh();
     return () => setOnSessionExpired(null);

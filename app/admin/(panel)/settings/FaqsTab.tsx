@@ -144,7 +144,7 @@ export default function FaqsTab() {
                         <span className="mt-1 line-clamp-2 block text-[13px] text-[#5B6B65]">{f.answer}</span>
                       </button>
                       <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-                        <span className="hidden px-1 sm:block"><Switch checked={f.isActive} onChange={() => toggle.mutate(f)} /></span>
+                        <span className="hidden px-1 sm:block"><Switch checked={f.isActive} onChange={() => toggle.mutate(f)} ariaLabel={`FAQ visible: ${f.question}`} /></span>
                         <IconButton label="Edit" size="sm" onClick={() => setEditing(f)}><Pencil className="h-4 w-4" /></IconButton>
                         <IconButton label="Delete" size="sm" onClick={() => setDel(f)}><Trash2 className="h-4 w-4 text-[#D14343]" /></IconButton>
                       </div>

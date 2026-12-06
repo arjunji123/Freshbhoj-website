@@ -218,17 +218,17 @@ function DayRow({
           <div>
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Session 1 (e.g. Lunch)</p>
             <div className="flex items-center gap-2">
-              <TextInput type="time" value={s1Start} onChange={(e) => setS1Start(e.target.value)} />
+              <TextInput type="time" aria-label={`${DAY_LABEL[day]} session 1 opens`} value={s1Start} onChange={(e) => setS1Start(e.target.value)} />
               <span className="text-slate-300 text-xs">to</span>
-              <TextInput type="time" value={s1End} onChange={(e) => setS1End(e.target.value)} />
+              <TextInput type="time" aria-label={`${DAY_LABEL[day]} session 1 closes`} value={s1End} onChange={(e) => setS1End(e.target.value)} />
             </div>
           </div>
           <div>
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Session 2 (e.g. Dinner)</p>
             <div className="flex items-center gap-2">
-              <TextInput type="time" value={s2Start} onChange={(e) => setS2Start(e.target.value)} />
+              <TextInput type="time" aria-label={`${DAY_LABEL[day]} session 2 opens`} value={s2Start} onChange={(e) => setS2Start(e.target.value)} />
               <span className="text-slate-300 text-xs">to</span>
-              <TextInput type="time" value={s2End} onChange={(e) => setS2End(e.target.value)} />
+              <TextInput type="time" aria-label={`${DAY_LABEL[day]} session 2 closes`} value={s2End} onChange={(e) => setS2End(e.target.value)} />
             </div>
           </div>
         </div>
@@ -372,17 +372,17 @@ function HolidaysSection({
               <div>
                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Session 1</p>
                 <div className="flex items-center gap-2">
-                  <TextInput type="time" value={s1Start} onChange={(e) => setS1Start(e.target.value)} />
+                  <TextInput type="time" aria-label="Holiday session 1 opens" value={s1Start} onChange={(e) => setS1Start(e.target.value)} />
                   <span className="text-slate-300 text-xs">to</span>
-                  <TextInput type="time" value={s1End} onChange={(e) => setS1End(e.target.value)} />
+                  <TextInput type="time" aria-label="Holiday session 1 closes" value={s1End} onChange={(e) => setS1End(e.target.value)} />
                 </div>
               </div>
               <div>
                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Session 2 (optional)</p>
                 <div className="flex items-center gap-2">
-                  <TextInput type="time" value={s2Start} onChange={(e) => setS2Start(e.target.value)} />
+                  <TextInput type="time" aria-label="Holiday session 2 opens" value={s2Start} onChange={(e) => setS2Start(e.target.value)} />
                   <span className="text-slate-300 text-xs">to</span>
-                  <TextInput type="time" value={s2End} onChange={(e) => setS2End(e.target.value)} />
+                  <TextInput type="time" aria-label="Holiday session 2 closes" value={s2End} onChange={(e) => setS2End(e.target.value)} />
                 </div>
               </div>
             </div>

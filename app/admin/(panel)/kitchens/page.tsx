@@ -115,7 +115,7 @@ export default function KitchensPage() {
         mobile: "hide",
         cell: (k) => (
           <span onClick={(e) => e.stopPropagation()} className="inline-block">
-            <Switch checked={k.isAcceptingOrders} disabled={!k.isAcceptingOrders && k.status !== "ACTIVE"} onChange={(on) => toggleAccepting(k, on)} id={`acc-${k.id}`} />
+            <Switch checked={k.isAcceptingOrders} disabled={!k.isAcceptingOrders && k.status !== "ACTIVE"} onChange={(on) => toggleAccepting(k, on)} id={`acc-${k.id}`} ariaLabel={`${k.name} accepting orders`} />
           </span>
         ),
       },

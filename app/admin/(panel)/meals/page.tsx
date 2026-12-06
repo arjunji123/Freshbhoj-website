@@ -107,7 +107,7 @@ export default function MealsPage() {
         header: "Available",
         cell: (m) => (
           <span onClick={(e) => e.stopPropagation()} className="inline-block">
-            <Switch checked={m.isAvailable} onChange={(on) => toggleAvailable(m, on)} id={`av-${m.id}`} />
+            <Switch checked={m.isAvailable} onChange={(on) => toggleAvailable(m, on)} id={`av-${m.id}`} ariaLabel={`${m.name} available`} />
           </span>
         ),
       },

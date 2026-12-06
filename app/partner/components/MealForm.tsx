@@ -368,7 +368,7 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Food type">
           <div className="flex items-center gap-3">
-            <Select value={foodType} onChange={(e) => setFoodType(e.target.value as FoodType)} className="flex-1">
+            <Select aria-label="Food type" value={foodType} onChange={(e) => setFoodType(e.target.value as FoodType)} className="flex-1">
               {FOOD_TYPES.map((t) => (
                 <option key={t} value={t}>
                   {labelize(t)}
@@ -440,6 +440,7 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
               <div className="flex items-start gap-3 mb-3">
                 <TextInput
                   value={group.name}
+                  aria-label="Customization group name"
                   onChange={(e) => updateGroup(group.localId, { name: e.target.value })}
                   placeholder="Group name, e.g. Spice Level"
                   maxLength={MAX_GROUP_NAME}
@@ -468,6 +469,7 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
                   <span className="text-xs font-semibold text-slate-400">Min</span>
                   <TextInput
                     inputMode="numeric"
+                    aria-label="Minimum selections"
                     value={group.minSelect}
                     onChange={(e) => updateGroup(group.localId, { minSelect: e.target.value.replace(/\D/g, "") })}
                     className="!w-16 !py-1.5 !px-2 text-center"
@@ -477,6 +479,7 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
                   <span className="text-xs font-semibold text-slate-400">Max</span>
                   <TextInput
                     inputMode="numeric"
+                    aria-label="Maximum selections"
                     value={group.maxSelect}
                     onChange={(e) => updateGroup(group.localId, { maxSelect: e.target.value.replace(/\D/g, "") })}
                     className="!w-16 !py-1.5 !px-2 text-center"
@@ -499,6 +502,7 @@ export default function MealForm({ initial, submitLabel, onSubmit }: MealFormPro
                       <span className="text-xs font-bold text-slate-400">₹</span>
                       <TextInput
                         inputMode="numeric"
+                        aria-label="Option extra price in rupees"
                         value={option.priceDelta}
                         onChange={(e) => updateOption(group.localId, option.localId, { priceDelta: e.target.value.replace(/[^\d]/g, "") })}
                         className="!w-20 text-center"
