@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Ban, CheckCircle2, LogOut, PauseCircle, PlayCircle, RotateCcw, ShieldCheck, ShieldOff, Trash2, XCircle } from "lucide-react";
 import { AdminApiError } from "../../../../lib/admin/adminApi";
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
 import { adminCache, useAdminMutation } from "../../../../lib/admin/useAdminQuery";
 import { kitchensApi } from "../../../../lib/admin/api/kitchens";
 import { Checkbox, ConfirmDialog, type MenuItem } from "../../_ui";
@@ -44,6 +45,9 @@ const SUCCESS: Record<KitchenAct, string> = {
 export function useKitchenActions(opts: { onDeleted?: (k: KitchenLite) => void } = {}) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [deleteAccount, setDeleteAccount] = useState(false);
+  const { can } = useAdminAuth();
+  const write = can("kitchens:write");
+  const del = can("kitchens:delete");
 
   const run = useAdminMutation(
     async (v: { kind: KitchenAct; k: KitchenLite; reason?: string; deleteAccount?: boolean }) => {
@@ -95,17 +99,19 @@ export function useKitchenActions(opts: { onDeleted?: (k: KitchenLite) => void }
   /** State-aware menu. `extra` items (Open, Edit...) are prepended by the caller. */
   const menu = (k: KitchenLite, extra: MenuItem[] = []): MenuItem[] => {
     const under = k.accountStatus === "UNDER_REVIEW";
+    // Read-only roles see only the caller's own items (Open, ...): the API would answer 403 to the rest anyway.
+    if (!write && !del) return extra;
     return [
       ...extra,
-      { label: "Approve application", icon: <CheckCircle2 />, hidden: !under, separator: extra.length > 0, onClick: () => request("approve", k) },
-      { label: "Reject application…", icon: <XCircle />, hidden: !under, tone: "danger", onClick: () => request("reject", k) },
-      { label: "Activate", icon: <PlayCircle />, hidden: k.status !== "PAUSED", onClick: () => request("activate", k) },
-      { label: "Deactivate (pause)", icon: <PauseCircle />, hidden: k.status !== "ACTIVE", onClick: () => request("deactivate", k) },
-      { label: k.isVerified ? "Remove verification" : "Mark verified", icon: k.isVerified ? <ShieldOff /> : <ShieldCheck />, separator: true, onClick: () => request(k.isVerified ? "unverify" : "verify", k) },
-      { label: "Lift suspension", icon: <RotateCcw />, hidden: k.status !== "SUSPENDED", onClick: () => request("unsuspend", k) },
-      { label: "Suspend…", icon: <Ban />, hidden: k.status === "SUSPENDED", tone: "danger", onClick: () => request("suspend", k) },
-      { label: "Force logout partner", icon: <LogOut />, hidden: !k.accountStatus, onClick: () => request("logout", k) },
-      { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", separator: true, onClick: () => request("delete", k) },
+      { label: "Approve application", icon: <CheckCircle2 />, hidden: !write || !under, separator: extra.length > 0, onClick: () => request("approve", k) },
+      { label: "Reject application…", icon: <XCircle />, hidden: !write || !under, tone: "danger", onClick: () => request("reject", k) },
+      { label: "Activate", icon: <PlayCircle />, hidden: !write || k.status !== "PAUSED", onClick: () => request("activate", k) },
+      { label: "Deactivate (pause)", icon: <PauseCircle />, hidden: !write || k.status !== "ACTIVE", onClick: () => request("deactivate", k) },
+      { label: k.isVerified ? "Remove verification" : "Mark verified", icon: k.isVerified ? <ShieldOff /> : <ShieldCheck />, hidden: !write, separator: true, onClick: () => request(k.isVerified ? "unverify" : "verify", k) },
+      { label: "Lift suspension", icon: <RotateCcw />, hidden: !write || k.status !== "SUSPENDED", onClick: () => request("unsuspend", k) },
+      { label: "Suspend…", icon: <Ban />, hidden: !write || k.status === "SUSPENDED", tone: "danger", onClick: () => request("suspend", k) },
+      { label: "Force logout partner", icon: <LogOut />, hidden: !write || !k.accountStatus, onClick: () => request("logout", k) },
+      { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", hidden: !del, separator: true, onClick: () => request("delete", k) },
     ];
   };
 

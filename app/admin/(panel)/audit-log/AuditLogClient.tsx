@@ -5,16 +5,20 @@ import { Check, ChevronRight, Copy } from "lucide-react";
 import type { AuditEntry } from "../../../../lib/admin/api/audit";
 import { adminGet, type Paged } from "../../../../lib/admin/adminApi";
 import { useAdminQuery } from "../../../../lib/admin/useAdminQuery";
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
+import { staffApi } from "../../../../lib/admin/api/staff";
 import { useUrlState } from "../../../../lib/admin/useUrlState";
 import { DataTable, DateTime, FilterBar, PageHeader, StatusBadge, cn, type Column, type FilterDef } from "../../_ui";
 
-const PREFIXES = ["auth", "kitchen", "user", "order", "meal", "category", "cuisine", "coupon", "banner", "ad", "reel", "story", "review", "subscription", "payout", "withdrawal", "fssai", "support", "faq", "config", "notification", "waitlist"];
-const ENTITIES = ["Admin", "AppConfig", "Coupon", "Cuisine", "FaqItem", "FssaiAssistanceRequest", "HomeBanner", "Kitchen", "KitchenStory", "Meal", "MealCategory", "Notification", "Order", "Payout", "Reel", "ReelCampaign", "Review", "Subscription", "User", "Withdrawal"];
+const PREFIXES = ["auth", "staff", "bhojai", "otp-log", "session", "kitchen", "user", "order", "meal", "category", "cuisine", "coupon", "banner", "ad", "reel", "story", "review", "subscription", "payout", "withdrawal", "fssai", "support", "faq", "config", "notification", "waitlist"];
+const ENTITIES = ["Admin", "AppConfig", "Coupon", "Cuisine", "FaqItem", "FssaiAssistanceRequest", "HomeBanner", "AdminAccount", "BhojAiConversation", "OtpLog", "Session", "Kitchen", "KitchenStory", "Meal", "MealCategory", "Notification", "Order", "Payout", "Reel", "ReelCampaign", "Review", "Subscription", "User", "Withdrawal"];
 const pretty = (s: string) => s.replace(/([a-z])([A-Z])/g, "$1 $2");
 
-const FILTERS: FilterDef[] = [
+const ROLE_OPTIONS = [{ value: "OWNER", label: "Owner" }, { value: "ADMIN", label: "Admin" }, { value: "SUPPORT", label: "Support" }, { value: "FINANCE", label: "Finance" }, { value: "VIEWER", label: "Viewer" }];
+const BASE_FILTERS: FilterDef[] = [
   { type: "select", id: "action", label: "Action", allLabel: "All actions", options: PREFIXES.map((p) => ({ value: `${p}.`, label: `${p[0].toUpperCase()}${p.slice(1)}…` })) },
   { type: "select", id: "entityType", label: "Entity", allLabel: "All entities", options: ENTITIES.map((e) => ({ value: e, label: pretty(e) })) },
+  { type: "select", id: "actorRole", label: "Role", allLabel: "Any role", options: ROLE_OPTIONS },
   { type: "dateRange", label: "Date" },
 ];
 
@@ -65,8 +69,8 @@ async function exportCsv(query: Record<string, string | number | undefined>) {
     rows.push(...res.items);
     if (!res.meta.hasNextPage) break;
   }
-  const head = ["When (UTC)", "Action", "Entity type", "Entity id", "Summary", "IP", "Request metadata"];
-  const body = rows.map((e) => [e.createdAt, e.action, e.entityType, e.entityId, e.summary, e.ip, e.metadata].map(csvCell).join(","));
+  const head = ["When (UTC)", "Actor", "Actor role", "Action", "Entity type", "Entity id", "Summary", "IP", "Request metadata"];
+  const body = rows.map((e) => [e.createdAt, e.actorName, e.actorRole, e.action, e.entityType, e.entityId, e.summary, e.ip, e.metadata].map(csvCell).join(","));
   const href = URL.createObjectURL(new Blob([[head.join(","), ...body].join("\n")], { type: "text/csv" }));
   const a = document.createElement("a");
   a.href = href;
@@ -82,10 +86,20 @@ export default function AuditLogClient() {
   const query = { ...url.params, page: url.getNumber("page", 1), limit: url.getNumber("limit", 20) };
   const sort = url.get("sort") ? { key: url.get("sort")!, order: (url.get("order") || "asc") as "asc" | "desc" } : null;
   const q = useAdminQuery<Paged<AuditEntry>>(`audit?${JSON.stringify(query)}`, (signal) => adminGet("/admin/audit-log", query, { signal }));
+  // Actor picker: the owner can name individual staff; everyone else filters by role.
+  const { can } = useAdminAuth();
+  const staff = useAdminQuery(can("staff:read") ? "staff/actors" : null, (signal) => staffApi.list({ limit: 100 }, signal));
+  const filters = useMemo<FilterDef[]>(() => {
+    const actors = [{ value: "owner", label: "Owner" }, ...(staff.data?.items ?? []).map((s) => ({ value: s.id, label: `${s.name} (${s.role.toLowerCase()})` }))];
+    const f = [...BASE_FILTERS];
+    if (can("staff:read")) f.splice(2, 0, { type: "select", id: "actor", label: "Actor", allLabel: "Anyone", options: actors });
+    return f;
+  }, [staff.data, can]);
 
   const columns = useMemo<Column<AuditEntry>[]>(
     () => [
       { id: "createdAt", header: "When", sortable: true, width: "190px", cell: (e) => <DateTime value={e.createdAt} seconds /> },
+      { id: "actor", header: "Actor", cell: (e) => (e.actorName ? <span className="inline-flex flex-col leading-tight"><span className="font-semibold text-[#0F1F1A]">{e.actorName}</span><span className="text-[11.5px] text-[#6B7A74]">{e.actorRole ? e.actorRole[0] + e.actorRole.slice(1).toLowerCase() : ""}</span></span> : <span className="text-[#8A9791]" title="Not signed in (for example a failed login)">—</span>) },
       { id: "action", header: "Action", sortable: true, cell: (e) => <code className="rounded bg-[#EEF2F0] px-1.5 py-0.5 text-[12.5px] font-semibold text-[#2B3A35]">{e.action}</code> },
       { id: "entity", header: "Entity", cell: (e) => (e.entityType ? <span>{pretty(e.entityType)}{e.entityId && <span className="ml-1.5 font-mono text-[11.5px] text-[#8A9791]" title={e.entityId}>{e.entityId.slice(0, 8)}</span>}</span> : <span className="text-[#8A9791]">—</span>) },
       { id: "result", header: "Result", cell: (e) => { const s = statusOf(e); return s === null ? <span className="text-[#8A9791]">—</span> : <StatusBadge status={s < 400 ? "SUCCESS" : "FAILED"} label={String(s)} />; } },
@@ -99,7 +113,7 @@ export default function AuditLogClient() {
   return (
     <>
       <PageHeader title="Audit log" description="Every change made from this admin panel, with the redacted request that caused it. Secrets and codes are never stored." />
-      <FilterBar filters={FILTERS} values={url.params} onChange={url.set} search={{ placeholder: "Search summary, action or entity id…" }} />
+      <FilterBar filters={filters} values={url.params} onChange={url.set} search={{ placeholder: "Search summary, action, actor or entity id…" }} />
       <DataTable
         columns={columns}
         rows={q.data?.items}

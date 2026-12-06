@@ -1,5 +1,7 @@
 "use client";
 
+import { ClosedNotice, KitchenReply } from "../../_browse/KitchenReply";
+import { formatDay } from "../../../../lib/timing";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, ChevronLeft, Clock, Heart, MapPin, Play, ShieldCheck, Star, UserCheck, UserPlus } from "lucide-react";
@@ -116,6 +118,7 @@ function KitchenReviews({ kitchenId }: { kitchenId: string }) {
               <span className="inline-flex items-center gap-1 text-sm font-extrabold"><Star size={14} className="fill-[#FFC21A] text-[#FFC21A]" />{r.rating}</span>
             </div>
             {r.comment ? <p className="text-sm text-slate-700">{r.comment}</p> : null}
+            <KitchenReply reply={r.reply} />
           </article>
         ))}
       </div>
@@ -150,7 +153,7 @@ function Header({ k, onFollow, following, followers, busy }: { k: KitchenDetail;
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-2xl lg:text-3xl font-extrabold">{k.name}</h1>
               {k.isVerified ? <BadgeCheck size={22} className="text-[#12865F]" aria-label="Verified kitchen" /> : null}
-              <span className={`text-xs font-extrabold rounded-full px-2.5 py-1 ${k.isOpenNow ? "bg-[#EEFBF4] text-[#12865F]" : "bg-slate-100 text-slate-500"}`}>{k.isOpenNow ? "Open now" : "Closed"}</span>
+              <span className={`text-xs font-extrabold rounded-full px-2.5 py-1 ${k.isOpenNow ? "bg-[#EEFBF4] text-[#12865F]" : "bg-slate-100 text-slate-500"}`}>{k.isOpenNow ? "Open now" : k.closure ? `Closed until ${formatDay(k.closure.until)}` : "Closed"}</span>
             </div>
             {k.username ? <p className="text-sm text-slate-500">@{k.username}</p> : null}
           </div>
@@ -158,6 +161,7 @@ function Header({ k, onFollow, following, followers, busy }: { k: KitchenDetail;
             {following ? <><UserCheck size={18} />Following</> : <><UserPlus size={18} />Follow</>}
           </button>
         </div>
+        <ClosedNotice closure={k.closure} className="mt-4 max-w-xl" />
         {k.tagline ? <p className="mt-4 text-slate-700 font-semibold">{k.tagline}</p> : null}
         {k.description ? <p className="mt-2 text-sm text-slate-600 max-w-3xl leading-relaxed">{k.description}</p> : null}
         <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600 font-semibold">

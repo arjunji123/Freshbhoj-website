@@ -62,16 +62,33 @@ export interface Escalation {
   assignedAt: string | null;
   resolutionNote: string | null;
   conversationId: string | null;
-  account: { id: string; phone: string; ownerName: string | null; kitchen: { id: string; name: string } | null };
+  /** BHOJAI = a kitchen partner escalated from BhojAI; ORDER_HELP = a customer asked for help with an order. */
+  source?: "BHOJAI" | "ORDER_HELP";
+  issueType?: SupportIssueType | null;
+  orderId?: string | null;
+  /** Null for customer order-help tickets. */
+  account: { id: string; phone: string; ownerName: string | null; kitchen: { id: string; name: string } | null } | null;
+  user?: { id: string; fullName: string | null; phone: string } | null;
+  order?: { id: string; orderNumber: string; status: string; totalAmount: number; paymentStatus: string; paymentMethod: string; kitchen: { id: string; name: string } } | null;
+  _count?: { messages: number };
 }
+export type SupportIssueType = "LATE" | "MISSING_ITEM" | "WRONG_ITEM" | "QUALITY" | "PAYMENT_REFUND" | "OTHER";
+export const ISSUE_LABEL: Record<SupportIssueType, string> = { LATE: "Late order", MISSING_ITEM: "Missing item", WRONG_ITEM: "Wrong item", QUALITY: "Food quality", PAYMENT_REFUND: "Payment or refund", OTHER: "Something else" };
 export interface EscalationDetail extends Escalation {
   conversation: { id: string | null; messages: Array<{ id: string; role: "USER" | "MODEL"; text: string; createdAt: string }> };
+  thread?: Array<{ id: string; sender: "CUSTOMER" | "SUPPORT"; body: string; createdAt: string }>;
+  order?: (NonNullable<Escalation["order"]> & {
+    itemsTotal: number; discount: number; tipAmount: number; taxes: number; deliveryFee: number; slotType: string; scheduledFor: string | null; cancelReason: string | null;
+    items: Array<{ name: string; quantity: number; lineTotal: number }>; kitchen: { id: string; name: string; contactPhone: string | null };
+  }) | null;
+  adminOrderPath?: string | null;
 }
 export const supportApi = {
   list: (q: QueryParams, signal?: AbortSignal) => adminGet<Paged<Escalation>>(`${B}/support`, q, { signal }),
   detail: (id: string, signal?: AbortSignal) => adminGet<EscalationDetail>(`${B}/support/${id}`, undefined, { signal }),
   assign: (id: string, assignee: string) => adminPost<EscalationDetail>(`${B}/support/${id}/assign`, { assignee }),
   resolve: (id: string, note: string) => adminPost<EscalationDetail>(`${B}/support/${id}/resolve`, { note }),
+  reply: (id: string, body: string) => adminPost<EscalationDetail>(`${B}/support/${id}/reply`, { body }),
   reopen: (id: string) => adminPost<EscalationDetail>(`${B}/support/${id}/reopen`),
 };
 

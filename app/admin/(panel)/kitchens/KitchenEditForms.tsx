@@ -30,6 +30,7 @@ export function KitchenEditForms({ d }: { d: KitchenDetail }) {
     <div className="space-y-4">
       <KitchenForm key={`k-${d.kitchen.updatedAt}-${d.fssai.licenseNumber}-${d.fssai.hygieneScore}`} d={d} />
       <OwnerForm key={`o-${d.account?.ownerName}-${d.account?.email}`} d={d} />
+      <CommissionForm key={`c-${d.kitchen.commissionPercentOverride ?? "none"}-${d.kitchen.effectiveCommissionPercent ?? ""}`} d={d} />
     </div>
   );
 }
@@ -175,6 +176,45 @@ function OwnerForm({ d }: { d: KitchenDetail }) {
             <Callout tone="danger">{err}</Callout>
           </div>
         )}
+      </Section>
+    </form>
+  );
+}
+
+/** Per-kitchen commission override (0-50%). Empty = follow the platform-wide value. Only NEW orders use it. */
+function CommissionForm({ d }: { d: KitchenDetail }) {
+  const current = d.kitchen.commissionPercentOverride ?? null;
+  const [v, setV] = useState(current === null ? "" : String(current));
+  const save = useAdminMutation((percent: number | null) => kitchensApi.setCommission(d.kitchen.id, percent), {
+    successMessage: "Commission saved",
+    invalidate: ["kitchens"],
+  });
+  const trimmed = v.trim();
+  const n = trimmed === "" ? null : Number(trimmed);
+  const bad = n !== null && (!Number.isFinite(n) || n < 0 || n > 50 || Math.round(n * 100) / 100 !== n);
+  const dirty = n !== current && !(n === null && current === null);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (dirty && !bad) save.mutate(n);
+      }}
+    >
+      <Section
+        title="Commission"
+        actions={
+          <Button type="submit" size="sm" variant="primary" leftIcon={<Save className="h-4 w-4" />} loading={save.loading} disabled={!dirty || bad}>
+            Save commission
+          </Button>
+        }
+      >
+        <FormField
+          label="Commission override (%)"
+          error={bad ? "Enter 0 to 50 with at most 2 decimals, or leave empty." : null}
+          hint={`Leave empty to use the platform value (${d.kitchen.effectiveCommissionPercent ?? "default"}% right now). Applies to new orders only: orders already placed keep the percentage they were created with.`}
+        >
+          {({ id, invalid }) => <Input id={id} inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} invalid={invalid} placeholder="Platform value" />}
+        </FormField>
       </Section>
     </form>
   );

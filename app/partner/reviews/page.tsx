@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import { ApiError, kitchenProfileApi, kitchenReviewsApi, type KitchenReview, type ReviewSummary } from "../../../lib/kitchenApi";
-import { Button, Card, EmptyState, PageHeader, Spinner, TabBar } from "../components/ui";
+import { Button, Card, ConfirmDialog, EmptyState, PageHeader, Spinner, TabBar, TextArea } from "../components/ui";
 
 const PAGE_SIZE = 10;
+const REPLY_MAX = 500;
 const SORTS = [
   { key: "recent", label: "Newest" },
   { key: "lowest", label: "Lowest" },
@@ -19,6 +20,114 @@ function Stars({ value }: { value: number }) {
         <Star key={n} size={14} className={n <= Math.round(value) ? "text-amber-400 fill-amber-400" : "text-slate-200"} />
       ))}
     </span>
+  );
+}
+
+/** Public reply under one review: shows the reply with edit/delete, or a "Reply" form. */
+function ReplyBox({ review, onChanged }: { review: KitchenReview; onChanged: (reply: KitchenReview["reply"]) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(review.reply?.text ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const trimmed = text.trim();
+  const tooShort = trimmed.length < 2;
+
+  const save = async () => {
+    if (tooShort || saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await kitchenReviewsApi.reply(review.id, trimmed);
+      onChanged({ text: res.replyText ?? trimmed, at: res.replyAt ?? new Date().toISOString(), updatedAt: res.replyUpdatedAt, kitchenName: review.reply?.kitchenName ?? null });
+      setEditing(false);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not save your reply, please try again");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await kitchenReviewsApi.deleteReply(review.id);
+      onChanged(null);
+      setText("");
+      setEditing(false);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not delete your reply, please try again");
+    } finally {
+      setSaving(false);
+      setConfirmDelete(false);
+    }
+  };
+
+  if (editing) {
+    return (
+      <div className="mt-3" data-testid="reply-form">
+        <label htmlFor={`reply-${review.id}`} className="sr-only">
+          Your public reply
+        </label>
+        <TextArea
+          id={`reply-${review.id}`}
+          rows={3}
+          maxLength={REPLY_MAX}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Thank the customer or address their feedback. Your reply is public."
+        />
+        <div className="flex items-center justify-between mt-1.5">
+          <span className={`text-[11px] font-semibold ${text.length >= REPLY_MAX ? "text-red-600" : "text-slate-400"}`}>
+            {text.length}/{REPLY_MAX}
+          </span>
+          {error ? <span role="alert" className="text-xs font-semibold text-red-600">{error}</span> : null}
+        </div>
+        <div className="flex gap-2 mt-2">
+          <Button onClick={save} loading={saving} disabled={tooShort} className="!px-4 !py-2">
+            {review.reply ? "Save reply" : "Post reply"}
+          </Button>
+          <Button variant="outline" className="!px-4 !py-2" onClick={() => { setEditing(false); setText(review.reply?.text ?? ""); setError(null); }}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (review.reply) {
+    return (
+      <div className="mt-3 rounded-xl bg-slate-50 border border-slate-100 px-4 py-3" data-testid="reply-shown">
+        <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#12865F]">Your reply</p>
+        <p className="text-sm text-slate-700 mt-1 whitespace-pre-wrap break-words">{review.reply.text}</p>
+        {error ? <p role="alert" className="text-xs font-semibold text-red-600 mt-1">{error}</p> : null}
+        <div className="flex gap-4 mt-2">
+          <button className="text-xs font-bold text-[#12865F] hover:underline" onClick={() => setEditing(true)}>
+            Edit
+          </button>
+          <button className="text-xs font-bold text-red-600 hover:underline" onClick={() => setConfirmDelete(true)}>
+            Delete
+          </button>
+        </div>
+        <ConfirmDialog
+          open={confirmDelete}
+          title="Delete your reply?"
+          description="The reply will disappear from the review. You can write a new one anytime."
+          confirmLabel="Delete reply"
+          destructive
+          isLoading={saving}
+          onConfirm={remove}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <button onClick={() => setEditing(true)} className="mt-3 text-xs font-bold text-[#12865F] hover:underline" data-testid="reply-open">
+      Reply to this review
+    </button>
   );
 }
 
@@ -169,6 +278,10 @@ export default function ReviewsPage() {
                         ))}
                       </div>
                     ) : null}
+                    <ReplyBox
+                      review={r}
+                      onChanged={(reply) => setReviews((prev) => prev.map((x) => (x.id === r.id ? { ...x, reply } : x)))}
+                    />
                   </div>
                 </div>
               </Card>

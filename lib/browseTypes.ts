@@ -70,6 +70,8 @@ export interface KitchenCard {
   prepTimeMins: number;
   openingHours: { opensAt: string; closesAt: string };
   isOpenNow: boolean;
+  /** Scheduled closure (holiday mode): last closed day (IST, YYYY-MM-DD) + the kitchen's message. */
+  closure?: { until: string; message: string | null } | null;
   signatureDish: { id: string; name: string; image: string | null; price: number } | null;
 }
 
@@ -194,6 +196,7 @@ export interface MealCard {
     rating: number;
     locality: string | null;
     isOpenNow: boolean;
+    closure?: { until: string; message: string | null };
   };
 }
 
@@ -247,6 +250,8 @@ export interface Review {
   createdAt: string;
   meal: { id: string; name: string } | null;
   author: { id: string; name: string; avatar: string | null; initials: string };
+  /** The kitchen's public reply to this review, if any. */
+  reply?: { text: string; at: string; updatedAt: string | null; kitchenName: string | null } | null;
 }
 
 export interface ReviewSummary {

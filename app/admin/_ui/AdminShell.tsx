@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ChefHat, ChevronRight, ClipboardList, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
+import { ChefHat, ChevronRight, ClipboardList, LogOut, Menu, UserRound, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
 import BrandLogo from "../../Components/BrandLogo";
 import { useAdminAuth } from "../../../lib/admin/AdminAuthProvider";
 import { adminGet, type Paged } from "../../../lib/admin/adminApi";
@@ -33,9 +33,12 @@ function envPill(): { label: string; tone: string } {
 
 function NavList({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const { can, me } = useAdminAuth();
+  // Hide what this role cannot open; sections left empty disappear too. (The API still enforces every permission.)
+  const sections = useMemo(() => ADMIN_NAV.map((s) => ({ ...s, items: s.items.filter((i) => can(i.perm)) })).filter((s) => s.items.length > 0), [can]);
   return (
     <nav aria-label="Admin sections" className="adm-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
-      {ADMIN_NAV.map((section, si) => (
+      {sections.map((section, si) => (
         <div key={si} className={cn(si > 0 && "mt-5")}>
           {section.title &&
             (collapsed ? <div className="mx-2 mb-2 h-px bg-[#E6ECE9]" /> : <div className="mb-1.5 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#8A9791]">{section.title}</div>)}
@@ -199,31 +202,40 @@ function QuickSearch() {
   );
 }
 
-function OwnerMenu() {
-  const { logout, expiresAt } = useAdminAuth();
+const ROLE_LABEL: Record<string, string> = { OWNER: "Owner", ADMIN: "Admin", SUPPORT: "Support", FINANCE: "Finance", VIEWER: "Viewer" };
+
+function AccountMenu() {
+  const { logout, expiresAt, me } = useAdminAuth();
   const [busy, setBusy] = useState(false);
   const [now] = useState(() => Date.now());
   const left = expiresAt ? Math.max(0, Math.round((expiresAt - now) / 3600000)) : null;
+  const name = me?.name ?? "Admin";
+  const role = ROLE_LABEL[me?.role ?? ""] ?? "Admin";
   return (
     <Popover
-      width={236}
-      label="Owner menu"
+      width={248}
+      label="Account menu"
       trigger={({ toggle, ref, props }) => (
-        <button ref={ref} type="button" onClick={toggle} {...props} className="flex h-9 items-center gap-2 rounded-lg pl-1 pr-2 transition hover:bg-[#EEF3F1]" aria-label="Owner menu">
+        <button ref={ref} type="button" onClick={toggle} {...props} className="flex h-9 items-center gap-2 rounded-lg pl-1 pr-2 transition hover:bg-[#EEF3F1]" aria-label="Account menu">
           <span className="grid h-7 w-7 place-items-center rounded-full bg-[#0C4A38] text-white">
             <ShieldCheck className="h-4 w-4" />
           </span>
-          <span className="hidden text-[13.5px] font-semibold text-[#0F1F1A] sm:block">Owner</span>
+          <span className="hidden max-w-[120px] truncate text-[13.5px] font-semibold text-[#0F1F1A] sm:block" data-testid="adm-account-name">{name}</span>
         </button>
       )}
     >
       {(close) => (
         <div>
           <div className="px-2.5 pb-2 pt-1.5">
-            <div className="text-[13.5px] font-bold text-[#0F1F1A]">Owner</div>
-            <div className="text-[12px] text-[#6B7A74]">{left !== null ? `Session ends in about ${left}h` : "Signed in with access code"}</div>
+            <div className="truncate text-[13.5px] font-bold text-[#0F1F1A]">{name}</div>
+            <div className="mt-0.5 inline-flex rounded-full bg-[#E6F6EF] px-2 py-0.5 text-[11.5px] font-bold text-[#0C6446]" data-testid="adm-account-role">{role}</div>
+            <div className="mt-1 text-[12px] text-[#6B7A74]">{left !== null ? `Session ends in about ${left}h` : "Signed in with access code"}</div>
           </div>
           <div className="my-1 h-px bg-[#EEF2F0]" />
+          <Link role="menuitem" href="/admin/account" onClick={close} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] font-medium text-[#0F1F1A] hover:bg-[#EEF3F1]">
+            <UserRound className="h-4 w-4 text-[#6B7A74]" />
+            My account
+          </Link>
           <button
             role="menuitem"
             type="button"
@@ -244,6 +256,17 @@ function OwnerMenu() {
   );
 }
 
+function NoAccess({ what, role }: { what?: string; role?: string }) {
+  return (
+    <div className="mx-auto mt-16 max-w-[460px] rounded-2xl border border-[#E6ECE9] bg-white p-8 text-center shadow-[0_1px_2px_rgba(15,31,26,.04)]" role="alert" data-testid="adm-no-access">
+      <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#FFF4D9] text-[#8A5A00]"><ShieldCheck className="h-6 w-6" /></span>
+      <h1 className="mt-4 text-[18px] font-bold text-[#0F1F1A]">You do not have access to {what ?? "this page"}</h1>
+      <p className="mt-1.5 text-[13.5px] text-[#5B6B65]">Your role ({ROLE_LABEL[role ?? ""] ?? "Admin"}) cannot open this section. Ask the owner if you need it.</p>
+      <Link href="/admin" className="mt-5 inline-flex h-9 items-center rounded-lg bg-[#12865F] px-4 text-[13.5px] font-semibold text-white hover:bg-[#0F7352]">Back to overview</Link>
+    </div>
+  );
+}
+
 export default function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const collapsed = useSyncExternalStore(subCollapsed, getCollapsed, () => false);
@@ -252,6 +275,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const drawerOpen = drawerFor === pathname;
   const { section, item } = findNav(pathname);
   const env = useMemo(() => envPill(), []);
+  const { can, me } = useAdminAuth();
+  // Direct URL to a page this role cannot open: say so instead of showing a wall of 403 toasts.
+  const blocked = !!me && !!item?.perm && !can(item.perm);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -329,11 +355,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <span className="h-1.5 w-1.5 rounded-full bg-current" />
             {env.label}
           </span>
-          <OwnerMenu />
+          <AccountMenu />
         </header>
         <main id="adm-main" className="mx-auto w-full max-w-[1480px] px-3 py-5 sm:px-5 sm:py-6 lg:px-8">
           <div key={pathname} className="adm-rise">
-            {children}
+            {blocked ? <NoAccess what={item?.label} role={me?.role} /> : children}
           </div>
         </main>
       </div>

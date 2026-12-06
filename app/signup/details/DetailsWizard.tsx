@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { safeNext } from "../../Components/auth/authFlow";
 import {
   ArrowLeft,
   ArrowRight,
@@ -84,7 +85,7 @@ function Wizard() {
 
   const finish = async () => {
     await refreshUser();
-    router.replace("/explore");
+    router.replace(safeNext(new URLSearchParams(window.location.search).get("next")));
   };
 
   const firstName = user?.fullName?.split(" ")[0];

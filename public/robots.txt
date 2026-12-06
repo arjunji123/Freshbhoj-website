@@ -6,9 +6,6 @@ Disallow: /admin
 Disallow: /api/
 Disallow: /signin
 Disallow: /signup
-Disallow: /explore
-Disallow: /feed
-Disallow: /my-fit
 Disallow: /orders
 Disallow: /favourites
 Disallow: /following
@@ -20,3 +17,4 @@ Host: https://freshbhoj.com
 
 # Sitemaps
 Sitemap: https://freshbhoj.com/sitemap.xml
+Sitemap: https://freshbhoj.com/server-sitemap.xml

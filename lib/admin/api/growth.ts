@@ -30,6 +30,9 @@ export interface Coupon {
   createdAt: string;
   status: CouponStatus;
   usage: CouponUsage;
+  /** FreshBhoj or a kitchen partner. */
+  createdBy?: "PLATFORM" | "KITCHEN";
+  kitchen?: { id: string; name: string } | null;
 }
 export interface CouponOrder {
   id: string;

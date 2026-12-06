@@ -61,6 +61,10 @@ export async function prepareContext(context: BrowserContext) {
   });
   // Safety net: the suite must never talk to the :4000 backend.
   await context.route(/^https?:\/\/(localhost|127\.0\.0\.1):4000\//, (r) => r.abort());
+  // Running against a private backend (E2E_API_URL=http://localhost:40xx/api/v1) while the shared dev server is built for :4021:
+  // re-point the browser's API calls (the Node-side helpers already use E2E_API_URL).
+  const alt = process.env.E2E_API_URL?.match(/^https?:\/\/localhost:(\d+)\//)?.[1];
+  if (alt && alt !== "4021") await context.route(/^https?:\/\/localhost:4021\//, (r) => r.continue({ url: r.request().url().replace("localhost:4021", `localhost:${alt}`) }));
 }
 
 export async function seedCustomer(context: BrowserContext, s: CustomerSession) {

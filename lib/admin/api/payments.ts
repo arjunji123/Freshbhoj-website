@@ -68,6 +68,22 @@ export interface PayoutRow {
   paidAt: string | null;
   kitchen: { id: string; name: string } | null;
   owner: { accountId: string; name: string | null; phone: string };
+  /** MANUAL (kitchen requested) or WEEKLY_BATCH (calculated by the weekly job). */
+  source?: string;
+  windowStart?: string | null;
+  windowEnd?: string | null;
+  batchOrderCount?: number | null;
+  batchGrossAmount?: number | null;
+  batchCommission?: number | null;
+  batchRefunds?: number | null;
+}
+export interface PayoutBatchResult {
+  window: { start: string; end: string };
+  dryRun: boolean;
+  created: number;
+  existing: number;
+  totalAmount: number;
+  kitchens: Array<{ kitchenId: string; orders: number; gross: number; refunds: number; commission: number; net: number; amount: number; outcome: string }>;
 }
 export interface PayoutDetail extends PayoutRow {
   bankAccount: { ifsc?: string; bankName?: string; accountHolderName?: string; accountNumberLast4?: string; [k: string]: unknown } | null;

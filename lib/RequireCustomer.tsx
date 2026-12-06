@@ -16,22 +16,26 @@ function FullScreenLoader() {
 /**
  * Guard for signed-in pages. Anonymous visitors go to `/signin?next=<this page>`,
  * accounts whose profile is unfinished go to `/signup/details` (unless
- * `allowPending`, which the details page itself uses).
+ * `allowPending`, which the details page itself uses). `allowGuest` lets signed-out visitors view the page
+ * (public browsing pages); signed-in-but-unfinished accounts are still sent to finish their profile.
  */
-export default function RequireCustomer({ children, allowPending = false }: { children: React.ReactNode; allowPending?: boolean }) {
+export default function RequireCustomer({ children, allowPending = false, allowGuest = false }: { children: React.ReactNode; allowPending?: boolean; allowGuest?: boolean }) {
   const { status } = useCustomerAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    if (status === "anonymous") {
+    if (status === "anonymous" && !allowGuest) {
       const next = pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : "";
       router.replace(`/signin${next}`);
     } else if (status === "pending" && !allowPending) {
-      router.replace("/signup/details");
+      // Keep where they were headed (public pages are browsable while the profile is unfinished).
+      router.replace(allowGuest && pathname ? `/signup/details?next=${encodeURIComponent(pathname)}` : "/signup/details");
     }
-  }, [status, allowPending, pathname, router]);
+  }, [status, allowPending, allowGuest, pathname, router]);
 
   if (status === "authenticated" || (status === "pending" && allowPending)) return <>{children}</>;
+  // Public pages render straight away (also while a stored session is still being restored).
+  if (allowGuest && (status === "anonymous" || status === "loading")) return <>{children}</>;
   return <FullScreenLoader />;
 }

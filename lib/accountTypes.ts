@@ -136,7 +136,7 @@ export interface FaqItem {
   answer: string;
 }
 
-export type WalletTransactionReason = "TOPUP" | "ORDER_PAYMENT" | "SUBSCRIPTION_PAYMENT" | "WITHDRAWAL" | "REFUND";
+export type WalletTransactionReason = "TOPUP" | "ORDER_PAYMENT" | "SUBSCRIPTION_PAYMENT" | "WITHDRAWAL" | "REFUND" | "ADMIN_ADJUSTMENT";
 
 export interface WalletSummary {
   balanceRs: number;
@@ -178,14 +178,15 @@ export interface ReferralSummary {
   refereeBonusCoins: number;
 }
 
-export type NotificationCategory = "ORDER" | "SUBSCRIPTION" | "WALLET";
+export type NotificationCategory = "ORDER" | "SUBSCRIPTION" | "WALLET" | "BROADCAST";
 
 export interface CustomerNotification {
   id: string;
   category: NotificationCategory;
   title: string;
   body: string;
-  data: { orderId?: string; subscriptionId?: string; walletTransactionId?: string; status?: string } | null;
+  /** `deepLink` (broadcasts only) is a whitelisted in-app path such as `/k/<slug>` or `/orders`. */
+  data: { orderId?: string; subscriptionId?: string; walletTransactionId?: string; status?: string; deepLink?: string; broadcastId?: string } | null;
   isRead: boolean;
   createdAt: string;
 }

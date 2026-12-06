@@ -1,9 +1,9 @@
 // Typings for /admin/orders. Amounts are whole RUPEES.
-export type OrderStatus = "PENDING_PAYMENT" | "PLACED" | "ACCEPTED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED";
+export type OrderStatus = "PENDING_PAYMENT" | "SCHEDULED" | "PLACED" | "ACCEPTED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED";
 export type PaymentMethod = "UPI" | "CARD" | "WALLET" | "COD";
 export type PaymentStatus = "PENDING" | "PROCESSING" | "PAID" | "FAILED" | "REFUNDED";
 
-export const ORDER_STATUSES: OrderStatus[] = ["PENDING_PAYMENT", "PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
+export const ORDER_STATUSES: OrderStatus[] = ["PENDING_PAYMENT", "SCHEDULED", "PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
 export const ACTIVE_ORDER_STATUSES: OrderStatus[] = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY"];
 /** The only forward step the admin API accepts (cancelling is a separate action). */
 export const NEXT_ORDER_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
@@ -14,6 +14,7 @@ export const NEXT_ORDER_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
 };
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Awaiting payment",
+  SCHEDULED: "Scheduled",
   PLACED: "Placed",
   ACCEPTED: "Accepted",
   PREPARING: "Preparing",
@@ -37,6 +38,7 @@ export interface OrderRow {
   deliveryFee: number;
   taxes: number;
   discount: number;
+  tipAmount?: number;
   totalAmount: number;
   couponCode: string | null;
   slotType: "NOW" | "SCHEDULED";
@@ -111,10 +113,10 @@ export interface OrderDetail {
   customer: PartyRef & { email: string | null };
   kitchen: { id: string; name: string; slug: string; contactPhone: string | null; locality: string | null };
   items: OrderItem[];
-  bill: { subtotal: number; discount: number; couponCode: string | null; couponDiscount: number; coinsRedeemed: number; gst: number; deliveryFee: number; total: number };
+  bill: { subtotal: number; discount: number; couponCode: string | null; couponDiscount: number; coinsRedeemed: number; gst: number; deliveryFee: number; tip?: number; total: number };
   address: { label?: string; customLabel?: string | null; line1?: string; line2?: string | null; landmark?: string | null; locality?: string; city?: string; state?: string; pincode?: string; receiverName?: string | null; receiverPhone?: string | null } | null;
   timeline: OrderEvent[];
-  payment: { method: PaymentMethod; status: PaymentStatus; ref: string | null; paidAmount: number; refundedAmount: number; refundableAmount: number };
+  payment: { method: PaymentMethod; status: PaymentStatus; ref: string | null; paidAmount: number; refundedAmount: number; refundOwedAmount?: number; refundableAmount: number };
   chat: OrderMessage[];
   deliveryPartner: { id: string; name: string; phone: string; vehicleNumber: string | null; photoUrl: string | null } | null;
   reviews: Array<{ id: string; rating: number; comment: string | null; isHidden: boolean; createdAt: string }>;
@@ -123,6 +125,7 @@ export interface OrderDetail {
   notes: Array<{ id: string; note: string; at: string }>;
 }
 export interface RefundResult {
+  to: string;
   ok: true;
   amount: number;
   replay: boolean;

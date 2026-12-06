@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Flame, Pencil, Plus, Trash2 } from "lucide-react";
+import { CheckSquare, Flame, Pencil, Plus, Trash2 } from "lucide-react";
 import { ApiError, kitchenMenuApi } from "../../../lib/kitchenApi";
 import type { MealDetail } from "../../../lib/types";
+import BulkMenuBar, { BULK_MAX } from "../components/BulkMenuBar";
 import { Badge, Button, Card, ConfirmDialog, EmptyState, FoodTypeDot, PageHeader, Spinner, TabBar } from "../components/ui";
 
 const ALL_CATEGORY = "all";
@@ -16,6 +17,9 @@ export default function MenuPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<MealDetail | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORY);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = async () => {
     setIsLoading(true);
@@ -60,6 +64,19 @@ export default function MenuPage() {
     }
   };
 
+  const toggleSelected = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const exitSelecting = () => {
+    setSelecting(false);
+    setSelected(new Set());
+  };
+
   const categories = useMemo(() => {
     const seen = new Map<string, { id: string; slug: string; name: string }>();
     for (const meal of meals) {
@@ -77,13 +94,21 @@ export default function MenuPage() {
         title="Menu"
         subtitle={`${meals.length} dish${meals.length === 1 ? "" : "es"}`}
         action={
-          <Link href="/partner/menu/new">
-            <Button>
-              <Plus size={16} /> Add dish
-            </Button>
-          </Link>
+          <div className="flex items-center gap-2">
+            {meals.length > 1 ? (
+              <Button variant="outline" onClick={() => (selecting ? exitSelecting() : setSelecting(true))} aria-pressed={selecting}>
+                <CheckSquare size={16} /> {selecting ? "Done" : "Select"}
+              </Button>
+            ) : null}
+            <Link href="/partner/menu/new">
+              <Button>
+                <Plus size={16} /> Add dish
+              </Button>
+            </Link>
+          </div>
         }
       />
+      {notice ? <p role="status" className="text-xs font-semibold text-[#12865F] mb-4">{notice}</p> : null}
       {error && meals.length > 0 ? <p className="text-xs font-semibold text-red-600 mb-4">{error}</p> : null}
 
       {meals.length > 0 && categories.length > 0 ? (
@@ -120,9 +145,36 @@ export default function MenuPage() {
           <EmptyState title="No dishes in this category" description="Try a different category, or add a new dish here." />
         </Card>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 ${selecting ? "pb-32" : ""}`}>
+          {selecting ? (
+            <div className="col-span-full flex items-center gap-3 text-xs font-bold text-slate-500">
+              <button
+                className="text-[#12865F] hover:underline"
+                onClick={() => setSelected(new Set(visibleMeals.slice(0, BULK_MAX).map((m) => m.id)))}
+              >
+                Select all{visibleMeals.length > BULK_MAX ? ` (first ${BULK_MAX})` : ` ${visibleMeals.length}`}
+              </button>
+              <button className="hover:underline" onClick={() => setSelected(new Set())}>
+                Clear
+              </button>
+            </div>
+          ) : null}
           {visibleMeals.map((meal) => (
-            <Card key={meal.id} className="!p-4">
+            <Card
+              key={meal.id}
+              className={`!p-4 relative ${selecting && selected.has(meal.id) ? "ring-2 ring-[#12865F]" : ""}`}
+              onClick={selecting ? () => toggleSelected(meal.id) : undefined}
+            >
+              {selecting ? (
+                <input
+                  type="checkbox"
+                  checked={selected.has(meal.id)}
+                  onChange={() => toggleSelected(meal.id)}
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label={`Select ${meal.name}`}
+                  className="absolute top-3 left-3 z-10 w-5 h-5 accent-[#12865F]"
+                />
+              ) : null}
               <div className="w-full h-36 rounded-xl overflow-hidden bg-slate-100 mb-3">
                 {meal.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -142,6 +194,7 @@ export default function MenuPage() {
                 <Flame size={12} />
                 {meal.nutrition.calories ?? 0} kcal · {meal.nutrition.proteinG ?? 0}g protein
               </div>
+              {selecting ? null : (
               <div className="flex items-center gap-2">
                 <Link href={`/partner/menu/${meal.id}`} className="flex-1">
                   <Button variant="outline" className="w-full !py-2 !text-xs">
@@ -164,10 +217,24 @@ export default function MenuPage() {
                   <Trash2 size={14} />
                 </button>
               </div>
+              )}
             </Card>
           ))}
         </div>
       )}
+
+      {selecting ? (
+        <BulkMenuBar
+          ids={Array.from(selected)}
+          onError={setError}
+          onDone={async (message) => {
+            setError(null);
+            setNotice(message);
+            exitSelecting();
+            await load();
+          }}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={pendingDelete !== null}

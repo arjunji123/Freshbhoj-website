@@ -69,6 +69,10 @@ export interface ReviewRow {
   isHidden: boolean;
   hiddenReason: string | null;
   hiddenAt: string | null;
+  /** The kitchen's public reply (hidden together with the review). */
+  replyText?: string | null;
+  replyAt?: string | null;
+  replyUpdatedAt?: string | null;
   createdAt: string;
   orderId: string | null;
   user: { id: string; fullName: string | null; phone: string };

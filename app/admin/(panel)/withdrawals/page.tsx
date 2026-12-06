@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
 import { useCallback, useMemo, useState } from "react";
 import { BadgeCheck, Check, Eye, XCircle } from "lucide-react";
 import { adminDownload, adminGet, adminPost, type Paged } from "../../../../lib/admin/adminApi";
@@ -30,6 +31,7 @@ function destinationText(d: Record<string, unknown> | null): string {
 }
 
 export default function WithdrawalsPage() {
+  const money = useAdminAuth().can("payments:money");
   const url = useUrlState({ limit: 20 });
   const status = url.get("status");
   const query = { ...apiQuery(url.params), page: url.getNumber("page", 1), limit: url.getNumber("limit", 20) };
@@ -66,11 +68,11 @@ export default function WithdrawalsPage() {
   const rowActions = useCallback(
     (w: WithdrawalRow) => [
       { label: "View details", icon: <Eye />, onClick: () => setOpen(w.id) },
-      { label: "Approve", icon: <Check />, hidden: w.status !== "REQUESTED", separator: true, onClick: () => setAct({ kind: "approve", w }) },
-      { label: "Mark as paid…", icon: <BadgeCheck />, hidden: w.status !== "PROCESSING", separator: true, onClick: () => setAct({ kind: "paid", w }) },
-      { label: "Reject…", icon: <XCircle />, tone: "danger" as const, hidden: w.status !== "REQUESTED" && w.status !== "PROCESSING", onClick: () => setAct({ kind: "reject", w }) },
+      { label: "Approve", icon: <Check />, hidden: !money || w.status !== "REQUESTED", separator: true, onClick: () => setAct({ kind: "approve", w }) },
+      { label: "Mark as paid…", icon: <BadgeCheck />, hidden: !money || w.status !== "PROCESSING", separator: true, onClick: () => setAct({ kind: "paid", w }) },
+      { label: "Reject…", icon: <XCircle />, tone: "danger" as const, hidden: !money || w.status !== "REQUESTED" && w.status !== "PROCESSING", onClick: () => setAct({ kind: "reject", w }) },
     ],
-    [setOpen],
+    [setOpen, money],
   );
   const who = act?.w.user.fullName || act?.w.user.phone || "the customer";
   return (
@@ -103,10 +105,11 @@ export default function WithdrawalsPage() {
 function WithdrawalDrawer({ id, onClose, onAct }: { id: string | null; onClose: () => void; onAct: (k: Act["kind"], w: WithdrawalRow) => void }) {
   const q = useAdminQuery<WithdrawalDetail>(id ? `withdrawals/detail/${id}` : null, (signal) => adminGet(`/admin/payments/withdrawals/${id}`, undefined, { signal }), { keepPreviousData: false, staleTime: 5_000 });
   const w = q.data && q.data.id === id ? q.data : undefined;
+  const money = useAdminAuth().can("payments:money");
   const dest = w?.destination ? Object.entries(w.destination).filter(([, v]) => v !== null && v !== "") : [];
   return (
     <Drawer open={!!id} onClose={onClose} width="lg" title={w ? `Withdrawal ${formatMoney(w.amountRs)}` : "Withdrawal"} description={w ? <>{w.user.fullName || w.user.phone} · requested <DateTime value={w.requestedAt} /></> : undefined} headerExtra={w && <StatusBadge status={w.status} label={LABEL[w.status]} />}
-      footer={w && (w.status === "REQUESTED" || w.status === "PROCESSING") ? (
+      footer={w && money && (w.status === "REQUESTED" || w.status === "PROCESSING") ? (
         <>
           <Button variant="dangerSoft" onClick={() => onAct("reject", w)} leftIcon={<XCircle className="h-4 w-4" />} className="sm:mr-auto">Reject</Button>
           {w.status === "REQUESTED" ? <Button variant="primary" onClick={() => onAct("approve", w)} leftIcon={<Check className="h-4 w-4" />}>Approve</Button> : <Button variant="primary" onClick={() => onAct("paid", w)} leftIcon={<BadgeCheck className="h-4 w-4" />}>Mark as paid</Button>}

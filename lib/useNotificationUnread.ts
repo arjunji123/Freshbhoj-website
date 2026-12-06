@@ -28,9 +28,15 @@ export function useNotificationUnread(): number {
   useEffect(() => {
     if (!isSignedIn) return;
     let alive = true;
-    notificationsApi.unreadCount().then((r) => alive && setUnreadTotal(r.unreadCount)).catch(() => undefined);
+    const refresh = () => notificationsApi.unreadCount().then((r) => alive && setUnreadTotal(r.unreadCount)).catch(() => undefined);
+    void refresh();
+    // New broadcasts / order updates should reach the bell without a reload: poll gently while the tab is visible.
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 60_000);
     return () => {
       alive = false;
+      clearInterval(timer);
     };
   }, [isSignedIn]);
   return useSyncExternalStore(subscribe, () => total, () => 0);

@@ -32,6 +32,7 @@ export default function ProfilePage() {
   const [description, setDescription] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  const [gstin, setGstin] = useState("");
   const [prepTimeMins, setPrepTimeMins] = useState("25");
   const [opensAt, setOpensAt] = useState("08:00");
   const [closesAt, setClosesAt] = useState("22:00");
@@ -62,6 +63,7 @@ export default function ProfilePage() {
         setDescription(p.description ?? "");
         setLogoUrl(p.logoUrl ?? "");
         setContactPhone(localPhone(p.contactPhone));
+        setGstin(p.gstin ?? "");
         setPrepTimeMins(String(p.prepTimeMins));
         setOpensAt(p.opensAt);
         setClosesAt(p.closesAt);
@@ -96,6 +98,7 @@ export default function ProfilePage() {
     // Mirrors UpdateKitchenProfileDto so the partner sees a readable reason instead of a 400.
     if (name.trim().length < 3) return setError("The kitchen name needs to be at least 3 characters.");
     if (contactPhone && !/^[6-9]\d{9}$/.test(contactPhone)) return setError("Enter a valid 10-digit Indian mobile number for the contact number.");
+    if (gstin && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) return setError("Enter a valid 15-character GSTIN, or leave it empty.");
     const prep = Number(prepTimeMins);
     if (!Number.isInteger(prep) || prep < 5 || prep > 180) return setError("Prep time must be a whole number of minutes between 5 and 180.");
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(opensAt) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(closesAt)) {
@@ -117,6 +120,7 @@ export default function ProfilePage() {
     if (description.trim() !== (profile.description ?? "")) patch.description = description.trim();
     if (logoUrl !== (profile.logoUrl ?? "") && logoUrl) patch.logoUrl = logoUrl;
     if (contactPhone !== localPhone(profile.contactPhone) && contactPhone) patch.contactPhone = `+91${contactPhone}`;
+    if (gstin !== (profile.gstin ?? "")) patch.gstin = gstin || null;
     if (prep !== profile.prepTimeMins) patch.prepTimeMins = prep;
     if (opensAt !== profile.opensAt) patch.opensAt = opensAt;
     if (closesAt !== profile.closesAt) patch.closesAt = closesAt;
@@ -323,6 +327,18 @@ export default function ProfilePage() {
                 placeholder="98765 43210"
               />
             </div>
+          </Field>
+          <Field label="GSTIN (optional)">
+            <TextInput
+              value={gstin}
+              onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 15))}
+              placeholder="e.g. 08AABCU9603R1ZX"
+              maxLength={15}
+              autoCapitalize="characters"
+              aria-label="GSTIN (optional)"
+              aria-describedby="gstin-help"
+            />
+            <p id="gstin-help" className="mt-1 text-xs text-slate-400">If you are GST-registered, customers get a tax invoice with this number. Leave empty to issue a bill of supply.</p>
           </Field>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Field label="Prep time (mins)">

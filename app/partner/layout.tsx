@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { KitchenAuthProvider } from "../../lib/KitchenAuthProvider";
+import MaintenanceGate from "../../lib/MaintenanceGate";
 import PartnerGuard from "./components/PartnerGuard";
 
 export const metadata: Metadata = {
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
 export default function PartnerLayout({ children }: { children: React.ReactNode }) {
   return (
     <KitchenAuthProvider>
-      <PartnerGuard>{children}</PartnerGuard>
+      <MaintenanceGate>
+        <PartnerGuard>{children}</PartnerGuard>
+      </MaintenanceGate>
     </KitchenAuthProvider>
   );
 }

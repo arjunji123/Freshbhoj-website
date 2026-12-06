@@ -10,6 +10,7 @@ import {
   type CustomerUser,
   type CustomerVerifyResult,
 } from "./customerApi";
+import { isGuestBrowsable } from "./guestGate";
 
 /**
  * - `loading`        first client render / restoring a stored session (SSR always renders this)
@@ -87,7 +88,8 @@ export function CustomerAuthProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     setOnCustomerSessionExpired(() => {
       apply(null);
-      router.replace("/signin");
+      // Public browsing pages just continue as a guest; everything else needs a fresh sign-in.
+      if (!isGuestBrowsable(window.location.pathname)) router.replace("/signin");
     });
     // Deferred a tick: restoring a stored session is an async sync with an external system (localStorage + API).
     if (!seeded.current) queueMicrotask(() => void refreshUser());

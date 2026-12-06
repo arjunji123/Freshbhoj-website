@@ -92,6 +92,9 @@ export interface KitchenDetail {
     status: KitchenStatus;
     isVerified: boolean;
     isAcceptingOrders: boolean;
+    /** Owner-set commission % for this kitchen (null = platform-wide value). */
+    commissionPercentOverride?: number | null;
+    effectiveCommissionPercent?: number;
     kitchenType: KitchenType;
     specialities: string[];
     capacity: number | null;
@@ -126,6 +129,8 @@ export interface KitchenDetail {
   } | null;
   legacyOwner: { id: string; fullName: string | null; phone: string; email: string | null } | null;
   lastModeration: { action: string; reason: string | null; at: string } | null;
+  /** Scheduled closure ranges (holiday mode), today onwards. */
+  closures?: { from: string; to: string; message: string | null; days: number }[];
   documents: KitchenDocument[];
   bankAccount: { accountHolderName: string; accountNumberMasked: string; ifsc: string; bankName: string | null; upiId: string | null; isVerified: boolean } | null;
   operatingHours: OperatingDay[];
@@ -189,6 +194,7 @@ export const kitchensApi = {
   setVerified: (id: string, isVerified: boolean) => adminPatch(`${base(id)}/verified`, { isVerified }),
   setAccepting: (id: string, isAcceptingOrders: boolean) => adminPatch(`${base(id)}/accepting`, { isAcceptingOrders }),
   update: (id: string, body: UpdateKitchenBody) => adminPatch(base(id), body),
+  setCommission: (id: string, percent: number | null) => adminPatch<{ ok: true; commissionPercentOverride: number | null; effectivePercent: number }>(`${base(id)}/commission`, { percent }),
   updateOwner: (id: string, body: { ownerName?: string; email?: string }) => adminPatch(`${base(id)}/owner`, body),
   reviewDocument: (id: string, docId: string, status: DocumentStatus, note?: string) => adminPost(`${base(id)}/documents/${docId}/review`, { status, ...(note ? { note } : {}) }),
   remove: (id: string, confirm: string, deleteAccount: boolean) => adminDelete(base(id), undefined, { query: { confirm, ...(deleteAccount ? { deleteAccount: true } : {}) } }),

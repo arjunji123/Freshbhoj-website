@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Coins, Lock, MoreHorizontal, Save, Smartphone, Wallet } from "lucide-react";
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
+import { Coins, Lock, MoreHorizontal, Save, Smartphone, Wallet } from "lucide-react";
 import { useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { usersApi, type UpdateUserBody, type UserDetail } from "../../../../lib/admin/api/users";
 import { humanize, prettyPhone } from "../../../../lib/admin/text";
 import { Button, Card, DateTime, Drawer, EmptyState, ErrorState, FormField, Input, KeyValueGrid, MenuList, Modal, Money, Popover, StatusBadge, Tabs, Textarea, type TabItem } from "../../_ui";
 import { Callout, DrawerSkeleton, MiniStat, MiniStatGrid, Section } from "../../_ui/detail";
+import { UserLedger } from "./UserLedger";
 import { EntityActivity } from "../../_ui/EntityActivity";
 import { KitchenLink } from "../../_ui/links";
 import { Thumb, initials } from "../../_ui/media";
@@ -260,7 +262,9 @@ function OrdersTab({ d }: { d: UserDetail }) {
 
 function WalletTab({ d }: { d: UserDetail }) {
   const [dlg, setDlg] = useState<"wallet" | "coins" | null>(null);
+  const { can } = useAdminAuth();
   const locked = d.profile.status === "DELETED";
+  const money = can("users:money");
   const w = d.wallet;
   return (
     <div className="space-y-4">
@@ -271,58 +275,26 @@ function WalletTab({ d }: { d: UserDetail }) {
           </div>
           <div className="mt-1 text-[26px] font-bold tabular-nums"><Money value={w.balanceRs} /></div>
           {w.pendingWithdrawals > 0 && <div className="text-[12.5px] text-[#8A5A00]">{w.pendingWithdrawals} withdrawal(s) pending</div>}
-          <Button size="sm" className="mt-3" onClick={() => setDlg("wallet")} disabled={locked}>
-            Adjust wallet
-          </Button>
+          {money && (
+            <Button size="sm" className="mt-3" onClick={() => setDlg("wallet")} disabled={locked}>
+              Adjust wallet
+            </Button>
+          )}
         </div>
         <div className="rounded-xl border border-[#E6ECE9] bg-[#FAFCFB] p-4">
           <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-[#8A9791]">
             <Coins className="h-4 w-4" /> FreshBhoj Coins
           </div>
           <div className="mt-1 text-[26px] font-bold tabular-nums">{d.coins.balance.toLocaleString("en-IN")}</div>
-          <Button size="sm" className="mt-3" onClick={() => setDlg("coins")} disabled={locked}>
-            Adjust coins
-          </Button>
+          {money && (
+            <Button size="sm" className="mt-3" onClick={() => setDlg("coins")} disabled={locked}>
+              Adjust coins
+            </Button>
+          )}
         </div>
       </div>
-      <Section title="Wallet ledger (latest 10)">
-        {w.recentTransactions.length === 0 ? (
-          <p className="text-[13.5px] text-[#6B7A74]">No wallet activity.</p>
-        ) : (
-          <ul className="-my-2 divide-y divide-[#EEF2F0]">
-            {w.recentTransactions.map((t) => (
-              <li key={t.id} className="flex items-start gap-3 py-2.5 text-[13.5px]">
-                <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${t.type === "CREDIT" ? "bg-[#E6F6EF] text-[#0C6446]" : "bg-[#FDECEC] text-[#B42323]"}`}>{t.type === "CREDIT" ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{t.description || humanize(t.reason)}</div>
-                  <DateTime value={t.createdAt} className="text-[12px] text-[#8A9791]" />
-                </div>
-                <span className={`shrink-0 font-semibold tabular-nums ${t.type === "CREDIT" ? "text-[#0C6446]" : "text-[#B42323]"}`}>
-                  {t.type === "CREDIT" ? "+" : "−"}
-                  <Money value={t.amountRs} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-      <Section title="Coin history (latest 10)">
-        {d.coins.recentTransactions.length === 0 ? (
-          <p className="text-[13.5px] text-[#6B7A74]">No coin activity.</p>
-        ) : (
-          <ul className="-my-2 divide-y divide-[#EEF2F0]">
-            {d.coins.recentTransactions.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 py-2.5 text-[13.5px]">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{humanize(t.reason)}</div>
-                  <DateTime value={t.createdAt} className="text-[12px] text-[#8A9791]" />
-                </div>
-                <span className={`font-semibold tabular-nums ${t.amount >= 0 ? "text-[#0C6446]" : "text-[#B42323]"}`}>{t.amount > 0 ? "+" : ""}{t.amount}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+      <UserLedger userId={d.profile.id} kind="wallet" />
+      <UserLedger userId={d.profile.id} kind="coins" />
       <AdjustDialog kind={dlg} d={d} onClose={() => setDlg(null)} />
     </div>
   );

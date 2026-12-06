@@ -136,6 +136,7 @@ export function Thumb({ src, alt = "", size = 64, round = "rounded-xl" }: { src:
 
 const STATUS_STYLE: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "bg-amber-50 text-amber-700",
+  SCHEDULED: "bg-violet-50 text-violet-700",
   PLACED: "bg-sky-50 text-sky-700",
   ACCEPTED: "bg-sky-50 text-sky-700",
   PREPARING: "bg-amber-50 text-amber-700",

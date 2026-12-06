@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Check, MapPin, MessageCircle, Phone, RotateCw, Send, Star, X, XCircle } from "lucide-react";
-import { ordersApi, orderChatApi, reviewsApi } from "../../../../lib/commerceApi";
+import { ArrowLeft, Check, FileText, LifeBuoy, MapPin, MessageCircle, Phone, RotateCw, Send, Star, X, XCircle } from "lucide-react";
+import { openOrderInvoice, ordersApi, orderChatApi, orderSupportApi, reviewsApi } from "../../../../lib/commerceApi";
 import { setCart } from "../../../../lib/useCartCount";
 import { CustomerApiError } from "../../../../lib/customerApi";
-import type { OrderChatMessage, OrderDetail, OrderTracking } from "../../../../lib/commerceTypes";
+import type { OrderChatMessage, OrderDetail, OrderSupportThread, OrderTracking, SupportIssueType } from "../../../../lib/commerceTypes";
 import { ErrorState, InlineError, Modal, Row, Skeleton, Spinner, StatusPill, Thumb, btnGhost, btnPrimary, card, errMsg, formatDateTime, humanize, inr } from "../../_commerce/ui";
 
-const POLL_MS = 15_000;
+/** Tracking poll: starts fast, backs off while nothing changes (x1.5 up to 60 s), doubles on errors, resets on any change / tab focus, stops once the order is final. */
+const POLL_MIN_MS = 10_000;
+const POLL_MAX_MS = 60_000;
 const CHAT_POLL_MS = 8_000;
 const TERMINAL = new Set(["DELIVERED", "CANCELLED"]);
 
@@ -46,31 +48,52 @@ export default function OrderDetailPage() {
     };
   }, [id]);
 
-  // Live tracking: poll while the order is moving and the tab is visible.
+  // Live tracking: poll with backoff while the order is moving and the tab is visible.
   const status = live?.status ?? order?.status;
+  const final = Boolean(status && TERMINAL.has(status));
   useEffect(() => {
-    if (!order || (status && TERMINAL.has(status))) return;
+    if (!order || final) return;
     let alive = true;
+    let delay = POLL_MIN_MS;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let lastKey = "";
+    const schedule = () => {
+      if (!alive) return;
+      timer = setTimeout(() => void tick(), delay);
+    };
     const tick = async () => {
-      if (document.visibilityState !== "visible") return;
+      if (!alive) return;
+      if (document.visibilityState !== "visible") return schedule();
       try {
         const t = await ordersApi.tracking(id);
         if (!alive) return;
         setLive(t);
-        if (TERMINAL.has(t.status)) void loadOrder(); // pull final totals / canReorder / isRated
+        const key = `${t.status}|${t.tracking.currentIndex}|${t.hasUnreadKitchenMessages}`;
+        delay = key === lastKey ? Math.min(Math.round(delay * 1.5), POLL_MAX_MS) : POLL_MIN_MS;
+        lastKey = key;
+        if (TERMINAL.has(t.status)) {
+          void loadOrder(); // pull final totals / canReorder / isRated
+          return; // terminal: stop polling
+        }
       } catch {
-        /* keep the last known state; next tick retries */
+        delay = Math.min(delay * 2, POLL_MAX_MS);
       }
+      schedule();
     };
-    const timer = setInterval(tick, POLL_MS);
-    const onVisible = () => void tick();
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      delay = POLL_MIN_MS;
+      if (timer) clearTimeout(timer);
+      void tick();
+    };
+    schedule();
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
-      clearInterval(timer);
+      if (timer) clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [id, order, status, loadOrder]);
+  }, [id, order, final, loadOrder]);
 
   useEffect(() => {
     if (order && window.location.hash === "#review") document.getElementById("review")?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -97,7 +120,7 @@ export default function OrderDetailPage() {
   }
 
   // Merge the freshest tracking snapshot over the full order.
-  const view: OrderDetail = live ? { ...order, status: live.status, statusLabel: live.statusLabel, canCancel: live.canCancel, tracking: live.tracking, eta: live.eta, deliveryPartner: live.deliveryPartner, support: live.support } : order;
+  const view: OrderDetail = live ? { ...order, status: live.status, statusLabel: live.statusLabel, canCancel: live.canCancel, tracking: live.tracking, eta: live.eta, refund: live.refund, deliveryPartner: live.deliveryPartner, support: live.support } : order;
   const cancelled = view.tracking.isCancelled || view.status === "CANCELLED";
   const addr = view.address as Record<string, unknown>;
   const addrLine = [addr.line1, addr.line2, addr.locality, [addr.city, addr.pincode].filter(Boolean).join(" - ")].filter((x) => typeof x === "string" && x).join(", ");
@@ -119,18 +142,17 @@ export default function OrderDetailPage() {
           <section className={`${card} overflow-hidden`} aria-label="Order tracking" aria-live="polite">
             <div className={`px-5 sm:px-7 py-5 sm:py-6 flex items-center justify-between gap-4 flex-wrap ${cancelled ? "bg-red-50" : "bg-gradient-to-br from-[#0F5A42] to-[#12865F] text-white"}`}>
               <div className="min-w-0">
-                <p className={`text-xs font-extrabold uppercase tracking-wider ${cancelled ? "text-red-400" : "text-white/70"}`}>{cancelled ? "Order status" : delivered ? "Delivered" : "Estimated delivery"}</p>
-                <p className={`text-2xl sm:text-3xl font-extrabold mt-1 ${cancelled ? "text-red-700" : ""}`}>{cancelled ? "Cancelled" : delivered ? formatDateTime(view.deliveredAt) : view.eta.rangeLabel}</p>
-                {view.slot.type === "SCHEDULED" && view.slot.scheduledFor && !cancelled ? <p className="text-sm text-white/80 font-semibold mt-1">Scheduled for {formatDateTime(view.slot.scheduledFor)}</p> : null}
-                {cancelled && view.cancelReason ? <p className="text-sm text-red-600/80 font-medium mt-1">{view.cancelReason}</p> : null}
+                <p className={`text-xs font-extrabold uppercase tracking-wider ${cancelled ? "text-red-400" : "text-white/70"}`}>{cancelled ? "Order status" : delivered ? "Delivered" : view.status === "SCHEDULED" ? "Scheduled for" : "Estimated delivery"}</p>
+                <p className={`text-2xl sm:text-3xl font-extrabold mt-1 ${cancelled ? "text-red-700" : ""}`}>{cancelled ? "Cancelled" : delivered ? formatDateTime(view.deliveredAt) : view.status === "SCHEDULED" ? view.eta.rangeLabel : view.eta.rangeLabel}</p>
+                {!cancelled && view.eta.text ? <p data-testid="eta-text" className="text-sm text-white/85 font-semibold mt-1">{view.eta.text}</p> : null}
+                                {cancelled && view.cancelReason ? <p className="text-sm text-red-600/80 font-medium mt-1">{view.cancelReason}</p> : null}
+                {cancelled && view.refund ? <p data-testid="refund-note" className="text-sm text-red-700 font-bold mt-2">{view.refund.label}</p> : null}
               </div>
               {!TERMINAL.has(view.status) ? <span className="inline-flex items-center gap-2 h-8 px-3 rounded-full bg-white/15 text-xs font-bold"><span className="w-2 h-2 rounded-full bg-[#C6F432] motion-safe:animate-pulse" /> Updating live</span> : null}
             </div>
-            {cancelled ? null : (
-              <div className="px-5 sm:px-7 pt-6 sm:pt-7 pb-2">
-                <Timeline steps={view.tracking.steps} cancelled={cancelled} />
-              </div>
-            )}
+            <div className="px-5 sm:px-7 pt-6 sm:pt-7 pb-2">
+              {cancelled ? <CancelledTimeline tracking={view.tracking} /> : <Timeline steps={view.tracking.steps} cancelled={cancelled} />}
+            </div>
           </section>
 
           {view.deliveryPartner ? (
@@ -170,6 +192,7 @@ export default function OrderDetailPage() {
           </section>
 
           {delivered ? <ReviewCard order={view} onDone={() => void loadOrder()} /> : null}
+          <HelpCard orderId={id} status={view.status} />
           {!cancelled ? <ChatCard orderId={id} kitchenName={view.kitchen.name} unread={live?.hasUnreadKitchenMessages ?? false} active={!TERMINAL.has(view.status)} /> : null}
         </div>
 
@@ -182,6 +205,7 @@ export default function OrderDetailPage() {
               {view.pricing.coinDiscount > 0 ? <Row tone="green" label={`FreshBhoj Coins (${view.pricing.coinsRedeemed})`} value={`- ${inr(view.pricing.coinDiscount)}`} /> : null}
               <Row label="GST and taxes" value={inr(view.pricing.taxes)} />
               <Row label="Delivery fee" value={view.pricing.deliveryFee ? inr(view.pricing.deliveryFee) : <span className="text-[#12865F] font-extrabold">Free</span>} />
+              {view.pricing.tipAmount > 0 ? <Row label="Tip for the kitchen" value={inr(view.pricing.tipAmount)} /> : null}
               <div className="border-t border-dashed border-slate-200 my-1.5" />
               <Row strong label="Total" value={inr(view.pricing.totalAmount)} />
             </div>
@@ -243,7 +267,7 @@ function Timeline({ steps, cancelled }: { steps: OrderDetail["tracking"]["steps"
 function Actions({ order, onChanged }: { order: OrderDetail; onChanged: () => void }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState<null | "cancel" | "reorder">(null);
+  const [busy, setBusy] = useState<null | "cancel" | "reorder" | "invoice">(null);
   const [error, setError] = useState<string | null>(null);
   const [reordered, setReordered] = useState<string | null>(null);
 
@@ -275,9 +299,26 @@ function Actions({ order, onChanged }: { order: OrderDetail; onChanged: () => vo
     }
   };
 
+  const invoice = async () => {
+    setBusy("invoice");
+    setError(null);
+    try {
+      await openOrderInvoice(order.id);
+    } catch (e) {
+      setError(errMsg(e, "Could not open the invoice."));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const wa = order.support.whatsapp?.replace(/\D/g, "");
   return (
     <section className={`${card} p-5 sm:p-6 grid gap-3`} aria-label="Actions">
+      {order.status === "DELIVERED" ? (
+        <button type="button" onClick={() => void invoice()} disabled={busy === "invoice"} className={btnGhost} data-testid="download-invoice">
+          {busy === "invoice" ? <Spinner /> : <FileText size={16} />} Download invoice
+        </button>
+      ) : null}
       {order.canReorder ? (
         <button type="button" onClick={() => void reorder()} disabled={busy === "reorder"} className={btnPrimary}>
           {busy === "reorder" ? <Spinner /> : <RotateCw size={17} />} Order again
@@ -306,7 +347,7 @@ function Actions({ order, onChanged }: { order: OrderDetail; onChanged: () => vo
       <InlineError>{error}</InlineError>
 
       <Modal open={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancel this order?">
-        <p className="text-slate-600 text-sm">The kitchen has not started cooking yet. Any wallet payment or coins used are returned.</p>
+        <p className="text-slate-600 text-sm">{order.status === "SCHEDULED" ? "This order has not been sent to the kitchen yet, so it is free to cancel. Any wallet payment, tip or coins used are returned." : "The kitchen has not started cooking yet. Any wallet payment, tip or coins used are returned."}</p>
         <label htmlFor="cancel-reason" className="block text-sm font-bold text-slate-700 mt-4 mb-1.5">Reason (optional)</label>
         <textarea id="cancel-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} rows={3} className="w-full rounded-xl border border-slate-200 px-4 py-3 text-[15px] font-semibold outline-none focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10 resize-none" />
         <InlineError>{error}</InlineError>
@@ -525,5 +566,131 @@ function ChatThread({ orderId, active }: { orderId: string; active: boolean }) {
         </form>
       </div>
     </>
+  );
+}
+
+/** Cancelled orders keep the steps they reached, then the cancellation (with its time and reason). */
+function CancelledTimeline({ tracking }: { tracking: OrderDetail["tracking"] }) {
+  const items = tracking.timeline ?? [];
+  return (
+    <ol className="relative grid gap-0" aria-label="Order history">
+      {items.map((e, i) => {
+        const last = i === items.length - 1;
+        const isCancel = e.status === "CANCELLED";
+        return (
+          <li key={`${e.status}-${e.at}-${i}`} className="flex gap-4">
+            <div className="flex flex-col items-center">
+              <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${isCancel ? "bg-red-100 text-red-600" : "bg-[#12865F] text-white"}`}>
+                {isCancel ? <XCircle size={18} aria-label="Cancelled" /> : <Check size={18} strokeWidth={3} aria-label="Done" />}
+              </span>
+              {!last ? <span className="w-[3px] rounded-full flex-1 min-h-[26px] my-1 bg-slate-200" /> : null}
+            </div>
+            <div className="pb-6 pt-1 min-w-0">
+              <p className={`font-extrabold leading-tight ${isCancel ? "text-red-700" : "text-[#0D1B1E]"}`}>{e.label}</p>
+              {e.note ? <p className="text-sm font-medium mt-0.5 text-slate-500 break-words">{e.note}</p> : null}
+              <p className="text-xs font-semibold text-slate-400 mt-1">{formatDateTime(e.at)}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** "Get help with this order": opens/continues a support thread linked to the order. Replies from FreshBhoj show here. */
+function HelpCard({ orderId, status }: { orderId: string; status: string }) {
+  const [thread, setThread] = useState<OrderSupportThread | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [issue, setIssue] = useState<SupportIssueType | "">("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setThread(await orderSupportApi.get(orderId));
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(errMsg(e, "Could not load help for this order."));
+    }
+  }, [orderId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  // While a request is open, check for replies every 30 s (paused when the tab is hidden).
+  const ticketOpen = thread?.ticket?.status === "OPEN";
+  useEffect(() => {
+    if (!ticketOpen) return;
+    const t = setInterval(() => document.visibilityState === "visible" && void load(), 30_000);
+    return () => clearInterval(t);
+  }, [ticketOpen, load]);
+
+  if (status === "PENDING_PAYMENT") return null;
+  if (!thread && !loadError) return <section className={`${card} p-5`} aria-label="Help" aria-busy="true"><Skeleton className="h-12" /></section>;
+
+  const submit = async () => {
+    setError(null);
+    if (!thread?.ticket && !issue) return setError("Choose what went wrong.");
+    if (message.trim().length < 3) return setError("Tell us a little more so we can help.");
+    setBusy(true);
+    try {
+      const next = thread?.ticket ? await orderSupportApi.reply(orderId, message.trim()) : await orderSupportApi.open(orderId, issue as SupportIssueType, message.trim());
+      setThread(next);
+      setMessage("");
+      setOpen(false);
+    } catch (e) {
+      setError(errMsg(e, "Could not send your message."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const t = thread?.ticket ?? null;
+  return (
+    <section className={`${card} p-4 sm:p-5`} aria-label="Help with this order" data-testid="help-card">
+      <div className="flex items-center gap-3">
+        <span className="w-11 h-11 rounded-full bg-[#EEFBF4] text-[#12865F] flex items-center justify-center shrink-0"><LifeBuoy size={20} /></span>
+        <div className="flex-1 min-w-0">
+          <p className="font-extrabold">{t ? (t.status === "OPEN" ? "Your help request is open" : "Your help request was resolved") : "Get help with this order"}</p>
+          <p className="text-sm text-slate-500 font-medium">{t ? "Our team replies here." : "Late, missing or wrong item, quality, or a payment question."}</p>
+        </div>
+        {thread?.canOpen !== false ? <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={`${btnGhost} shrink-0`}>{t ? "Reply" : "Get help"}</button> : null}
+      </div>
+      {loadError ? <InlineError>{loadError}</InlineError> : null}
+      {t ? (
+        <ul className="mt-4 grid gap-2" aria-label="Help conversation" aria-live="polite">
+          {t.messages.map((m) => (
+            <li key={m.id} className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm font-medium break-words ${m.sender === "CUSTOMER" ? "justify-self-end bg-[#12865F] text-white rounded-br-md" : "justify-self-start bg-slate-50 ring-1 ring-slate-200 rounded-bl-md"}`}>
+              <span className={`block text-[10px] font-extrabold uppercase tracking-wide mb-0.5 ${m.sender === "CUSTOMER" ? "text-white/70" : "text-[#12865F]"}`}>{m.sender === "CUSTOMER" ? "You" : "FreshBhoj support"}</span>
+              {m.body}
+              <span className={`block text-[10px] mt-1 ${m.sender === "CUSTOMER" ? "text-white/70" : "text-slate-400"}`}>{formatDateTime(m.createdAt)}</span>
+            </li>
+          ))}
+          {t.status === "RESOLVED" && t.resolutionNote ? <li className="text-xs font-semibold text-slate-500 bg-slate-50 rounded-xl px-3 py-2">Resolved: {t.resolutionNote}</li> : null}
+        </ul>
+      ) : null}
+      {open ? (
+        <div className="mt-4 grid gap-3">
+          {!t ? (
+            <fieldset>
+              <legend className="text-sm font-bold text-slate-700 mb-2">What went wrong?</legend>
+              <div className="flex flex-wrap gap-2" role="radiogroup">
+                {thread?.issueTypes.map((it) => (
+                  <button key={it.value} type="button" role="radio" aria-checked={issue === it.value} onClick={() => setIssue(it.value)} className={`h-10 px-4 rounded-full text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${issue === it.value ? "bg-[#12865F] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200/80"}`}>{it.label}</button>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+          <div>
+            <label htmlFor="help-message" className="block text-sm font-bold text-slate-700 mb-1.5">{t ? "Your message" : "Tell us more"}</label>
+            <textarea id="help-message" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} rows={3} className="w-full rounded-xl border border-slate-200 px-4 py-3 text-[15px] font-semibold outline-none focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10 resize-none" />
+            <p className="text-xs text-slate-400 text-right mt-1">{message.length}/1000</p>
+          </div>
+          <InlineError>{error}</InlineError>
+          <button type="button" onClick={() => void submit()} disabled={busy} className={btnPrimary}>{busy ? <Spinner /> : <Send size={16} />} Send</button>
+        </div>
+      ) : null}
+    </section>
   );
 }

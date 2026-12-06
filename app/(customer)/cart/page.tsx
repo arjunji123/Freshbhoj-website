@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, AlertCircle, BadgeCheck, BadgePercent, ChevronDown, ChevronRight, Clock, Coins, Minus, Plus, ShoppingBag, Tag, Trash2 } from "lucide-react";
 import { useCart } from "../../../lib/useCartCount";
+import { useCustomerAuth } from "../../../lib/CustomerAuthProvider";
 import { couponsApi } from "../../../lib/commerceApi";
 import type { Cart, CartLine, Coupon } from "../../../lib/commerceTypes";
 import { cartNutrition, cartVerdict, readStoredTargets, type FitTargets } from "../../../lib/fitCart";
@@ -15,6 +16,7 @@ const MAX_QTY = 20;
 
 export default function CartPage() {
   const { cart, isLoading, error, refresh, setQuantity, clear } = useCart();
+  const guest = useCustomerAuth().status === "anonymous";
   const [busy, setBusy] = useState<string | null>(null);
   const [lineError, setLineError] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -129,14 +131,14 @@ export default function CartPage() {
         </div>
 
         <aside className="grid gap-4 lg:sticky lg:top-24" aria-label="Order summary">
-          <OffersCard cart={cart} />
+          {guest ? <GuestSignInCard /> : <OffersCard cart={cart} />}
           <Bill pricing={cart.pricing} couponCode={cart.coupon.code} coinsApplied={cart.coins.applied} />
           <Blockers cart={cart} />
-          <CheckoutButton cart={cart} />
+          <CheckoutButton cart={cart} guest={guest} />
         </aside>
       </div>
 
-      <MobileCheckoutBar cart={cart} />
+      <MobileCheckoutBar cart={cart} guest={guest} />
 
       <Modal open={confirmClear} onClose={() => setConfirmClear(false)} title="Empty your cart?">
         <p className="text-slate-600">This removes every item from your cart.</p>
@@ -342,6 +344,17 @@ function OffersCard({ cart }: { cart: Cart }) {
   );
 }
 
+/** Signed-out visitors keep their cart; coupons, coins and checkout need an account. */
+function GuestSignInCard() {
+  return (
+    <section className={`${card} p-4 sm:p-5`} aria-label="Sign in to continue">
+      <p className="font-extrabold">Sign in to place your order</p>
+      <p className="text-sm text-slate-500 font-medium mt-1">Your cart is saved on this device and moves to your account when you sign in. Coupons and FreshBhoj Coins unlock after sign-in.</p>
+      <Link href="/signin?next=/cart" className={`${btnPrimary} mt-3 w-full`}>Sign in or sign up</Link>
+    </section>
+  );
+}
+
 /** Server-provided blockers plus our own min-order hint. */
 function Blockers({ cart }: { cart: Cart }) {
   const messages = [...cart.checkout.blockers];
@@ -364,9 +377,17 @@ function useCanCheckout(cart: Cart) {
 }
 
 /** Desktop: inside the sticky summary column. */
-function CheckoutButton({ cart }: { cart: Cart }) {
+function CheckoutButton({ cart, guest }: { cart: Cart; guest: boolean }) {
   const router = useRouter();
   const ok = useCanCheckout(cart);
+  if (guest)
+    return (
+      <div className="hidden lg:block">
+        <button type="button" onClick={() => router.push("/signin?next=/cart")} className={`${btnPrimary} w-full !h-14 text-base`}>
+          Sign in to checkout · {inr(cart.pricing.totalAmount)} <ChevronRight size={18} />
+        </button>
+      </div>
+    );
   return (
     <div className="hidden lg:block">
       <button type="button" disabled={!ok} onClick={() => router.push("/checkout")} className={`${btnPrimary} w-full !h-14 text-base`}>
@@ -377,9 +398,10 @@ function CheckoutButton({ cart }: { cart: Cart }) {
 }
 
 /** Mobile / tablet: sticky bar that floats above the bottom tab bar. */
-function MobileCheckoutBar({ cart }: { cart: Cart }) {
+function MobileCheckoutBar({ cart, guest }: { cart: Cart; guest: boolean }) {
   const router = useRouter();
   const ok = useCanCheckout(cart);
+  const go = () => router.push(guest ? "/signin?next=/cart" : "/checkout");
   return (
     <div data-sticky-cta className="lg:hidden fixed inset-x-3 sm:inset-x-6 bottom-[calc(88px+env(safe-area-inset-bottom))] z-30">
       <div className="mx-auto max-w-2xl flex items-center gap-3 rounded-2xl bg-white/95 backdrop-blur p-2.5 pl-3.5 shadow-[0_10px_30px_-8px_rgba(15,23,42,0.35)] ring-1 ring-slate-900/[0.06]">
@@ -387,8 +409,8 @@ function MobileCheckoutBar({ cart }: { cart: Cart }) {
           <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">{cart.pricing.isQuoted === false ? "Subtotal" : "Total"}</p>
           <p className="text-lg font-extrabold tabular-nums leading-tight">{inr(cart.pricing.totalAmount)}</p>
         </div>
-        <button type="button" disabled={!ok} onClick={() => router.push("/checkout")} className={`${btnPrimary} flex-1 !h-12`}>
-          Checkout <ChevronRight size={18} />
+        <button type="button" disabled={!guest && !ok} onClick={go} className={`${btnPrimary} flex-1 !h-12`}>
+          {guest ? "Sign in to checkout" : "Checkout"} <ChevronRight size={18} />
         </button>
       </div>
     </div>

@@ -11,7 +11,7 @@ import { EmptyState, ErrorState, PageTitle, Skeleton, Spinner, StatusPill, Thumb
 
 const FILTERS: Array<{ label: string; statuses?: OrderStatus[] }> = [
   { label: "All" },
-  { label: "Active", statuses: ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY"] },
+  { label: "Active", statuses: ["SCHEDULED", "PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY"] },
   { label: "Delivered", statuses: ["DELIVERED"] },
   { label: "Cancelled", statuses: ["CANCELLED"] },
 ];

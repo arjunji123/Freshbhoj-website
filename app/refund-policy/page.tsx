@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getSupportContact } from "../../lib/publicApi";
+import { formatLegalDate, getEditedLegal, markdownToLegalSections } from "../../lib/legalApi";
 import LegalPage, { type LegalSectionData } from "../Components/LegalPage";
 
 export const metadata: Metadata = {
@@ -78,14 +79,14 @@ const sections: LegalSectionData[] = [
 export const revalidate = 600;
 
 export default async function RefundPolicyPage() {
-  const contact = await getSupportContact();
+  const [contact, edited] = await Promise.all([getSupportContact(), getEditedLegal("refund")]);
   return (
     <LegalPage
       titleLead="Refund &"
       titleAccent="Cancellation Policy"
       intro="When you can cancel, when you get your money back, and how. Plain language, no surprises."
-      updated="December 5, 2026"
-      sections={sections}
+      updated={edited ? formatLegalDate(edited.updatedAt) : "December 5, 2026"}
+      sections={edited ? markdownToLegalSections(edited.markdown, edited.title || "Refund & Cancellation Policy") : sections}
       contactTitle="Need help with an order?"
       contactText="Send us your order details and we will sort it out."
       contactEmail={contact?.email ?? null}

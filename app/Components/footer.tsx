@@ -49,6 +49,7 @@ export default function Footer() {
             { label: "Terms of Service", href: "/terms-of-service" },
             { label: "Refund & Cancellation", href: "/refund-policy" },
             { label: "Contact Us", href: "/contact-us" },
+            { label: "Delete account", href: "/delete-account" },
           ].map((link) => (
             <Link
               key={link.label}

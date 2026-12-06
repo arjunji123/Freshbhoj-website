@@ -194,12 +194,15 @@ test.describe("customer: guards and expired tokens", () => {
     });
   }
 
-  test("the whole customer area is behind sign-in, but the public kitchen page is not", async ({ page }) => {
+  test("browse pages are open to guests (see guest-browse.spec.ts); account pages are not; /kitchen/<slug> stays public", async ({ page }) => {
     const d = await discover();
     for (const p of ["/explore", `/meal/${d.mealId}`, `/k/${d.kitchenSlug}`]) {
       await page.goto(p);
-      await page.waitForURL(/\/signin\?next=/);
+      await settle(page);
+      expect(new URL(page.url()).pathname).toBe(p);
     }
+    await page.goto("/orders");
+    await page.waitForURL(/\/signin\?next=/);
     await page.goto(`/kitchen/${d.kitchenSlug}`);
     await settle(page);
     expect(new URL(page.url()).pathname).toBe(`/kitchen/${d.kitchenSlug}`);

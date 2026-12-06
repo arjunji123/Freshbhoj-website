@@ -89,7 +89,7 @@ export default function LoginForm() {
             <ShieldCheck className="h-6 w-6" />
           </div>
           <h1 className="text-[34px] font-bold leading-[1.15] tracking-tight">Run FreshBhoj with a clear head.</h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-white/75">Kitchens, orders, money and support in one calm place. Owner access only.</p>
+          <p className="mt-3 text-[15px] leading-relaxed text-white/75">Kitchens, orders, money and support in one calm place. Owner and staff access only.</p>
         </div>
         <p className="relative text-[12.5px] text-white/55">Private area. Activity here is recorded.</p>
       </aside>
@@ -105,8 +105,8 @@ export default function LoginForm() {
               <div className="mb-4 grid h-10 w-10 place-items-center rounded-xl bg-[#E6F6EF] text-[#12865F]">
                 <KeyRound className="h-5 w-5" />
               </div>
-              <h2 className="text-[22px] font-bold tracking-tight text-[#0F1F1A]">Owner sign in</h2>
-              <p className="mt-1 text-[13.5px] text-[#5B6B65]">Enter your access code to open the admin panel.</p>
+              <h2 className="text-[22px] font-bold tracking-tight text-[#0F1F1A]">Admin sign in</h2>
+              <p className="mt-1 text-[13.5px] text-[#5B6B65]">Enter your owner or staff access code to open the admin panel.</p>
             </div>
 
             <form onSubmit={submit} noValidate className="flex flex-col gap-4">

@@ -20,12 +20,16 @@ import {
   Landmark,
   Crown,
   Layers,
+  TicketPercent,
   Clapperboard,
   Star,
   LifeBuoy,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { useState } from "react";
 import { useKitchenAuth } from "../../../lib/KitchenAuthProvider";
+import { useNewOrderAlert } from "../../../lib/useNewOrderAlert";
 import { GRADIENT_BG } from "./ui";
 import BrandLogo from "../../Components/BrandLogo";
 
@@ -55,6 +59,7 @@ const NAV_SECTIONS = [
       { href: "/partner/ads", label: "Ads", icon: Megaphone, requiresActive: true },
       { href: "/partner/subscriptions", label: "Subscribers", icon: Users, requiresActive: true },
       { href: "/partner/plans", label: "Plans", icon: Layers, requiresActive: true },
+      { href: "/partner/coupons", label: "Coupons", icon: TicketPercent, requiresActive: true },
     ],
   },
   {
@@ -76,6 +81,7 @@ export default function PartnerShell({ children }: { children: React.ReactNode }
   const { logout, onboarding } = useKitchenAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const isPreApproval = onboarding && onboarding.status !== "ACTIVE";
+  const alerts = useNewOrderAlert(Boolean(onboarding) && !isPreApproval);
 
   const NavLinks = (
     <nav className="flex flex-col gap-4">
@@ -111,7 +117,18 @@ export default function PartnerShell({ children }: { children: React.ReactNode }
                 style={isActive ? GRADIENT_BG : undefined}
               >
                 <Icon size={18} strokeWidth={2.2} />
-                {label}
+                <span className="flex-1">{label}</span>
+                {href === "/partner/orders" && alerts.placedCount > 0 ? (
+                  <span
+                    data-testid="orders-badge"
+                    aria-label={`${alerts.placedCount} new ${alerts.placedCount === 1 ? "order" : "orders"} waiting`}
+                    className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-extrabold flex items-center justify-center ${
+                      isActive ? "bg-white text-[#12865F]" : "bg-red-500 text-white"
+                    }`}
+                  >
+                    {alerts.placedCount > 9 ? "9+" : alerts.placedCount}
+                  </span>
+                ) : null}
               </Link>
             );
           })}
@@ -171,6 +188,35 @@ export default function PartnerShell({ children }: { children: React.ReactNode }
               <span>Your application is not approved yet. Add your menu, then complete onboarding and submit.</span>
               <span className="shrink-0">Continue setup →</span>
             </Link>
+          ) : null}
+          {alerts.latest ? (
+            <div
+              role="alert"
+              data-testid="new-order-banner"
+              className="flex items-center justify-between gap-3 rounded-2xl bg-[#12865F] text-white px-4 py-3 mb-6 shadow-lg"
+            >
+              <Link href="/partner/orders" onClick={alerts.dismiss} className="flex-1 min-w-0 text-sm font-bold truncate">
+                New order #{alerts.latest.orderNumber} received - tap to review
+              </Link>
+              <button onClick={alerts.dismiss} className="shrink-0 text-xs font-bold bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1.5" aria-label="Dismiss new order alert">
+                Dismiss
+              </button>
+            </div>
+          ) : null}
+          {!isPreApproval && onboarding ? (
+            <div className="flex justify-end mb-3">
+              <button
+                type="button"
+                data-testid="order-sound-toggle"
+                onClick={() => alerts.setMuted(!alerts.muted)}
+                aria-pressed={!alerts.muted}
+                aria-label={alerts.muted ? "Turn on new order sound" : "Mute new order sound"}
+                className="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-100 px-3 py-2 text-xs font-bold text-slate-500 hover:text-slate-800"
+              >
+                {alerts.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                {alerts.muted ? "Order sound off" : alerts.soundReady ? "Order sound on" : "Order sound on (tap to enable)"}
+              </button>
+            </div>
           ) : null}
           {children}
         </div>

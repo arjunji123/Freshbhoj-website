@@ -1,14 +1,24 @@
 "use client";
 
+import { KitchenReply } from "../../_browse/KitchenReply";
+import { formatDay } from "../../../../lib/timing";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, Check, ChevronLeft, Clock, Flame, Heart, Minus, Plus, Share2, ShoppingBag, Star, TriangleAlert } from "lucide-react";
 import { CustomerApiError } from "../../../../lib/customerApi";
+import { LoginRequiredError } from "../../../../lib/guestGate";
 import { addToCart, mealsApi, rupees } from "../../../../lib/browseApi";
 import type { CustomizationGroup, MealCard, MealDetail } from "../../../../lib/browseTypes";
 import { EmptyState, ErrorState, FoodTypeMark, Img, MealTile, RatingPill, SectionHeader, Skeleton, errMsg, useAsync } from "../../_browse/ui";
 
 const MAX_QTY = 20;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** `/meal/<id>?reel=<reelId>` is how the Food Feed links to a dish; the id rides along to attribute the order to that reel. */
+function reelFromUrl(): string | undefined {
+  const r = new URLSearchParams(window.location.search).get("reel");
+  return r && UUID.test(r) ? r : undefined;
+}
 
 function minFor(g: CustomizationGroup): number {
   return Math.max(g.minSelect ?? 0, g.isRequired ? 1 : 0);
@@ -156,6 +166,7 @@ function Reviews({ id }: { id: string }) {
                 <span className="inline-flex items-center gap-1 text-sm font-extrabold"><Star size={14} className="fill-[#FFC21A] text-[#FFC21A]" />{r.rating}</span>
               </div>
               {r.comment ? <p className="text-sm text-slate-700">{r.comment}</p> : null}
+              <KitchenReply reply={r.reply} />
               {r.photos.length ? <div className="flex gap-2 mt-2">{r.photos.slice(0, 3).map((p) => <Img key={p} src={p} className="w-16 h-16 rounded-xl object-cover" />)}</div> : null}
             </article>
           ))}
@@ -220,10 +231,12 @@ function Detail({ meal, onFavorite }: { meal: MealDetail; onFavorite: (v: boolea
         customizationIds: Object.values(sel).flat(),
         specialInstructions: note.trim() || undefined,
         replaceCart: replaceCart || undefined,
+        sourceReelId: reelFromUrl(),
       });
       setConflict(false);
       setAdded(true);
     } catch (e) {
+      if (e instanceof LoginRequiredError) return; // the "Sign in to continue" prompt is open; the add is replayed after sign-in
       if (e instanceof CustomerApiError && e.code === "CART_KITCHEN_CONFLICT") setConflict(true);
       else setError(errMsg(e));
     } finally {
@@ -270,7 +283,7 @@ function Detail({ meal, onFavorite }: { meal: MealDetail; onFavorite: (v: boolea
           <Link href={`/k/${meal.kitchen.slug}`} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 pl-4 pr-4 h-10 text-sm font-bold hover:border-[#12865F]">
             {meal.kitchen.name}
             {meal.kitchen.isVerified ? <BadgeCheck size={15} className="text-[#12865F]" /> : null}
-            <span className={`text-xs font-extrabold ${meal.kitchen.isOpenNow ? "text-[#12865F]" : "text-slate-400"}`}>{meal.kitchen.isOpenNow ? "Open" : "Closed"}</span>
+            <span className={`text-xs font-extrabold ${meal.kitchen.isOpenNow ? "text-[#12865F]" : "text-slate-400"}`}>{meal.kitchen.isOpenNow ? "Open" : meal.kitchen.closure ? `Closed until ${formatDay(meal.kitchen.closure.until)}` : "Closed"}</span>
           </Link>
           {meal.description ? <p className="mt-4 text-slate-700 leading-relaxed">{meal.description}</p> : null}
 
@@ -299,7 +312,7 @@ function Detail({ meal, onFavorite }: { meal: MealDetail; onFavorite: (v: boolea
             </div>
             <button type="button" onClick={() => doAdd()} disabled={busy || !meal.isOrderable} className="flex-1 min-w-[220px] h-14 rounded-full bg-[#12865F] text-white font-extrabold text-base hover:bg-[#0C4A38] disabled:bg-slate-300 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 shadow-[0_16px_30px_-14px_rgba(18,134,95,0.8)] transition-colors">
               <ShoppingBag size={19} />
-              {!meal.isOrderable ? (meal.kitchen.isOpenNow ? "Currently unavailable" : "Kitchen is closed") : busy ? "Adding..." : `Add to cart · ${rupees(total)}`}
+              {!meal.isOrderable ? (meal.kitchen.isOpenNow ? "Currently unavailable" : meal.kitchen.closure ? `Closed until ${formatDay(meal.kitchen.closure.until)}` : "Kitchen is closed") : busy ? "Adding..." : `Add to cart · ${rupees(total)}`}
             </button>
           </div>
           {error ? <p role="alert" className="mt-3 text-sm font-bold text-red-600">{error}</p> : null}

@@ -5,6 +5,7 @@
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
 export const ADMIN_TOKEN_KEY = "fb_admin_token";
 export const ADMIN_EXP_KEY = "fb_admin_token_exp";
+export const ADMIN_ME_KEY = "fb_admin_me";
 export const ADMIN_AUTH_EVENT = "fb-admin-auth-change";
 const TIMEOUT_MS = 30_000;
 
@@ -29,6 +30,10 @@ export class AdminApiError extends Error {
   }
   get isRateLimited() {
     return this.status === 429;
+  }
+  /** 403: signed in, but the role is not allowed to do this (message says which role/action). */
+  get isForbidden() {
+    return this.status === 403;
   }
   get isAbort() {
     return this.name === "AdminApiError" && this.code === "ABORTED";
@@ -76,6 +81,21 @@ export const adminSession = {
     const n = Number(window.localStorage.getItem(ADMIN_EXP_KEY) || 0);
     return n || null;
   },
+  /** Cached `/admin/auth/me` (role + permissions) so the nav renders the right items on first paint. */
+  getMeRaw(): string {
+    if (!hasWindow()) return "";
+    try {
+      return window.localStorage.getItem(ADMIN_ME_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  },
+  setMe(me: AdminMe | null) {
+    if (!hasWindow()) return;
+    if (me) window.localStorage.setItem(ADMIN_ME_KEY, JSON.stringify(me));
+    else window.localStorage.removeItem(ADMIN_ME_KEY);
+    window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
+  },
   set(token: string, expiresAt?: string | number | null, expiresInSeconds?: number) {
     if (!hasWindow()) return;
     let exp = 0;
@@ -90,6 +110,7 @@ export const adminSession = {
     if (!hasWindow()) return;
     window.localStorage.removeItem(ADMIN_TOKEN_KEY);
     window.localStorage.removeItem(ADMIN_EXP_KEY);
+    window.localStorage.removeItem(ADMIN_ME_KEY);
     if (notify) window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
   },
 };
@@ -251,19 +272,29 @@ export async function adminDownload(path: string, params: QueryParams = {}, file
 
 // ── Auth endpoints ──────────────────────────────────────────────────────────
 
+export type AdminRole = "OWNER" | "ADMIN" | "SUPPORT" | "FINANCE" | "VIEWER";
 export interface AdminLoginResult {
   token: string;
   expiresAt: string;
   expiresInSeconds: number;
+  role: AdminRole;
+  name: string;
 }
 export interface AdminMe {
-  role: "OWNER";
+  adminId: string | null;
+  name: string;
+  role: AdminRole;
+  isOwner: boolean;
+  /** `resource:action` strings, e.g. "users:money". */
+  permissions: string[];
   expiresAt: string;
+  account: { note: string | null; createdAt: string; lastLoginAt: string | null; lastLoginIp: string | null } | null;
 }
 
 export const adminAuthApi = {
   login: (code: string) => adminRequest<AdminLoginResult>("/admin/auth/login", { method: "POST", body: { code }, skipAuth: true }),
   me: (signal?: AbortSignal) => adminRequest<AdminMe>("/admin/auth/me", { signal }),
   logout: () => adminRequest<{ ok: true }>("/admin/auth/logout", { method: "POST", body: {} }),
+  logoutAll: () => adminRequest<{ ok: true }>("/admin/auth/logout-all", { method: "POST", body: {} }),
   ping: (signal?: AbortSignal) => adminRequest<{ ok: true }>("/admin/dashboard/ping", { signal }),
 };

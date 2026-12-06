@@ -15,7 +15,7 @@ export interface Paginated<T> {
 
 export type FoodType = "VEG" | "VEGAN" | "EGG" | "NON_VEG";
 export type MealSlot = "BREAKFAST" | "LUNCH" | "DINNER" | "SNACKS";
-export type OrderStatus = "PENDING_PAYMENT" | "PLACED" | "ACCEPTED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED";
+export type OrderStatus = "PENDING_PAYMENT" | "SCHEDULED" | "PLACED" | "ACCEPTED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED";
 export type PaymentMethod = "UPI" | "CARD" | "WALLET" | "COD";
 export type PaymentStatus = "PENDING" | "PROCESSING" | "PAID" | "FAILED" | "REFUNDED";
 export type AddressLabel = "HOME" | "WORK" | "OTHER";
@@ -51,6 +51,8 @@ export interface PriceBreakdown {
   couponDiscount: number;
   coinDiscount: number;
   discount: number;
+  /** Optional tip (rupees); only present on order bills, never on the cart quote. */
+  tipAmount?: number;
   totalAmount: number;
   freeDeliveryApplied: boolean;
   amountToFreeDelivery: number;
@@ -151,6 +153,8 @@ export interface PricingConfig {
   minOrderValueRs?: number;
   paymentsEnabled?: boolean;
   paymentMethods?: ConfigPaymentMethod[];
+  tip?: { maxRs: number; chips: number[] };
+  scheduling?: { maxDaysAhead: number; bufferMins: number };
 }
 
 export interface WalletSummary {
@@ -221,14 +225,16 @@ export interface OrderDetail extends OrderCard {
     couponDiscount: number;
     coinsRedeemed: number;
     coinDiscount: number;
+    tipAmount: number;
     totalAmount: number;
     couponCode: string | null;
   };
   address: Record<string, unknown>;
   orderNotes: string | null;
   slot: { type: "NOW" | "SCHEDULED"; scheduledFor: string | null };
-  eta: { etaMinutes: number; expectedAt: string; minutesRemaining: number; rangeLabel: string };
-  tracking: { isCancelled: boolean; currentIndex: number; steps: TrackingStep[] };
+  eta: { etaMinutes: number; expectedAt: string; minutesRemaining: number; rangeLabel: string; text: string };
+  tracking: { isCancelled: boolean; currentIndex: number; cancelledAt: string | null; steps: TrackingStep[]; timeline: Array<{ status: OrderStatus; label: string; note: string | null; at: string }> };
+  refund: { state: "REFUNDED" | "PENDING" | "NONE"; amount: number; label: string } | null;
   deliveryPartner: { id: string; name: string; phone: string; photoUrl: string | null; vehicleNumber: string | null } | null;
   cancelReason: string | null;
   canCancel: boolean;
@@ -237,7 +243,7 @@ export interface OrderDetail extends OrderCard {
 
 export type OrderTracking = Pick<
   OrderDetail,
-  "id" | "orderNumber" | "status" | "statusLabel" | "canCancel" | "tracking" | "eta" | "kitchen" | "deliveryPartner" | "support"
+  "id" | "orderNumber" | "status" | "statusLabel" | "canCancel" | "tracking" | "eta" | "kitchen" | "deliveryPartner" | "support" | "refund" | "slot"
 > & { hasUnreadKitchenMessages: boolean };
 
 export interface PlaceOrderInput {
@@ -245,7 +251,34 @@ export interface PlaceOrderInput {
   paymentMethod?: PaymentMethod;
   slotType?: "NOW" | "SCHEDULED";
   scheduledFor?: string;
+  /** Optional tip in whole rupees (0 to the configured max). */
+  tipAmount?: number;
   orderNotes?: string;
+}
+
+/** Delivery-later slot grid from `GET /customer/orders/schedule-slots` (IST days, validated like placement). */
+export interface ScheduleSlots {
+  kitchenId: string;
+  minLeadMins: number;
+  maxDaysAhead: number;
+  stepMins: number;
+  days: Array<{ date: string; label: string; slots: Array<{ at: string; label: string }> }>;
+}
+
+export type SupportIssueType = "LATE" | "MISSING_ITEM" | "WRONG_ITEM" | "QUALITY" | "PAYMENT_REFUND" | "OTHER";
+
+export interface OrderSupportThread {
+  issueTypes: Array<{ value: SupportIssueType; label: string }>;
+  canOpen: boolean;
+  ticket: null | {
+    id: string;
+    status: "OPEN" | "RESOLVED";
+    issueType: SupportIssueType | null;
+    createdAt: string;
+    resolvedAt: string | null;
+    resolutionNote: string | null;
+    messages: Array<{ id: string; sender: "CUSTOMER" | "SUPPORT"; body: string; createdAt: string }>;
+  };
 }
 
 export interface OrderChatMessage {

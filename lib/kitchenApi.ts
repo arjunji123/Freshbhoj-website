@@ -39,6 +39,9 @@ import type {
   SubscriptionDetail,
   SubscriptionListResponse,
   SubscriptionPlan,
+  KitchenCoupon,
+  KitchenCouponInput,
+  KitchenCouponLimits,
   SubscriptionStatus,
   UpdateSubscriptionPlanInput,
   SuggestionListResponse,
@@ -50,6 +53,8 @@ import type {
   WeeklySchedule,
 } from './types';
 
+import { uploadFileDirect, type DirectSignResult, type UploadedFile, type UploadOptions } from './directUpload';
+
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
 const TOKENS_KEY = 'fb_kitchen_tokens';
 
@@ -58,6 +63,33 @@ interface ApiEnvelope<T> {
   statusCode: number;
   message: string;
   data: T;
+}
+
+export type BulkMenuInput = {
+  ids: string[];
+  action: 'SET_AVAILABILITY' | 'CHANGE_PRICE' | 'DELETE';
+  isAvailable?: boolean;
+  priceMode?: 'PERCENT' | 'AMOUNT';
+  priceValue?: number;
+  preview?: boolean;
+  confirm?: boolean;
+};
+
+export interface BulkMenuResult {
+  action: BulkMenuInput['action'];
+  preview: boolean;
+  affected: number;
+  unchanged: number;
+  items: Array<{ id: string; name: string; from?: number | boolean; to?: number | boolean; mrpRemoved?: boolean }>;
+}
+
+export interface EarningsExport {
+  from: string;
+  to: string;
+  filename: string;
+  csv: string;
+  totals: { orders: number; itemsTotal: number; commission: number; netEarnings: number; paidOut: number };
+  rows: Array<{ date: string; type: 'ORDER' | 'PAYOUT'; reference: string; amount: number; commission: number | null; itemsTotal: number | null; status: string }>;
 }
 
 export class ApiError extends Error {
@@ -110,11 +142,49 @@ const SUSPENDED_KEY = 'fb_kitchen_suspended';
 export function markSuspended(value: boolean) {
   if (typeof window === 'undefined') return;
   if (value) window.sessionStorage.setItem(SUSPENDED_KEY, '1');
-  else window.sessionStorage.removeItem(SUSPENDED_KEY);
+  else {
+    window.sessionStorage.removeItem(SUSPENDED_KEY);
+    window.sessionStorage.removeItem('fb_kitchen_suspended_info');
+  }
 }
 
 export function wasSuspended(): boolean {
   return typeof window !== 'undefined' && window.sessionStorage.getItem(SUSPENDED_KEY) === '1';
+}
+
+/** What the backend told us about a suspension (ACCOUNT_SUSPENDED body): the admin's reason + support contacts. */
+export interface SuspensionInfo {
+  reason: string | null;
+  kitchenName: string | null;
+  support: { email: string | null; phone: string | null; whatsapp: string | null } | null;
+}
+
+const SUSPENDED_INFO_KEY = 'fb_kitchen_suspended_info';
+
+export function getSuspensionInfo(): SuspensionInfo | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(SUSPENDED_INFO_KEY);
+    return raw ? (JSON.parse(raw) as SuspensionInfo) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads an ACCOUNT_SUSPENDED error body (login, refresh or any 401) and remembers it for /partner/suspended. */
+export function captureSuspension(body: unknown): boolean {
+  const b = body as { code?: unknown; reason?: unknown; kitchenName?: unknown; support?: SuspensionInfo['support'] } | null;
+  if (!b || b.code !== 'ACCOUNT_SUSPENDED') return false;
+  markSuspended(true);
+  if (typeof window !== 'undefined') {
+    const info: SuspensionInfo = {
+      reason: typeof b.reason === 'string' ? b.reason : null,
+      kitchenName: typeof b.kitchenName === 'string' ? b.kitchenName : null,
+      support: b.support ?? null,
+    };
+    window.sessionStorage.setItem(SUSPENDED_INFO_KEY, JSON.stringify(info));
+  }
+  return true;
 }
 
 /** Set once from `KitchenAuthProvider` so a hard 401 (refresh also failed) can force a redirect. */
@@ -155,7 +225,11 @@ async function refreshTokens(): Promise<RefreshOutcome> {
         signal: controller.signal,
       });
       if (res.status >= 500) return { kind: "unreachable" };
-      if (!res.ok) return { kind: "rejected" };
+      if (!res.ok) {
+        // Suspension revokes refresh tokens; the backend says so (with the admin's reason) instead of a bare 401.
+        if (res.status === 401) captureSuspension(await res.json().catch(() => null));
+        return { kind: "rejected" };
+      }
 
       const body: ApiEnvelope<KitchenTokenPair> = await res.json();
       if (!body?.data?.accessToken) return { kind: "rejected" };
@@ -211,7 +285,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   if (res.status === 401 && !skipAuth && !isRetry) {
     // An admin suspension revokes every session; refreshing would only fail, so show the dedicated screen instead.
     const peek: { message?: unknown } | null = await res.clone().json().catch(() => null);
-    if (typeof peek?.message === "string" && /suspended/i.test(peek.message)) {
+    if (captureSuspension(peek) || (typeof peek?.message === "string" && /suspended/i.test(peek.message))) {
       writeTokens(null);
       markSuspended(true);
       onSessionExpired?.();
@@ -230,6 +304,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const envelope: (ApiEnvelope<T> & { errors?: unknown }) | null = await res.json().catch(() => null);
 
   if (!res.ok || !envelope?.success) {
+    // Suspended partner signing in (OTP verify) - send them to the suspended screen with the reason.
+    if (res.status === 401) captureSuspension(envelope);
     const extra = envelope as { code?: unknown; retryAfterSeconds?: unknown } | null;
     const code = typeof extra?.code === 'string' ? extra.code : undefined;
     const retry = typeof extra?.retryAfterSeconds === 'number' && extra.retryAfterSeconds > 0 ? Math.ceil(extra.retryAfterSeconds) : undefined;
@@ -568,15 +644,33 @@ export const kitchenMenuApi = {
       body: { isAvailable },
     }),
   remove: (id: string) => request<{ id: string }>(`/partner/menu/${id}`, { method: 'DELETE' }),
+  /** Atomic bulk edit of up to 100 dishes. `preview: true` returns before/after without saving. */
+  bulk: (input: BulkMenuInput) => request<BulkMenuResult>('/partner/menu/bulk', { method: 'POST', body: input }),
   analyze: (input: { name: string; description?: string; ingredients?: string[] }) =>
     request<NutritionAnalysisResult>('/partner/menu/analyze', { method: 'POST', body: input }),
 };
 
 // ── Orders ────────────────────────────────────────────────────────────────
 
+/** Kitchen copy of a delivered order's invoice (short-lived signed link, opens in a new tab). */
+export async function openKitchenInvoice(orderId: string): Promise<void> {
+  const tab = window.open('', '_blank');
+  try {
+    const { path } = await request<{ path: string }>(`/partner/orders/${orderId}/invoice-link`, { method: 'POST' });
+    const url = `${BASE_URL}/api/v1${path}`;
+    if (tab) tab.location.href = url;
+    else window.location.href = url;
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+}
+
 export const kitchenOrdersApi = {
   incoming: () => request<KitchenOrderCard[]>('/partner/orders/incoming'),
   detail: (id: string) => request<KitchenOrderCard>(`/partner/orders/${id}`),
+  /** Orders booked for later; they join the live queue shortly before their slot. */
+  scheduled: () => request<KitchenOrderCard[]>('/partner/orders/scheduled'),
   advanceStatus: (id: string, status: OrderStatus, note?: string) =>
     request<KitchenOrderCard>(`/partner/orders/${id}/status`, { method: 'POST', body: { status, note } }),
   /** Powers the History view — any date range, any status, paginated. */
@@ -634,22 +728,32 @@ export const fssaiAssistanceApi = {
 
 // ── Upload ────────────────────────────────────────────────────────────────
 
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+const MAX_MULTIPART_BYTES = 20 * 1024 * 1024;
+
+async function uploadMultipart(file: File, purpose: string): Promise<UploadedFile> {
+  // Fallback path (storage is not Cloudinary): the backend rejects anything over 20 MB, so fail fast.
+  if (file.size > MAX_MULTIPART_BYTES) {
+    throw new ApiError(413, `That file is too large (${Math.round(file.size / 1024 / 1024)} MB). Please pick one under 20 MB.`);
+  }
+  const form = new FormData();
+  form.append('file', file);
+  form.append('purpose', purpose);
+  return request<UploadedFile>('/partner/upload', { method: 'POST', body: form });
+}
 
 export const kitchenUploadApi = {
-  upload: (file: File, purpose: string) => {
-    // The backend rejects anything over 20 MB — fail fast with a readable message
-    // instead of uploading for a while and then getting a 400.
-    if (file.size > MAX_UPLOAD_BYTES) {
-      return Promise.reject(
-        new ApiError(413, `That file is too large (${Math.round(file.size / 1024 / 1024)} MB). Please pick one under 20 MB.`),
-      );
-    }
-    const form = new FormData();
-    form.append('file', file);
-    form.append('purpose', purpose);
-    return request<{ url: string }>('/partner/upload', { method: 'POST', body: form });
-  },
+  /** Direct-to-Cloudinary upload with progress; falls back to multipart when the backend has no direct storage. */
+  upload: (file: File, purpose: string, opts: UploadOptions = {}): Promise<UploadedFile> =>
+    uploadFileDirect(
+      file,
+      {
+        sign: (info) => request<DirectSignResult>('/partner/upload/sign', { method: 'POST', body: { purpose, ...info } }),
+        confirm: (info) => request<UploadedFile>('/partner/upload/confirm', { method: 'POST', body: { purpose, ...info } }),
+        multipart: (f) => uploadMultipart(f, purpose),
+        makeError: (message, status = 0) => new ApiError(status, message),
+      },
+      opts,
+    ),
 };
 
 // ── BhojAI ────────────────────────────────────────────────────────────────
@@ -678,6 +782,11 @@ export const notificationsApi = {
 
 // ── Payouts ───────────────────────────────────────────────────────────────
 
+export const earningsExportApi = {
+  /** Rows, totals and ready-to-save CSV text for a date range (IST, YYYY-MM-DD, max 1 year). */
+  get: (from: string, to: string) => request<EarningsExport>(`/partner/earnings-export?from=${from}&to=${to}`),
+};
+
 export const payoutsApi = {
   summary: () => request<PayoutSummary>('/partner/payouts/summary'),
   request: () => request<Payout>('/partner/payouts/request', { method: 'POST' }),
@@ -696,7 +805,7 @@ export const operatingHoursApi = {
   get: () => request<WeeklySchedule>('/partner/operating-hours'),
   updateDay: (
     dayOfWeek: DayOfWeek,
-    input: { isClosed: boolean; session1Start?: string; session1End?: string; session2Start?: string; session2End?: string },
+    input: { isClosed: boolean; isOvernight?: boolean; session1Start?: string; session1End?: string; session2Start?: string; session2End?: string },
   ) => request<OperatingHoursDay>(`/partner/operating-hours/${dayOfWeek}`, { method: 'PUT', body: input }),
   upsertHoliday: (input: {
     date: string;
@@ -708,6 +817,11 @@ export const operatingHoursApi = {
     note?: string;
   }) => request<HolidayOverride>('/partner/operating-hours/holidays', { method: 'POST', body: input }),
   removeHoliday: (date: string) => request<null>(`/partner/operating-hours/holidays/${date}`, { method: 'DELETE' }),
+  /** Close the kitchen for a date range (IST, inclusive) with an optional message customers see. */
+  createClosure: (input: { from: string; to: string; message?: string }) =>
+    request<{ from: string; to: string; message: string | null; days: number }>('/partner/operating-hours/closures', { method: 'POST', body: input }),
+  removeClosure: (from: string, to: string) =>
+    request<{ from: string; to: string; daysRemoved: number }>(`/partner/operating-hours/closures?from=${from}&to=${to}`, { method: 'DELETE' }),
 };
 
 // ── Reels ─────────────────────────────────────────────────────────────────
@@ -883,6 +997,8 @@ export interface KitchenReview {
   createdAt: string;
   meal: { id: string; name: string } | null;
   author: { name: string; initials: string; avatar: string | null };
+  /** The kitchen's public reply, if any. */
+  reply?: { text: string; at: string; updatedAt: string | null; kitchenName: string | null } | null;
 }
 
 export interface ReviewSummary {
@@ -892,6 +1008,12 @@ export interface ReviewSummary {
 }
 
 export const kitchenReviewsApi = {
+  reply: (reviewId: string, text: string) =>
+    request<{ id: string; replyText: string | null; replyAt: string | null; replyUpdatedAt: string | null }>(`/partner/reviews/${reviewId}/reply`, {
+      method: 'PUT',
+      body: { text },
+    }),
+  deleteReply: (reviewId: string) => request<{ id: string; removed: boolean }>(`/partner/reviews/${reviewId}/reply`, { method: 'DELETE' }),
   summary: (kitchenId: string) =>
     request<ReviewSummary>(`/kitchens/${encodeURIComponent(kitchenId)}/reviews/summary`, { skipAuth: true }),
   list: (kitchenId: string, params: { page?: number; limit?: number; sortBy?: string; rating?: number } = {}) => {
@@ -920,4 +1042,14 @@ export const kitchenSupportApi = {
 export const kitchenConfigApi = {
   pricing: () =>
     request<{ partnerCommissionPercent: number; paymentsEnabled: boolean }>('/config/pricing', { skipAuth: true }),
+};
+
+// ── Kitchen coupons ───────────────────────────────────────────────────────
+
+export const kitchenCouponsApi = {
+  list: () => request<{ limits: KitchenCouponLimits; items: KitchenCoupon[] }>('/partner/coupons'),
+  create: (input: KitchenCouponInput) => request<KitchenCoupon>('/partner/coupons', { method: 'POST', body: input }),
+  update: (id: string, input: KitchenCouponInput) => request<KitchenCoupon>(`/partner/coupons/${id}`, { method: 'PATCH', body: input }),
+  setActive: (id: string, isActive: boolean) => request<KitchenCoupon>(`/partner/coupons/${id}/active`, { method: 'POST', body: { isActive } }),
+  remove: (id: string) => request<{ deleted: boolean }>(`/partner/coupons/${id}`, { method: 'DELETE' }),
 };

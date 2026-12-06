@@ -7,6 +7,7 @@ import BhojFitIcon from "../../Components/BhojFitIcon";
 import { fitApi } from "../../../lib/accountApi";
 import { cartNutrition } from "../../../lib/fitCart";
 import { useCart } from "../../../lib/useCartCount";
+import { useCustomerAuth } from "../../../lib/CustomerAuthProvider";
 import { kitchenHref } from "../../../lib/accountLinks";
 import type { GoalTag, MealCard } from "../../../lib/accountTypes";
 import { MealTile } from "../_account/cards";
@@ -99,7 +100,9 @@ export default function MyFitPage() {
   };
 
   const overview = useLoad(() => fitApi.overview(8), []);
-  const streak = useLoad(() => fitApi.streak(), []);
+  const { status: authStatus, isSignedIn } = useCustomerAuth();
+  // The streak is account data: guests see a sign-in card instead of an error.
+  const streak = useLoad(() => (isSignedIn ? fitApi.streak() : Promise.resolve(null)), [isSignedIn]);
   const tags = GOALS.find((g) => g.key === goal)?.tags ?? GOALS[0].tags;
   const feed = usePaged(
     (page) => fitApi.meals({ page, limit: 12, goalTags: tags, minProtein: filters.highProtein ? 30 : undefined, maxCalories: filters.lowCal ? 400 : undefined, foodTypes: filters.vegOnly ? ["VEG", "VEGAN"] : undefined, openOnly: filters.openNow ? true : undefined }),
@@ -148,7 +151,16 @@ export default function MyFitPage() {
       {/* Streak + hydration */}
       <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
         <Card className="p-5 sm:p-6">
-          {streak.loading ? <Skeleton className="h-32" /> : streak.error || !streak.data ? (
+          {authStatus === "anonymous" ? (
+            <div className="flex items-center gap-4">
+              <span className="w-14 h-14 rounded-2xl bg-[#EEFBF4] text-[#12865F] flex items-center justify-center shrink-0"><Flame size={26} /></span>
+              <div className="flex-1 min-w-0">
+                <p className="text-lg font-extrabold text-[#0D1B1E]">Track your Fit streak</p>
+                <p className="text-sm text-slate-500">Sign in to build a streak with every Fit meal you order.</p>
+                <Link href="/signin?next=%2Fmy-fit" className="inline-flex mt-3 h-10 items-center px-5 rounded-full bg-[#12865F] text-white text-sm font-extrabold hover:bg-[#0C6B4A]">Sign in</Link>
+              </div>
+            </div>
+          ) : streak.loading ? <Skeleton className="h-32" /> : streak.error || !streak.data ? (
             <div><p className="font-extrabold text-[#0D1B1E] flex items-center gap-2"><Trophy size={18} className="text-[#12865F]" /> Fit streak</p><p className="text-slate-500 mt-2 text-sm">We couldn&apos;t load your streak. <button type="button" className="font-bold text-[#12865F] underline" onClick={streak.reload}>Retry</button></p></div>
           ) : (
             <>

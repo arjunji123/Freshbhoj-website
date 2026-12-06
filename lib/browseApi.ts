@@ -1,6 +1,8 @@
 // Browse-side endpoints (home, search, meals, kitchens, stories, reels). Same paths and
 // payloads as the mobile app's `src/api/endpoints/*`. Uses the shared customerFetch.
 import { customerFetch } from "./customerApi";
+import { hasSession, whenSignedIn } from "./guestGate";
+import { addGuestItem } from "./guestCart";
 import type {
   Cuisine,
   FoodType,
@@ -74,6 +76,8 @@ export interface AddCartItemInput {
   /** Set after the user confirms the "replace cart?" prompt on a kitchen conflict (error code CART_KITCHEN_CONFLICT). */
   replaceCart?: boolean;
   sourceStoryId?: string;
+  /** Set when the dish was opened from a reel, so the order is attributed to it (kitchen + admin reel analytics). */
+  sourceReelId?: string;
 }
 
 export const homeApi = {
@@ -93,7 +97,8 @@ export const mealsApi = {
     customerFetch<Paginated<NearbyMealCard>>("/meals/trending-nearby", { query: params as Q }),
   detail: (id: string) => customerFetch<MealDetail>(`/meals/${id}`),
   similar: (id: string) => customerFetch<MealCard[]>(`/meals/${id}/similar`),
-  toggleFavorite: (id: string) => customerFetch<{ mealId: string; isFavorite: boolean }>(`/meals/${id}/favorite`, { method: "POST" }),
+  toggleFavorite: (id: string) =>
+    whenSignedIn({ kind: "favorite-meal", mealId: id }, () => customerFetch<{ mealId: string; isFavorite: boolean }>(`/meals/${id}/favorite`, { method: "POST" })),
   reviews: (id: string, params: { page?: number; limit?: number } = {}) => customerFetch<Paginated<Review>>(`/meals/${id}/reviews`, { query: params }),
 };
 
@@ -104,21 +109,25 @@ export const kitchensApi = {
   menu: (id: string, params: { page?: number; limit?: number } = {}) => customerFetch<Paginated<MealCard>>(`/kitchens/${id}/menu`, { query: params }),
   reviews: (id: string, params: { page?: number; limit?: number } = {}) => customerFetch<Paginated<Review>>(`/kitchens/${id}/reviews`, { query: params }),
   reviewSummary: (id: string) => customerFetch<ReviewSummary>(`/kitchens/${id}/reviews/summary`),
-  toggleFollow: (id: string) => customerFetch<{ kitchenId: string; isFollowing: boolean; followerCount: number }>(`/kitchens/${id}/follow`, { method: "POST" }),
+  toggleFollow: (id: string) =>
+    whenSignedIn({ kind: "follow-kitchen", kitchenId: id }, () => customerFetch<{ kitchenId: string; isFollowing: boolean; followerCount: number }>(`/kitchens/${id}/follow`, { method: "POST" })),
 };
 
 export const storiesApi = {
   feed: (city?: string) => customerFetch<KitchenStoryGroup[]>("/stories", { query: { city } }),
   forKitchen: (kitchenId: string) => customerFetch<KitchenStoryGroup>(`/stories/kitchens/${kitchenId}`),
   markSeen: (storyId: string) => customerFetch<{ storyId: string }>(`/stories/${storyId}/seen`, { method: "POST" }),
-  toggleLike: (storyId: string) => customerFetch<{ storyId: string; isLiked: boolean; likeCount: number }>(`/stories/${storyId}/like`, { method: "POST" }),
+  toggleLike: (storyId: string) =>
+    whenSignedIn({ kind: "like-story", storyId }, () => customerFetch<{ storyId: string; isLiked: boolean; likeCount: number }>(`/stories/${storyId}/like`, { method: "POST" })),
 };
 
 export const reelsApi = {
   feed: (params: ReelFeedParams = {}, signal?: AbortSignal) => customerFetch<Paginated<Reel>>("/reels", { query: params as Q, signal }),
   detail: (id: string) => customerFetch<Reel>(`/reels/${id}`),
-  toggleLike: (id: string) => customerFetch<{ reelId: string; isLiked: boolean; likeCount: number }>(`/reels/${id}/like`, { method: "POST" }),
-  toggleSave: (id: string) => customerFetch<{ reelId: string; isSaved: boolean }>(`/reels/${id}/save`, { method: "POST" }),
+  toggleLike: (id: string) =>
+    whenSignedIn({ kind: "like-reel", reelId: id }, () => customerFetch<{ reelId: string; isLiked: boolean; likeCount: number }>(`/reels/${id}/like`, { method: "POST" })),
+  toggleSave: (id: string) =>
+    whenSignedIn({ kind: "save-reel", reelId: id }, () => customerFetch<{ reelId: string; isSaved: boolean }>(`/reels/${id}/save`, { method: "POST" })),
   recordView: (id: string) => customerFetch<unknown>(`/reels/${id}/view`, { method: "POST" }).catch(() => undefined),
   recordShare: (id: string) => customerFetch<unknown>(`/reels/${id}/share`, { method: "POST" }).catch(() => undefined),
   saved: (params: { page?: number; limit?: number } = {}) => customerFetch<Paginated<Reel>>("/reels/saved", { query: params }),
@@ -131,6 +140,11 @@ export const reelsApi = {
  * loosely, the commerce agent's cart page owns its shape).
  */
 export async function addToCart(input: AddCartItemInput): Promise<unknown> {
+  // Signed-out visitors build a local guest cart (merged into their account after sign-in) instead of hitting a sign-in wall.
+  if (!hasSession()) {
+    await addGuestItem(input);
+    return null;
+  }
   const cart = await customerFetch<unknown>("/customer/cart/items", { method: "POST", body: input });
   // Tell the shared cart store (top-bar badge, /cart) to refresh.
   if (typeof window !== "undefined") window.dispatchEvent(new Event("fb-cart-changed"));

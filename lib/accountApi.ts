@@ -1,5 +1,6 @@
 // Account-area endpoints. Same paths and payloads as the mobile app's `src/api/endpoints/*`.
 import { customerFetch } from "./customerApi";
+import { uploadFileDirect, type DirectSignResult, type UploadedFile } from "./directUpload";
 import type { CustomerUser } from "./customerApi";
 import type {
   Address,
@@ -47,10 +48,29 @@ export const profileApi = {
     if (input.email) form.append("email", input.email);
     return customerFetch<CustomerUser>("/customer/profile/complete", { method: "POST", body: form });
   },
-  updateImage: (file: Blob) => {
-    const form = new FormData();
-    form.append("profileImage", file);
-    return customerFetch<{ profileImage: string }>("/customer/profile/image", { method: "PATCH", body: form });
+  /** Direct-to-Cloudinary (no 4.5 MB serverless body cap); falls back to the multipart endpoint when storage is not Cloudinary. */
+  updateImage: async (file: Blob, onProgress?: (percent: number) => void) => {
+    const asFile = file instanceof File ? file : new File([file], "profile.jpg", { type: file.type || "image/jpeg" });
+    let savedByFallback = false;
+    const result = await uploadFileDirect(
+      asFile,
+      {
+        sign: (info) => customerFetch<DirectSignResult>("/uploads/sign", { method: "POST", body: info }),
+        confirm: (info) => customerFetch<UploadedFile>("/uploads/confirm", { method: "POST", body: info }),
+        multipart: async (f) => {
+          const form = new FormData();
+          form.append("profileImage", f);
+          const r = await customerFetch<{ profileImage: string }>("/customer/profile/image", { method: "PATCH", body: form });
+          savedByFallback = true;
+          return { url: r.profileImage };
+        },
+        makeError: (message) => new Error(message),
+      },
+      { onProgress },
+    );
+    // Direct path: the verified URL still has to be saved on the profile. (The multipart fallback saved it already.)
+    if (savedByFallback) return { profileImage: result.url };
+    return customerFetch<{ profileImage: string }>("/customer/profile/image-url", { method: "PATCH", body: { url: result.url } });
   },
 };
 

@@ -5,6 +5,8 @@ import { cartApi } from "./commerceApi";
 import { CustomerApiError } from "./customerApi";
 import { useCustomerAuth } from "./CustomerAuthProvider";
 import type { Cart } from "./commerceTypes";
+import { GUEST_CART_EVENT, buildGuestCart, clearGuestCart, guestItemCount, hasGuestCart, mergeGuestCartIntoAccount, setGuestQuantity } from "./guestCart";
+import { hasSession, requireSignIn } from "./guestGate";
 
 /**
  * Shared cart store (module-level, one per tab). The top-bar badge, /cart and /checkout all read
@@ -63,8 +65,7 @@ export function resetCart() {
 export function refreshCart(): Promise<Cart | null> {
   if (inflightFull) return inflightFull;
   if (!state.cart) set({ loading: true });
-  inflightFull = cartApi
-    .get()
+  inflightFull = (hasSession() ? cartApi.get() : buildGuestCart())
     .then((cart) => {
       setCart(cart);
       return cart;
@@ -81,6 +82,10 @@ export function refreshCart(): Promise<Cart | null> {
 
 /** Cheap badge refresh. */
 export function refreshCartCount(): Promise<void> {
+  if (!hasSession()) {
+    set({ count: guestItemCount(), loaded: true });
+    return Promise.resolve();
+  }
   if (inflightCount) return inflightCount;
   inflightCount = cartApi
     .count()
@@ -107,13 +112,26 @@ async function mutateCart(run: () => Promise<Cart>): Promise<Cart> {
   }
 }
 
+/** Signed-out edits go to the local guest cart; the result is re-priced through the public quote. */
+function mutateGuest(run: () => void): Promise<Cart> {
+  return mutateCart(async () => {
+    run();
+    return buildGuestCart();
+  });
+}
+const needSignIn = () => {
+  requireSignIn({ kind: "generic", reason: "Sign in to use coupons and coins." });
+  return Promise.reject(new CustomerApiError(401, "Sign in to use coupons and coins."));
+};
+
 export const cartActions = {
-  setQuantity: (itemId: string, quantity: number) => mutateCart(() => (quantity <= 0 ? cartApi.removeItem(itemId) : cartApi.updateItem(itemId, quantity))),
-  removeItem: (itemId: string) => mutateCart(() => cartApi.removeItem(itemId)),
-  clear: () => mutateCart(() => cartApi.clear()),
-  applyCoupon: (code: string) => mutateCart(() => cartApi.applyCoupon(code)),
+  setQuantity: (itemId: string, quantity: number) =>
+    hasSession() ? mutateCart(() => (quantity <= 0 ? cartApi.removeItem(itemId) : cartApi.updateItem(itemId, quantity))) : mutateGuest(() => setGuestQuantity(itemId, quantity)),
+  removeItem: (itemId: string) => (hasSession() ? mutateCart(() => cartApi.removeItem(itemId)) : mutateGuest(() => setGuestQuantity(itemId, 0))),
+  clear: () => (hasSession() ? mutateCart(() => cartApi.clear()) : mutateGuest(() => clearGuestCart())),
+  applyCoupon: (code: string) => (hasSession() ? mutateCart(() => cartApi.applyCoupon(code)) : needSignIn()),
   removeCoupon: () => mutateCart(() => cartApi.removeCoupon()),
-  applyCoins: () => mutateCart(() => cartApi.applyCoins()),
+  applyCoins: () => (hasSession() ? mutateCart(() => cartApi.applyCoins()) : needSignIn()),
   removeCoins: () => mutateCart(() => cartApi.removeCoins()),
 };
 
@@ -124,8 +142,14 @@ const getServerSnapshot = () => INITIAL;
 function useCartSync() {
   const { status } = useCustomerAuth();
   useEffect(() => {
-    if (status === "authenticated") void refreshCartCount();
-    else if (status === "anonymous") resetCart();
+    if (status === "authenticated") {
+      // Anything added while signed out joins the account cart first (conflicts: the new cart wins, like the app).
+      if (hasGuestCart()) void mergeGuestCartIntoAccount().then(() => void refreshCart());
+      else void refreshCartCount();
+    } else if (status === "anonymous") {
+      resetCart();
+      void refreshCartCount();
+    }
   }, [status]);
 
   useEffect(() => {
@@ -137,9 +161,11 @@ function useCartSync() {
       if (document.visibilityState === "visible") onChange();
     };
     window.addEventListener(CART_CHANGED_EVENT, onChange);
+    window.addEventListener(GUEST_CART_EVENT, onChange);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.removeEventListener(CART_CHANGED_EVENT, onChange);
+      window.removeEventListener(GUEST_CART_EVENT, onChange);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
@@ -156,7 +182,8 @@ export function useCart() {
   const snap = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const { status } = useCustomerAuth();
   useEffect(() => {
-    if (status === "authenticated") void refreshCart();
+    if (status === "authenticated" && !hasGuestCart()) void refreshCart();
+    else if (status === "anonymous") void refreshCart();
   }, [status]);
   const refresh = useCallback(() => refreshCart(), []);
   return {

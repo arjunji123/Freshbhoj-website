@@ -34,6 +34,86 @@ export const WHATS_NEW: MonthUpdates[] = [
     items: [
       {
         tag: 'better',
+        title: 'Clearer wallet history',
+        text: 'If we add or fix an amount in your wallet, it now shows as Adjustment by FreshBhoj in your history.',
+      },
+      {
+        tag: 'new',
+        title: 'Add a tip for the kitchen',
+        text: 'Liked the food? Add a tip of Rs 10, 20, 50 or your own amount at checkout. The kitchen gets all of it.',
+      },
+      {
+        tag: 'new',
+        title: 'Order for later',
+        text: 'Pick Deliver later at checkout and choose a day and time up to a week ahead. You can cancel for free until the kitchen starts on it.',
+      },
+      {
+        tag: 'new',
+        title: 'Get help with an order',
+        text: 'Something not right? Tap Get help on your order, tell us what happened and chat with us right there.',
+      },
+      {
+        tag: 'better',
+        title: 'Clearer order tracking',
+        text: 'Your order now shows each step with its time, an estimate of when it will arrive, and a clear note if it was cancelled and refunded. It refreshes by itself.',
+      },
+      {
+        tag: 'better',
+        title: 'Cart without signing in',
+        text: 'On the website you can add dishes to your cart before signing in. They move to your account when you sign in.',
+      },
+      {
+        tag: 'new',
+        title: 'Offers and news in your notifications',
+        text: 'Special offers and news from FreshBhoj now show up in your notifications under a new Offers tab. Tap one to go straight to what it is about.',
+      },
+      {
+        tag: 'new',
+        title: 'Kitchens can reply to your reviews',
+        text: 'When a kitchen answers your review, you get a notification and the reply shows right under your review.',
+      },
+      {
+        tag: 'new',
+        title: 'See when a kitchen is closed until',
+        text: 'If a kitchen is closed for a festival or a break, it now says "Closed until" with the date, so you know when to order again.',
+      },
+      {
+        tag: 'better',
+        title: 'Clear updates and quick pauses',
+        text: 'If we ever need a short pause for maintenance, the app now tells you why and when we expect to be back. If a new version is available, we will let you know once.',
+      },
+      {
+        tag: 'better',
+        title: 'Refund and legal pages stay up to date',
+        text: 'Our Terms, Privacy and Refund policies now update the moment we change them, with no app update needed.',
+      },
+      {
+        tag: 'new',
+        title: 'Download your invoice',
+        text: 'Once your order is delivered, open it and tap Invoice to see a printable bill. If the kitchen is registered for GST, it is a tax invoice.',
+      },
+      {
+        tag: 'better',
+        title: 'Faster, steadier photo uploads',
+        text: 'Your profile photo now uploads straight from your phone, so it works even with larger photos and slow connections.',
+      },
+      {
+        tag: 'better',
+        title: 'Clear message when a coupon runs out',
+        text: 'If a coupon is used up or expires just as you place your order, we now stop and tell you, and show your updated total. Nothing is ordered or charged until you confirm again.',
+      },
+      {
+        tag: 'new',
+        title: 'Browse FreshBhoj without signing in',
+        text: 'On the website you can now look through dishes, kitchens, Food Feed and Bhoj Fit before you sign in. We ask you to sign in only when you save, follow, like or order, and then take you right back to where you were.',
+      },
+      {
+        tag: 'new',
+        title: 'Refund & Cancellation Policy in the app',
+        text: 'Read when you can cancel and when you get your money back under Profile, Settings.',
+      },
+      {
+        tag: 'better',
         title: 'Clearer messages about your account',
         text: 'If your account is ever paused or suspended, FreshBhoj now tells you so right away instead of just signing you out.',
       },

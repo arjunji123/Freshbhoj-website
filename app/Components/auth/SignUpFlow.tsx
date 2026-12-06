@@ -53,9 +53,10 @@ export default function SignUpFlow() {
   }, [params]);
 
   useEffect(() => {
-    if (status === "authenticated") router.replace(safeNext(null));
-    else if (status === "pending") router.replace("/signup/details");
-  }, [status, router]);
+    const next = params.get("next");
+    if (status === "authenticated") router.replace(safeNext(next));
+    else if (status === "pending") router.replace(next ? `/signup/details?next=${encodeURIComponent(safeNext(next))}` : "/signup/details");
+  }, [status, router, params]);
 
   const sendCode = async () => {
     setError(null);
@@ -77,7 +78,8 @@ export default function SignUpFlow() {
       return;
     }
     const after = login(outcome.result);
-    router.replace(after === "pending" ? "/signup/details" : "/explore");
+    const next = params.get("next");
+    router.replace(after === "pending" ? (next ? `/signup/details?next=${encodeURIComponent(safeNext(next))}` : "/signup/details") : safeNext(next));
   };
 
   const heading = step === "role" ? "Create your account" : step === "phone" ? (role === "kitchen" ? "Register your kitchen" : "Let's get you started") : "Enter your code";
@@ -109,7 +111,7 @@ export default function SignUpFlow() {
             </button>
           ))}
           <p className="text-center text-sm text-slate-500 mt-3">
-            Already have an account? <Link href="/signin" className="font-bold text-[#12865F] hover:underline">Sign in</Link>
+            Already have an account? <Link href={params.get("next") ? `/signin?next=${encodeURIComponent(safeNext(params.get("next")))}` : "/signin"} className="font-bold text-[#12865F] hover:underline">Sign in</Link>
           </p>
           <LegalNote />
         </div>
@@ -123,7 +125,7 @@ export default function SignUpFlow() {
           <PhoneField value={digits} onChange={(d) => { setDigits(d); setError(null); }} error={error} disabled={busy} />
           <PrimaryButton type="submit" disabled={!isValidPhone(digits)} loading={busy}>Send OTP</PrimaryButton>
           <p className="text-center text-sm text-slate-500">
-            Already have an account? <Link href="/signin" className="font-bold text-[#12865F] hover:underline">Sign in</Link>
+            Already have an account? <Link href={params.get("next") ? `/signin?next=${encodeURIComponent(safeNext(params.get("next")))}` : "/signin"} className="font-bold text-[#12865F] hover:underline">Sign in</Link>
           </p>
           <LegalNote />
         </form>

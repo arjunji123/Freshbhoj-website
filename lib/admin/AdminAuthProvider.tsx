@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ADMIN_AUTH_EVENT, AdminApiError, adminAuthApi, adminSession, setAdminUnauthorizedHandler } from "./adminApi";
+import { ADMIN_AUTH_EVENT, AdminApiError, adminAuthApi, adminSession, setAdminUnauthorizedHandler, type AdminMe } from "./adminApi";
 
 export type AdminAuthStatus = "loading" | "anonymous" | "authenticated";
 
@@ -10,6 +10,10 @@ interface AdminAuthValue {
   status: AdminAuthStatus;
   /** Epoch ms when the current token expires (or null). */
   expiresAt: number | null;
+  /** Who is signed in (role + permissions); null until the first /me answer (cached across reloads). */
+  me: AdminMe | null;
+  /** `can("users:money")`. Always true for "self". While `me` is unknown nothing is allowed. */
+  can: (permission?: string) => boolean;
   /** Exchange the access code for a token. Throws AdminApiError. */
   login: (code: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -39,6 +43,17 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const token = useSyncExternalStore(subscribe, () => adminSession.getToken() ?? "", () => "");
   const expiresAt = useSyncExternalStore(subscribe, () => adminSession.getExpiry() ?? 0, () => 0);
 
+  const meRaw = useSyncExternalStore(subscribe, () => adminSession.getMeRaw(), () => "");
+  const me = useMemo<AdminMe | null>(() => {
+    if (!meRaw) return null;
+    try {
+      return JSON.parse(meRaw) as AdminMe;
+    } catch {
+      return null;
+    }
+  }, [meRaw]);
+  const can = useCallback((perm?: string) => !perm || perm === "self" || !!me?.permissions.includes(perm), [me]);
+
   const status: AdminAuthStatus = !hydrated ? "loading" : token ? "authenticated" : "anonymous";
 
   // Any 401 from the API client: token is already cleared, go to login.
@@ -59,15 +74,26 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!token) return;
     const ctrl = new AbortController();
-    adminAuthApi.me(ctrl.signal).catch(() => {
-      /* 401 handled globally; network errors keep the session */
-    });
+    adminAuthApi.me(ctrl.signal).then(
+      (m) => {
+        if (!ctrl.signal.aborted && adminSession.getMeRaw() !== JSON.stringify(m)) adminSession.setMe(m);
+      },
+      () => {
+        /* 401 handled globally; network errors keep the session */
+      },
+    );
     return () => ctrl.abort();
   }, [token]);
 
   const login = useCallback(async (code: string) => {
     const res = await adminAuthApi.login(code);
     adminSession.set(res.token, res.expiresAt, res.expiresInSeconds);
+    // Fetch role + permissions before the first paint of the panel, so the nav is right immediately.
+    try {
+      adminSession.setMe(await adminAuthApi.me());
+    } catch {
+      /* the effect above retries */
+    }
   }, []);
 
   const logout = useCallback(async () => {
@@ -80,7 +106,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     router.replace("/admin/login");
   }, [router]);
 
-  const value = useMemo(() => ({ status, expiresAt: expiresAt || null, login, logout }), [status, expiresAt, login, logout]);
+  const value = useMemo(() => ({ status, expiresAt: expiresAt || null, me, can, login, logout }), [status, expiresAt, me, can, login, logout]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

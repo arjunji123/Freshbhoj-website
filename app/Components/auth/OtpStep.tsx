@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ApiError } from "../../../lib/kitchenApi";
 import { authErrorMessage, sendOtpFor, verifyOtpFor, type AuthRole, type VerifyOutcome } from "./authFlow";
 import OtpInput from "./OtpInput";
 import { PrimaryButton } from "./ui";
@@ -26,6 +28,7 @@ export default function OtpStep({
   onVerified: (outcome: VerifyOutcome) => void | Promise<void>;
   onChangeNumber: () => void;
 }) {
+  const router = useRouter();
   const [otp, setOtp] = useState("");
   const [resetKey, setResetKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +53,11 @@ export default function OtpStep({
       const outcome = await verifyOtpFor(role, digits, code);
       await onVerified(outcome);
     } catch (err) {
+      // A suspended kitchen partner: show the dedicated screen with the admin's reason, not a bare error.
+      if (err instanceof ApiError && err.code === "ACCOUNT_SUSPENDED") {
+        router.replace("/partner/suspended");
+        return;
+      }
       setError(authErrorMessage(err, "That code didn't work, please try again"));
       setOtp("");
       setResetKey((k) => k + 1);

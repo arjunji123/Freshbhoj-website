@@ -11,7 +11,7 @@ const RESET = Symbol("reset");
 type Draft = Record<string, string | typeof RESET>;
 
 const GROUPS: Record<string, { title: string; description: string }> = {
-  pricing: { title: "Pricing & ordering", description: "Delivery fee, taxes, minimums and coin redemption. Applies to every new cart immediately." },
+  pricing: { title: "Pricing & ordering", description: "Delivery fee, taxes, minimums, coin redemption and the platform commission. Applies to every new cart immediately. A commission change affects new orders only; orders already placed keep the percentage they were created with." },
   support: { title: "Support contact", description: "What customers and kitchens see on the help screens." },
 };
 

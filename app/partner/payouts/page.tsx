@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Banknote, CalendarClock, IndianRupee, Wallet } from "lucide-react";
 import { ApiError, payoutsApi } from "../../../lib/kitchenApi";
 import type { PayoutStatus, PayoutSummary, Transaction } from "../../../lib/types";
+import EarningsExportCard from "../components/EarningsExportCard";
 import { Badge, Button, Card, ConfirmDialog, EmptyState, GRADIENT_BG, PageHeader, Spinner } from "../components/ui";
 
 const STATUS_TONE: Record<PayoutStatus, "neutral" | "success" | "warning" | "danger"> = {
@@ -196,6 +197,8 @@ export default function PayoutsPage() {
           <p className="text-sm text-slate-400">No bank account on file — add one during onboarding or contact support.</p>
         )}
       </Card>
+
+      <EarningsExportCard />
 
       <Card className="!p-0 overflow-hidden">
         <div className="px-6 pt-6 pb-4">

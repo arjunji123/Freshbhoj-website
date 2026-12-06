@@ -1,17 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Banknote, CalendarClock, Check, CheckCircle2, CreditCard, Smartphone, Wallet, Zap, Lock, NotebookPen } from "lucide-react";
+import { ArrowLeft, Banknote, CalendarClock, Check, CheckCircle2, CreditCard, HandCoins, Smartphone, Wallet, Zap, Lock, NotebookPen } from "lucide-react";
 import { useCart, refreshCart } from "../../../lib/useCartCount";
+import { CustomerApiError } from "../../../lib/customerApi";
 import { configApi, ordersApi, walletApi } from "../../../lib/commerceApi";
-import type { Address, Cart, ConfigPaymentMethod, OrderDetail, PaymentMethod, WalletSummary } from "../../../lib/commerceTypes";
+import type { Address, Cart, ConfigPaymentMethod, OrderDetail, PaymentMethod, PricingConfig, ScheduleSlots, WalletSummary } from "../../../lib/commerceTypes";
 import AddressPicker, { addressLine, addressTitle } from "../_commerce/AddressPicker";
 import Bill from "../_commerce/Bill";
-import { EmptyState, ErrorState, FoodDot, InlineError, PageTitle, Skeleton, Spinner, Thumb, btnGhost, btnPrimary, card, errMsg, formatDateTime, inr } from "../_commerce/ui";
+import { EmptyState, ErrorState, FoodDot, InlineError, PageTitle, Skeleton, Spinner, Thumb, btnGhost, btnPrimary, card, errMsg, inr } from "../_commerce/ui";
 import { ShoppingBag } from "lucide-react";
 
 type Slot = { type: "NOW" } | { type: "SCHEDULED"; iso: string };
+
+const slotLabel = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
 interface Method {
   key: PaymentMethod;
@@ -29,14 +32,8 @@ const METHODS: Method[] = [
   { key: "CARD", label: "Cards", hint: "Credit or debit card", Icon: CreditCard, appOnly: true },
 ];
 
-function buildSlots(prepTimeMins: number) {
-  const earliest = new Date(Date.now() + (prepTimeMins + 15) * 60_000);
-  earliest.setMinutes(earliest.getMinutes() > 30 ? 60 : 30, 0, 0);
-  return Array.from({ length: 8 }).map((_, i) => {
-    const d = new Date(earliest.getTime() + i * 30 * 60_000);
-    return { iso: d.toISOString(), label: d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }), day: d.toDateString() === new Date().toDateString() ? "Today" : "Tomorrow" };
-  });
-}
+const DEFAULT_TIP_CHIPS = [10, 20, 50];
+const DEFAULT_TIP_MAX = 200;
 
 export default function CheckoutPage() {
   const { cart, isLoading, error, refresh } = useCart();
@@ -70,6 +67,13 @@ function Form({ cart, onPlaced }: { cart: Cart; onPlaced: (o: OrderDetail) => vo
   const [slot, setSlot] = useState<Slot>({ type: "NOW" });
   const [notes, setNotes] = useState("");
   const [payment, setPayment] = useState<PaymentMethod>("COD");
+  const [tipConfig, setTipConfig] = useState<PricingConfig["tip"]>(undefined);
+  const [tip, setTip] = useState(0);
+  const [customTip, setCustomTip] = useState<string | null>(null);
+  const [slotData, setSlotData] = useState<ScheduleSlots | null>(null);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
+  const [slotDay, setSlotDay] = useState<string | null>(null);
   const [serverMethods, setServerMethods] = useState<ConfigPaymentMethod[] | null>(null);
   const [wallet, setWallet] = useState<WalletSummary | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -78,7 +82,7 @@ function Form({ cart, onPlaced }: { cart: Cart; onPlaced: (o: OrderDetail) => vo
 
   useEffect(() => {
     let alive = true;
-    configApi.pricing().then((c) => alive && setServerMethods(c.paymentMethods ?? [])).catch(() => alive && setServerMethods([]));
+    configApi.pricing().then((c) => { if (!alive) return; setServerMethods(c.paymentMethods ?? []); setTipConfig(c.tip); }).catch(() => alive && setServerMethods([]));
     walletApi.summary().then((w) => alive && setWallet(w)).catch(() => undefined);
     return () => {
       alive = false;
@@ -86,7 +90,24 @@ function Form({ cart, onPlaced }: { cart: Cart; onPlaced: (o: OrderDetail) => vo
   }, []);
 
   const prep = cart.kitchen?.prepTimeMins ?? 25;
-  const slots = useMemo(() => buildSlots(prep), [prep]);
+  const tipMax = tipConfig?.maxRs ?? DEFAULT_TIP_MAX;
+  const tipChips = tipConfig?.chips ?? DEFAULT_TIP_CHIPS;
+  const kitchenId = cart.kitchen?.id;
+
+  // Delivery-later slots come from the server (kitchen hours, holiday closures, prep-time lead and the max days ahead are all enforced there).
+  const loadSlots = useCallback(() => {
+    if (!kitchenId) return;
+    setSlotsLoading(true);
+    setSlotsError(null);
+    ordersApi.scheduleSlots(kitchenId)
+      .then((d) => { setSlotData(d); setSlotDay((cur) => (cur && d.days.some((x) => x.date === cur) ? cur : d.days[0]?.date ?? null)); })
+      .catch((e) => setSlotsError(errMsg(e, "Could not load delivery times.")))
+      .finally(() => setSlotsLoading(false));
+  }, [kitchenId]);
+  useEffect(() => {
+    if (slot.type === "SCHEDULED" && !slotData && !slotsLoading && !slotsError) void Promise.resolve().then(loadSlots);
+  }, [slot.type, slotData, slotsLoading, slotsError, loadSlots]);
+  const activeDay = slotData?.days.find((d) => d.date === slotDay) ?? null;
   const kitchenClosed = cart.kitchen ? !cart.kitchen.isOpenNow : false;
 
   // Which methods to show: COD always; the rest only when the server lists them as available (same rule as the app).
@@ -96,11 +117,12 @@ function Form({ cart, onPlaced }: { cart: Cart; onPlaced: (o: OrderDetail) => vo
     return METHODS.filter((m) => avail.has(m.key));
   }, [serverMethods]);
 
-  const total = cart.pricing.totalAmount;
+  const tipInvalid = customTip !== null && customTip !== "" && !(Number.isInteger(Number(customTip)) && Number(customTip) >= 0 && Number(customTip) <= tipMax);
+  const total = cart.pricing.totalAmount + (tipInvalid ? 0 : tip);
   const walletShort = payment === "WALLET" && wallet !== null && wallet.balanceRs < total;
   const blockers = cart.checkout.blockers;
   const belowMin = cart.pricing.itemsTotal < cart.pricing.minOrderValue;
-  const canPlace = cart.checkout.canCheckout && !belowMin && !walletShort && !placing;
+  const canPlace = cart.checkout.canCheckout && !belowMin && !walletShort && !placing && !tipInvalid && !(slot.type === "SCHEDULED" && !slot.iso);
 
   const place = async () => {
     setTouched(true);
@@ -114,11 +136,15 @@ function Form({ cart, onPlaced }: { cart: Cart; onPlaced: (o: OrderDetail) => vo
         paymentMethod: payment,
         slotType: slot.type,
         scheduledFor: slot.type === "SCHEDULED" ? slot.iso : undefined,
+        tipAmount: tip > 0 ? tip : undefined,
         orderNotes: notes.trim() || undefined,
       });
       void refreshCart();
       onPlaced(order);
     } catch (e) {
+      // The coupon ran out / expired between applying it and placing: nothing was ordered or charged. The server already
+      // dropped it from the cart, so reload the quote (new total) and tell the customer before they confirm again.
+      if (e instanceof CustomerApiError && e.code === "COUPON_UNAVAILABLE") void refreshCart();
       setPlaceError(errMsg(e, "Could not place your order. Please try again."));
       setPlacing(false);
     }
@@ -144,18 +170,39 @@ function Form({ cart, onPlaced }: { cart: Cart; onPlaced: (o: OrderDetail) => vo
             {touched && !addressId ? <InlineError>Choose a delivery address to continue.</InlineError> : null}
           </Step>
 
-          <Step n={2} title="Delivery time" done={slotDone} summary={slot.type === "NOW" ? (kitchenClosed ? undefined : `Deliver now · about ${prep + 15} min`) : `Scheduled · ${formatDateTime(slot.iso)}`}>
+          <Step n={2} title="Delivery time" done={slotDone && (slot.type === "NOW" || Boolean(slot.iso))} summary={slot.type === "NOW" ? (kitchenClosed ? undefined : `Deliver now · about ${prep + 15} min`) : slot.iso ? `Scheduled · ${slotLabel(slot.iso)}` : undefined}>
             <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Delivery time">
               <Choice selected={slot.type === "NOW"} disabled={kitchenClosed} onClick={() => setSlot({ type: "NOW" })} icon={<Zap size={18} />} title="Deliver now" hint={kitchenClosed ? "Kitchen is closed right now" : `About ${prep + 15} min`} />
-              <Choice selected={slot.type === "SCHEDULED"} onClick={() => slot.type === "NOW" && setSlot({ type: "SCHEDULED", iso: slots[0].iso })} icon={<CalendarClock size={18} />} title="Schedule" hint={slot.type === "SCHEDULED" ? `At ${formatDateTime(slot.iso)}` : "Pick a time"} />
+              <Choice selected={slot.type === "SCHEDULED"} onClick={() => slot.type === "NOW" && setSlot({ type: "SCHEDULED", iso: "" })} icon={<CalendarClock size={18} />} title="Deliver later" hint={slot.type === "SCHEDULED" && slot.iso ? slotLabel(slot.iso) : "Pick a day and time"} />
             </div>
             {slot.type === "SCHEDULED" ? (
-              <div className="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Scheduled time">
-                {slots.map((s) => (
-                  <button key={s.iso} type="button" role="radio" aria-checked={slot.iso === s.iso} onClick={() => setSlot({ type: "SCHEDULED", iso: s.iso })} className={`h-10 px-4 rounded-full text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${slot.iso === s.iso ? "bg-[#12865F] text-white shadow-[0_8px_16px_-10px_rgba(18,134,95,0.9)]" : "bg-slate-100 text-slate-600 hover:bg-slate-200/80"}`}>
-                    {s.day}, {s.label}
-                  </button>
-                ))}
+              <div className="mt-4" data-testid="slot-picker">
+                {slotsLoading ? <Skeleton className="h-24" /> : slotsError ? (
+                  <div role="alert" className="text-sm font-semibold text-red-600">{slotsError} <button type="button" onClick={loadSlots} className="underline font-extrabold">Retry</button></div>
+                ) : slotData && slotData.days.length === 0 ? (
+                  <p className="text-sm font-semibold text-slate-500 bg-slate-50 rounded-xl px-4 py-3">No delivery times are available for this kitchen in the next {slotData.maxDaysAhead} days. It may be closed or not taking orders.</p>
+                ) : slotData ? (
+                  <>
+                    <p className="text-xs font-bold text-slate-500 mb-2">Choose a day (up to {slotData.maxDaysAhead} days ahead; the kitchen needs at least {slotData.minLeadMins} min to prepare)</p>
+                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Delivery day">
+                      {slotData.days.map((d) => (
+                        <button key={d.date} type="button" role="radio" aria-checked={slotDay === d.date} onClick={() => { setSlotDay(d.date); setSlot({ type: "SCHEDULED", iso: "" }); }} className={`h-10 px-4 rounded-full text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${slotDay === d.date ? "bg-[#0D1B1E] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200/80"}`}>
+                          {d.label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-xs font-bold text-slate-500 mt-4 mb-2">Choose a time (India time)</p>
+                    <div className="flex flex-wrap gap-2 max-h-56 overflow-y-auto pr-1" role="radiogroup" aria-label="Delivery time slot">
+                      {(activeDay?.slots ?? []).map((sl) => (
+                        <button key={sl.at} type="button" role="radio" aria-checked={slot.iso === sl.at} onClick={() => setSlot({ type: "SCHEDULED", iso: sl.at })} className={`h-10 px-4 rounded-full text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${slot.iso === sl.at ? "bg-[#12865F] text-white shadow-[0_8px_16px_-10px_rgba(18,134,95,0.9)]" : "bg-slate-100 text-slate-600 hover:bg-slate-200/80"}`}>
+                          {sl.label}
+                        </button>
+                      ))}
+                    </div>
+                    {touched && !slot.iso ? <InlineError>Pick a delivery time to continue.</InlineError> : null}
+                    <p className="mt-3 text-xs text-slate-500 font-medium">Free to cancel until the kitchen starts preparing. Your order reaches the kitchen shortly before your slot.</p>
+                  </>
+                ) : null}
               </div>
             ) : null}
           </Step>
@@ -181,7 +228,30 @@ function Form({ cart, onPlaced }: { cart: Cart; onPlaced: (o: OrderDetail) => vo
             ) : null}
           </Step>
 
-          <Step n={4} title="Cooking instructions" optional done={notes.trim().length > 0} summary={notes.trim() ? "Note added for the kitchen" : undefined}>
+          <Step n={4} title="Tip for the kitchen" optional done={tip > 0 && !tipInvalid} summary={tip > 0 ? `${inr(tip)} tip. 100% goes to the kitchen` : undefined}>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tip amount">
+              <TipChip selected={tip === 0 && customTip === null} onClick={() => { setTip(0); setCustomTip(null); }}>No tip</TipChip>
+              {tipChips.map((c) => (
+                <TipChip key={c} selected={customTip === null && tip === c} onClick={() => { setTip(c); setCustomTip(null); }}>{inr(c)}</TipChip>
+              ))}
+              <TipChip selected={customTip !== null} onClick={() => { if (customTip === null) { setCustomTip(""); setTip(0); } }}>Custom</TipChip>
+            </div>
+            {customTip !== null ? (
+              <div className="mt-3 max-w-[220px]">
+                <label htmlFor="custom-tip" className="block text-xs font-bold text-slate-500 mb-1">Tip amount (up to {inr(tipMax)})</label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-extrabold text-slate-400" aria-hidden>₹</span>
+                  <input id="custom-tip" inputMode="numeric" autoComplete="off" value={customTip} aria-invalid={tipInvalid} aria-describedby={tipInvalid ? "custom-tip-err" : undefined}
+                    onChange={(e) => { const v = e.target.value.replace(/[^\d]/g, "").slice(0, 4); setCustomTip(v); setTip(v && Number(v) <= tipMax ? Number(v) : 0); }}
+                    className="w-full h-12 rounded-xl border border-slate-200 pl-8 pr-4 text-[15px] font-extrabold outline-none focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10" placeholder="0" />
+                </div>
+                {tipInvalid ? <p id="custom-tip-err" role="alert" className="mt-1.5 text-xs font-semibold text-red-600">Enter a whole amount between ₹0 and {inr(tipMax)}.</p> : null}
+              </div>
+            ) : null}
+            <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500 font-medium"><HandCoins size={14} aria-hidden /> A thank-you to the kitchen. No tax or commission is taken, and it is refunded if the order is cancelled.</p>
+          </Step>
+
+          <Step n={5} title="Cooking instructions" optional done={notes.trim().length > 0} summary={notes.trim() ? "Note added for the kitchen" : undefined}>
             <div className="flex items-start gap-3">
               <NotebookPen size={18} className="text-slate-400 mt-3 shrink-0" aria-hidden />
               <div className="flex-1">
@@ -210,7 +280,7 @@ function Form({ cart, onPlaced }: { cart: Cart; onPlaced: (o: OrderDetail) => vo
             </ul>
             <Link href="/cart" className="inline-block mt-4 text-sm font-extrabold text-[#12865F] hover:underline">Edit cart, coupon or coins</Link>
           </section>
-          <Bill pricing={cart.pricing} couponCode={cart.coupon.code} coinsApplied={cart.coins.applied} />
+          <Bill pricing={{ ...cart.pricing, tipAmount: tipInvalid ? 0 : tip, totalAmount: total }} couponCode={cart.coupon.code} coinsApplied={cart.coins.applied} />
           {blockers.map((b) => (
             <p key={b} role="alert" className="text-sm font-semibold text-red-600 bg-red-50 rounded-2xl px-4 py-3">{b}</p>
           ))}
@@ -257,6 +327,12 @@ function Step({ n, title, optional, done, summary, children }: { n: number; titl
       </div>
       {children}
     </section>
+  );
+}
+
+function TipChip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" role="radio" aria-checked={selected} onClick={onClick} className={`h-10 px-5 rounded-full text-sm font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F] ${selected ? "bg-[#12865F] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200/80"}`}>{children}</button>
   );
 }
 
@@ -307,9 +383,9 @@ function Success({ order }: { order: OrderDetail }) {
           <CheckCircle2 size={52} strokeWidth={1.8} />
         </span>
       </div>
-      <h1 className="relative mt-6 text-3xl font-extrabold tracking-tight">{pending ? "Order received" : "Order placed!"}</h1>
+      <h1 className="relative mt-6 text-3xl font-extrabold tracking-tight">{pending ? "Order received" : order.status === "SCHEDULED" ? "Order scheduled!" : "Order placed!"}</h1>
       <p className="relative mt-2 text-slate-500 font-medium px-4">
-        {pending ? "We are waiting for your payment to confirm this order." : `${order.kitchen.name} will confirm your order shortly.`}
+        {pending ? "We are waiting for your payment to confirm this order." : order.status === "SCHEDULED" && order.slot.scheduledFor ? `${order.kitchen.name} will get it shortly before ${slotLabel(order.slot.scheduledFor)}. You can cancel for free until then.` : `${order.kitchen.name} will confirm your order shortly.`}
       </p>
       <div className={`${card} relative mt-8 p-5 sm:p-6 text-left grid gap-3 text-sm`}>
         <div className="flex justify-between gap-4"><span className="text-slate-500 font-semibold">Order number</span><span className="font-extrabold">{order.orderNumber}</span></div>

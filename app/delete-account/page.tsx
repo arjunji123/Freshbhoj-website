@@ -18,7 +18,11 @@ interface ApiEnvelope<T> {
   data: T;
 }
 
-type Step = "phone" | "otp" | "done";
+type Step = "phone" | "choose" | "otp" | "done";
+type Kind = "customer" | "kitchen";
+
+/** Customers and kitchen partners are separate account systems with their own deletion endpoints. */
+const DELETE_PATH: Record<Kind, string> = { customer: "/api/v1/auth/account-deletion", kitchen: "/api/v1/partner/auth/account-deletion" };
 
 const RETAINED_ITEMS = [
   "Past orders and reviews stay on file, no longer linked to your name — kitchens and our accounting need these records for legal and dispute-resolution purposes.",
@@ -32,12 +36,14 @@ const DELETED_ITEMS = [
   "Favorites, kitchen follows, story/reel likes and saves",
   "Notification preferences",
   "All active login sessions, on every device",
+  "Kitchen partners: owner name, email, verification documents and bank details. Your storefront is paused (not erased) so past orders and payouts stay resolvable",
 ];
 
 export default function DeleteAccountPage() {
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
+  const [kind, setKind] = useState<Kind>("customer");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,22 +55,48 @@ export default function DeleteAccountPage() {
   const isPhoneValid = phone.replace(/\D/g, "").length === 10;
   const isOtpValid = otp.trim().length >= 4;
 
-  const handleSendOtp = async () => {
-    if (!isPhoneValid || isLoading) return;
+  const requestCode = async (which: Kind) => {
     setError(null);
     setIsLoading(true);
     try {
-      const res = await fetch(`${BASE_URL}/api/v1/auth/account-deletion/request`, {
+      const res = await fetch(`${BASE_URL}${DELETE_PATH[which]}/request`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: normalizedPhone() }),
       });
       const body: ApiEnvelope<{ expiresInMinutes: number }> = await res.json();
       if (!res.ok || !body.success) throw new Error(body.message || "Something went wrong");
+      setKind(which);
       setStep("otp");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the code. Please try again.");
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSendOtp = async () => {
+    if (!isPhoneValid || isLoading) return;
+    setError(null);
+    setIsLoading(true);
+    try {
+      // A number can have a customer account, a kitchen-partner account, or both: find out which deletion flow applies.
+      const res = await fetch(`${BASE_URL}/api/v1/auth/identify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: normalizedPhone() }),
+      });
+      const body: ApiEnvelope<{ isUser: boolean; isKitchen: boolean }> = await res.json();
+      if (!res.ok || !body.success) throw new Error(body.message || "Something went wrong");
+      if (body.data.isKitchen && body.data.isUser) {
+        setIsLoading(false);
+        setStep("choose");
+        return;
+      }
+      setIsLoading(false);
+      await requestCode(body.data.isKitchen ? "kitchen" : "customer");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send the code. Please try again.");
       setIsLoading(false);
     }
   };
@@ -74,7 +106,7 @@ export default function DeleteAccountPage() {
     setError(null);
     setIsLoading(true);
     try {
-      const res = await fetch(`${BASE_URL}/api/v1/auth/account-deletion/confirm`, {
+      const res = await fetch(`${BASE_URL}${DELETE_PATH[kind]}/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: normalizedPhone(), otp: otp.trim() }),
@@ -158,11 +190,28 @@ export default function DeleteAccountPage() {
                 {isLoading ? "Sending…" : "Send verification code"}
               </button>
             </>
+          ) : step === "choose" ? (
+            <>
+              <h3 className="font-extrabold text-xl mb-1.5 text-slate-900">Which account?</h3>
+              <p className="text-sm text-slate-500 mb-6">This number has both a customer account and a kitchen-partner account. Each is deleted separately.</p>
+              {error ? <p role="alert" className="text-xs font-semibold text-red-600 mb-4">{error}</p> : null}
+              <div className="grid gap-3">
+                <button onClick={() => void requestCode("customer")} disabled={isLoading} className="w-full rounded-xl py-3.5 border border-slate-200 bg-white font-bold text-sm text-slate-800 hover:border-[#12865F] disabled:opacity-50">
+                  Customer account
+                </button>
+                <button onClick={() => void requestCode("kitchen")} disabled={isLoading} className="w-full rounded-xl py-3.5 border border-slate-200 bg-white font-bold text-sm text-slate-800 hover:border-[#12865F] disabled:opacity-50">
+                  Kitchen partner account
+                </button>
+              </div>
+              <button onClick={() => { setStep("phone"); setError(null); }} className="w-full text-center text-xs font-bold text-slate-400 mt-4">
+                Use a different number
+              </button>
+            </>
           ) : step === "otp" ? (
             <>
               <h3 className="font-extrabold text-xl mb-1.5 text-slate-900">Step 2 — Enter the code</h3>
               <p className="text-sm text-slate-500 mb-6">
-                We sent a code to +91 {phone}. Enter it below to permanently delete your account. This can&apos;t be undone.
+                We sent a code to +91 {phone}. Enter it below to permanently delete your {kind === "kitchen" ? "kitchen partner " : ""}account. This can&apos;t be undone.
               </p>
               <input
                 type="text"

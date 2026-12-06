@@ -51,10 +51,12 @@ e2e/
   specs/                      functional flows (project `functional`, 1280x800)
     public.spec.ts            all public pages, SEO meta, nav/footer links, 404, robots/sitemap
     auth.spec.ts              sign-in detection (new/user/kitchen/both), wrong OTP, validation, sign-up (user + kitchen)
+    guest-browse.spec.ts      signed-out browsing (explore/dish/kitchen/category/feed/Bhoj Fit), Sign in / Sign up navbar, sign-in prompt for save/follow/like/add-to-cart, `?next=` return + action replay, dynamic sitemap + robots, reel `sourceReelId`, checkout 409 `COUPON_UNAVAILABLE`
     customer-browse.spec.ts   explore, meal, kitchen tabs, favourites, follow, addresses, profile, logout, guards, expired token
     customer-orders.spec.ts   cart, coupon, checkout COD, tracking, cancel, review, reorder, chat, wallet, meal-plan wizard
     partner.spec.ts           demo partners, order lifecycle, onboarding, menu CRUD, timings, suspended state, guards
     admin.spec.ts             login/expiry/logout, every page, users table (search/sort/page), ban/unban, kitchen suspend, CSV, Cmd+K
+    w1d-platform.spec.ts      footer + /delete-account (customer, kitchen, both-types chooser), invoices (customer, kitchen, admin; bill of supply vs tax invoice), GSTIN field, direct upload to Cloudinary (signed POST, errors, multipart fallback; Cloudinary routed/mocked), admin "Run weekly batch", JSON-LD + sitemap. Needs a backend with the w1d endpoints: `E2E_API_URL=http://localhost:40xx/api/v1`
     known-backend-issues.spec.ts   annotated backend bugs (tighten the assertions when fixed)
   responsive/layout.spec.ts   every page at 4 viewports (projects r-mobile / r-tablet / r-desktop / r-wide)
   visual/visual.spec.ts       opt-in screenshot comparison (see below)
@@ -150,3 +152,21 @@ See `e2e/specs/known-backend-issues.spec.ts` (probabilistic races are surfaced a
 * `GET /customer/wallet` (and sibling wallet reads): concurrent first reads race on lazy wallet creation and one request
   answers `409 "That record already exists."`. The web client now retries such a GET once (`lib/customerApi.ts`), but the
   backend should upsert.
+
+## Platform controls (`e2e/specs/w1c-platform-controls.spec.ts`)
+App availability, legal editor and reports. Needs a backend that has these endpoints: `E2E_API_URL=<backend>/api/v1 E2E_BASE_URL=<site> npx playwright test e2e/specs/w1c-platform-controls.spec.ts --project=functional`.
+
+## Kitchen feature batch (`e2e/specs/partner-w1b.spec.ts`)
+Review reply box, suspended page reason + support, closures and overnight validation on timings, menu bulk bar (price preview), earnings CSV export, new-order alert mute. Run against a backend with the `kitchen-w1b` endpoints: `E2E_API_URL=<backend>/api/v1 E2E_BASE_URL=<site> npx playwright test e2e/specs/partner-w1b.spec.ts --project=functional`.
+
+## Broadcasts (admin) and customer Offers
+`e2e/specs/w2e-broadcasts.spec.ts`: admin Broadcasts page (nav entry, validation, empty audience cannot be sent, live audience count, confirm dialog, scheduled -> send now / cancel from History, status filter in the URL, test-send, 375/768/1280 overflow) and the customer web notification list (Offers tab, deep link followed, external links ignored, unread dot clears). Push itself is covered by the backend suite (fake FCM transport). The backend caps broadcasts per 24 h (`BROADCAST_MAX_PER_DAY`, default 10); the spec sends about 5 per run and skips itself when the cap is nearly reached, so start the test backend with `BROADCAST_MAX_PER_DAY=1000`.
+
+## Admin roles and staff (`e2e/specs/w2g-admin-rbac.spec.ts`)
+Owner creates staff (code shown once), staff sign in on the real login form, viewer/finance/support nav and no-access views, rotate and deactivate end sessions, My account menu, BhojAI/Ledger/Security/Staff/Account render at 375/768/1280 without overflow, OTP reveal is audited, audit Actor filter, user drawer ledger. Run against a private backend: `E2E_API_URL=http://localhost:40xx/api/v1 ADMIN_ACCESS_CODE=... npx playwright test e2e/specs/w2g-admin-rbac.spec.ts`.
+
+## Checkout features batch (W2F)
+
+`e2e/specs/w2f-checkout.spec.ts`: tip chips + custom tip validation (order stores the tip), "Deliver later" slot picker -> SCHEDULED order -> free cancel, kitchen Scheduled tab + admin "Promote due orders now", order help request -> admin reply -> customer sees it, cancelled-order state, kitchen creates a coupon (limit error, then success) and admin sees it with the kitchen as creator, website guest cart (no sign-in prompt, survives reload, different-kitchen conflict, merge into the account on sign-in with replace semantics), and 375/768/1280 overflow checks. Needs a backend with the W2F endpoints and a 24+ character `ADMIN_ACCESS_CODE`: `E2E_API_URL=http://localhost:40xx/api/v1 E2E_BASE_URL=<site> ADMIN_ACCESS_CODE=... npx playwright test e2e/specs/w2f-checkout.spec.ts --project=functional`. Set `W2F_SHOTS=<dir>` and add `-g screenshots` to capture the `w2f-*` screenshots.
+
+`guest-browse.spec.ts` changed: add-to-cart no longer opens the sign-in prompt (it builds a local guest cart), and `/cart` is browsable signed out; favourite/follow/like/save still prompt.

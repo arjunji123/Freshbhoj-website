@@ -5,6 +5,7 @@ import { prepareImageForUpload } from "../../../lib/imageUpload";
 import { Eye, Heart, Pencil, Plus, Share2, ShoppingBag, Trash2, Video, X } from "lucide-react";
 import { ApiError, kitchenMenuApi, kitchenStoriesApi, kitchenUploadApi } from "../../../lib/kitchenApi";
 import type { KitchenStory, MealDetail } from "../../../lib/types";
+import { UploadProgress } from "../components/UploadProgress";
 import { Button, Card, ConfirmDialog, EmptyState, Field, HideLikeCountOption, PageHeader, Select, Spinner, TextArea, TextInput } from "../components/ui";
 
 function timeLeft(expiresAt: string): string {
@@ -230,6 +231,7 @@ function ComposeStory({ meals, onPublished }: { meals: MealDetail[]; onPublished
   const [mealId, setMealId] = useState("");
   const [hideLikeCount, setHideLikeCount] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handlePickFile = async (picked: File | null) => {
@@ -260,7 +262,7 @@ function ComposeStory({ meals, onPublished }: { meals: MealDetail[]; onPublished
     setError(null);
     setIsUploading(true);
     try {
-      const { url } = await kitchenUploadApi.upload(file, "STORY_MEDIA");
+      const { url } = await kitchenUploadApi.upload(file, "STORY_MEDIA", { onProgress: setUploadPct });
       const mediaType = isVideo ? "VIDEO" : "IMAGE";
       await kitchenStoriesApi.publish({
         mediaType,
@@ -275,6 +277,7 @@ function ComposeStory({ meals, onPublished }: { meals: MealDetail[]; onPublished
       setError(err instanceof ApiError ? err.message : "Could not publish, please try again");
     } finally {
       setIsUploading(false);
+      setUploadPct(null);
     }
   };
 
@@ -327,6 +330,7 @@ function ComposeStory({ meals, onPublished }: { meals: MealDetail[]; onPublished
       <HideLikeCountOption checked={hideLikeCount} onChange={setHideLikeCount} disabled={isUploading} />
 
       {error ? <p role="alert" className="text-xs font-semibold text-red-600">{error}</p> : null}
+      <UploadProgress percent={isUploading ? uploadPct : null} label={isVideo ? "Uploading video" : "Uploading photo"} />
       <Button onClick={handlePublish} disabled={!file} loading={isUploading} className="self-start">
         Publish story
       </Button>

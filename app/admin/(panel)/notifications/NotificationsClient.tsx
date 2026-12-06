@@ -59,11 +59,11 @@ export default function NotificationsClient() {
 
   return (
     <>
-      <PageHeader title="Notifications" description="Broadcast an in-app message to kitchen partners. Always preview first, then confirm." />
+      <PageHeader title="Notifications" description="Quick in-app message to kitchen partners. Always preview first, then confirm." />
       <div className="mb-5 flex gap-3 rounded-xl border border-[#F2D68A] bg-[#FFF8E5] p-4 text-[13.5px] text-[#6B4A00]">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
         <p>
-          <b>Customers cannot be reached yet.</b> There is no customer push or in-app broadcast channel, so a broadcast is delivered only to kitchen partners, in the in-app notification feed of the partner app (no push notification).
+          <b>This quick tool only reaches kitchen partners.</b> To message customers (with push, segments and scheduling) use <a href="/admin/broadcasts" className="font-semibold underline">Broadcasts</a>.
         </p>
       </div>
 

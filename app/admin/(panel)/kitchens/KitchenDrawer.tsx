@@ -471,6 +471,21 @@ function HoursTab({ d }: { d: KitchenDetail }) {
         <MiniStat label="Default hours" value={`${time12(k.opensAt)} – ${time12(k.closesAt)}`} />
         <MiniStat label="Prep time" value={k.prepTimeMins ? `${k.prepTimeMins} min` : "—"} />
       </MiniStatGrid>
+      <Section title="Holiday mode (scheduled closures)">
+        {!d.closures || d.closures.length === 0 ? (
+          <p data-testid="admin-closures-empty" className="text-[13.5px] text-[#6B7A74]">No closures scheduled.</p>
+        ) : (
+          <ul data-testid="admin-closures" className="-my-2 divide-y divide-[#EEF2F0]">
+            {d.closures.map((c) => (
+              <li key={`${c.from}-${c.to}`} className="py-2.5 text-[13.5px]">
+                <span className="font-semibold tabular-nums">{c.from === c.to ? c.from : `${c.from} to ${c.to}`}</span>
+                <span className="text-[#6B7A74]"> · {c.days} day{c.days === 1 ? "" : "s"}</span>
+                {c.message ? <span className="block text-[#3D4D47] break-words">&ldquo;{c.message}&rdquo;</span> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
       <Section title="Weekly schedule (IST)">
         {d.operatingHours.length === 0 ? (
           <p className="text-[13.5px] text-[#6B7A74]">No per-day schedule set. The default hours above apply every day.</p>

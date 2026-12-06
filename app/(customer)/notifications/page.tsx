@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Bell, CheckCheck, Receipt, Repeat, Wallet } from "lucide-react";
-import { subscriptionHref } from "../../../lib/accountLinks";
+import { Bell, CheckCheck, Megaphone, Receipt, Repeat, Wallet } from "lucide-react";
+import { safeDeepLink, subscriptionHref } from "../../../lib/accountLinks";
 import { notificationsApi } from "../../../lib/accountApi";
 import { useRouter } from "next/navigation";
 import { setUnreadTotal } from "../../../lib/useNotificationUnread";
@@ -15,10 +15,12 @@ const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: "ORDER", label: "Orders" },
   { key: "SUBSCRIPTION", label: "Meal plans" },
   { key: "WALLET", label: "Wallet" },
+  { key: "BROADCAST", label: "Offers" },
 ];
-const ICON = { ORDER: Receipt, SUBSCRIPTION: Repeat, WALLET: Wallet } as const;
+const ICON = { ORDER: Receipt, SUBSCRIPTION: Repeat, WALLET: Wallet, BROADCAST: Megaphone } as const;
 
 function target(n: CustomerNotification): string | null {
+  if (n.category === "BROADCAST") return safeDeepLink(n.data?.deepLink);
   if (n.data?.orderId) return `/orders/${n.data.orderId}`;
   if (n.data?.subscriptionId) return subscriptionHref(n.data.subscriptionId);
   // Inbox ids for subscription events look like `subscription:<uuid>:<state>`.
@@ -40,7 +42,7 @@ function dayLabel(iso: string): string {
 
 export default function NotificationsPage() {
   const [filter, setFilter] = useState<Filter>("ALL");
-  const [counts, setCounts] = useState<Record<Filter, number | null>>({ ALL: null, ORDER: null, SUBSCRIPTION: null, WALLET: null });
+  const [counts, setCounts] = useState<Record<Filter, number | null>>({ ALL: null, ORDER: null, SUBSCRIPTION: null, WALLET: null, BROADCAST: null });
   const [marking, setMarking] = useState(false);
   const toast = useToast();
   const router = useRouter();
@@ -54,13 +56,14 @@ export default function NotificationsPage() {
       ORDER: results[1].status === "fulfilled" ? results[1].value.unreadCount : null,
       SUBSCRIPTION: results[2].status === "fulfilled" ? results[2].value.unreadCount : null,
       WALLET: results[3].status === "fulfilled" ? results[3].value.unreadCount : null,
+      BROADCAST: results[4].status === "fulfilled" ? results[4].value.unreadCount : null,
     });
   }, []);
   useEffect(() => { void loadCounts(); }, [loadCounts]);
 
   const applyCounts = (r: NotificationReadResult) => {
     if (r.unreadByCategory) {
-      setCounts({ ALL: r.unreadCount, ORDER: r.unreadByCategory.ORDER, SUBSCRIPTION: r.unreadByCategory.SUBSCRIPTION, WALLET: r.unreadByCategory.WALLET });
+      setCounts({ ALL: r.unreadCount, ORDER: r.unreadByCategory.ORDER, SUBSCRIPTION: r.unreadByCategory.SUBSCRIPTION, WALLET: r.unreadByCategory.WALLET, BROADCAST: r.unreadByCategory.BROADCAST ?? 0 });
     }
     setUnreadTotal(r.unreadCount);
   };
@@ -110,7 +113,7 @@ export default function NotificationsPage() {
     <div className="fb-rise max-w-3xl mx-auto">
       <PageHeader
         title="Notifications"
-        subtitle={total > 0 ? `${total} unread${filter === "ALL" ? "" : " here"}` : "Updates on your orders, meal plans and wallet."}
+        subtitle={total > 0 ? `${total} unread${filter === "ALL" ? "" : " here"}` : "Updates on your orders, meal plans, wallet and offers."}
         action={total > 0 ? (
           <button type="button" onClick={() => void markAll()} disabled={marking} className="shrink-0 inline-flex items-center gap-2 h-10 px-4 sm:px-5 rounded-full bg-[#EEFBF4] text-[#0C4A38] text-sm font-bold hover:bg-[#dff6ea] disabled:opacity-60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
             <CheckCheck size={17} /> {marking ? "Marking…" : filter === "ALL" ? "Mark all read" : "Mark these read"}

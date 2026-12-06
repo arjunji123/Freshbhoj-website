@@ -400,8 +400,8 @@ export default function ExploreClient() {
   const home = useAsync(() => homeApi.feed(), "home");
   return (
     <div className="fb-rise">
-      <HeroSearch key={q} initial={q} greeting={home.data?.greeting} />
-      {q.length > 0 ? <SearchResults key={q} q={q} /> : <Discover home={home} />}
+      <HeroSearch key={`hero:${q}`} initial={q} greeting={home.data?.greeting} />
+      {q.length > 0 ? <SearchResults key={`results:${q}`} q={q} /> : <Discover home={home} />}
     </div>
   );
 }

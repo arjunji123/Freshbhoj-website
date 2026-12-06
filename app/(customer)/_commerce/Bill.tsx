@@ -16,6 +16,7 @@ export default function Bill({ pricing, couponCode, coinsApplied, title = "Bill 
           label="Delivery fee"
           value={!quoted ? "Calculated at checkout" : pricing.freeDeliveryApplied || pricing.deliveryFee === 0 ? <span className="text-[#12865F] font-extrabold">Free</span> : inr(pricing.deliveryFee)}
         />
+        {pricing.tipAmount && pricing.tipAmount > 0 ? <Row label="Tip for the kitchen" value={inr(pricing.tipAmount)} /> : null}
         <div className="border-t border-dashed border-slate-200 my-1.5" />
         <Row strong label={quoted ? "To pay" : "Subtotal"} value={inr(pricing.totalAmount)} />
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
 import { useCallback, useMemo, useState } from "react";
 import { ExternalLink, Image as ImageIcon, MoreHorizontal, Trash2, Video, XCircle } from "lucide-react";
 import { adminDownload, type Paged } from "../../../../lib/admin/adminApi";
@@ -35,6 +36,9 @@ export default function StoriesPage() {
   const { url, openId, setOpen } = ls;
   const list = useAdminQuery<Paged<StoryRow>>(`stories?${ls.key}`, (signal) => contentApi.stories(ls.query, signal));
   const [act, setAct] = useState<Act | null>(null);
+  const { can } = useAdminAuth();
+  const canHide = can("moderation:hide");
+  const canDelete = can("moderation:delete");
 
   const remove = useAdminMutation((v: { s: StoryRow; reason: string }) => contentApi.removeStory(v.s.id, v.reason), { successMessage: "Story taken down", invalidate: ["stories"] });
   const del = useAdminMutation((s: StoryRow) => contentApi.deleteStory(s.id), {
@@ -46,10 +50,10 @@ export default function StoriesPage() {
   const menu = useCallback(
     (s: StoryRow, extra: MenuItem[] = []): MenuItem[] => [
       ...extra,
-      { label: "Take down…", icon: <XCircle />, hidden: !s.isActive, separator: extra.length > 0, onClick: () => setAct({ kind: "remove", s }) },
-      { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", separator: true, onClick: () => setAct({ kind: "delete", s }) },
+      { label: "Take down…", icon: <XCircle />, hidden: !canHide || !s.isActive, separator: extra.length > 0, onClick: () => setAct({ kind: "remove", s }) },
+      { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", hidden: !canDelete, separator: true, onClick: () => setAct({ kind: "delete", s }) },
     ],
-    [],
+    [canHide, canDelete],
   );
 
   const columns = useMemo<Column<StoryRow>[]>(

@@ -1,9 +1,12 @@
 import { Navbar, Footer } from "./index";
+import { Markdown } from "../../lib/markdown";
 
 export interface LegalSectionData {
   title: string;
   content: string[];
   bullets?: string[];
+  /** Admin-edited text (markdown, rendered safely). When set it replaces content/bullets. */
+  markdown?: string;
 }
 
 const gradientText = {
@@ -54,10 +57,13 @@ export default function LegalPage({
               <h2 className="text-xl md:text-2xl font-bold tracking-tight">
                 <span className="inline-block" style={gradientText}>{idx + 1}. {section.title}</span>
               </h2>
-              {section.content.map((para, i) => (
+              {section.markdown !== undefined ? (
+                <Markdown source={section.markdown} className="text-slate-600 text-sm md:text-base leading-relaxed [&_p]:mt-3 first:[&_p]:mt-0" />
+              ) : null}
+              {section.markdown === undefined && section.content.map((para, i) => (
                 <p key={i} className="text-slate-600 text-sm md:text-base leading-relaxed">{para}</p>
               ))}
-              {section.bullets ? (
+              {section.markdown === undefined && section.bullets ? (
                 <ul className="flex flex-col gap-3 pl-2">
                   {section.bullets.map((item, i) => (
                     <li key={i} className="flex items-start gap-3 text-slate-600 text-sm md:text-base leading-relaxed">

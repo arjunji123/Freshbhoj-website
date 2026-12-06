@@ -10,7 +10,7 @@ export function PaymentBadge({ status }: { status: PaymentStatus | string }) {
   return <StatusBadge status={status} tone={tone} />;
 }
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
-  const tone = status === "DELIVERED" ? "green" : status === "CANCELLED" ? "red" : status === "PENDING_PAYMENT" ? "gray" : status === "PLACED" ? "amber" : "blue";
+  const tone = status === "DELIVERED" ? "green" : status === "CANCELLED" ? "red" : status === "PENDING_PAYMENT" ? "gray" : status === "PLACED" ? "amber" : status === "SCHEDULED" ? "purple" : "blue";
   return <StatusBadge status={status} label={ORDER_STATUS_LABEL[status]} tone={tone} />;
 }
 

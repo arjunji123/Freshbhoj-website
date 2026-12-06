@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import CustomerShell from "./CustomerShell";
+import MaintenanceGate from "../../lib/MaintenanceGate";
 
 export const metadata: Metadata = {
   title: { default: "FreshBhoj", template: "%s | FreshBhoj" },
@@ -11,5 +12,9 @@ export const metadata: Metadata = {
  * layout (the marketing header and /signin need it too), so this only adds the guard + shell.
  */
 export default function CustomerLayout({ children }: { children: React.ReactNode }) {
-  return <CustomerShell>{children}</CustomerShell>;
+  return (
+    <MaintenanceGate>
+      <CustomerShell>{children}</CustomerShell>
+    </MaintenanceGate>
+  );
 }

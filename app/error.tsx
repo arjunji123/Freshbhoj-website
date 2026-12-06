@@ -1,8 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import { reportClientError } from "../lib/sentryClient";
 
-export default function GlobalError({ reset }: { error: Error; reset: () => void }) {
+export default function GlobalError({ error, reset }: { error: Error; reset: () => void }) {
+  useEffect(() => {
+    reportClientError(error);
+  }, [error]);
   return (
     <main className="min-h-screen flex flex-col items-center justify-center text-center px-6 bg-[#0D1B1E] text-white">
       <h1 className="text-3xl sm:text-4xl font-extrabold">Something went wrong</h1>

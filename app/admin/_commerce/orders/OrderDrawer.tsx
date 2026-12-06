@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Ban, CheckCheck, CircleDollarSign, MessageSquarePlus, Phone, StickyNote } from "lucide-react";
-import { adminGet } from "../../../../lib/admin/adminApi";
+import { Ban, CheckCheck, CircleDollarSign, FileText, MessageSquarePlus, Phone, StickyNote } from "lucide-react";
+import { adminGet, adminPost } from "../../../../lib/admin/adminApi";
 import { useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { ACTIVE_ORDER_STATUSES, ORDER_STATUS_LABEL, type OrderDetail } from "../../../../lib/admin/api/orders";
 import { formatDateTime } from "../../../../lib/admin/format";
@@ -14,6 +14,20 @@ type Actions = ReturnType<typeof useOrderActions>;
 type Tab = "overview" | "items" | "bill" | "timeline" | "chat" | "notes" | "money";
 
 const TL_TONE: Record<string, "green" | "amber" | "red" | "blue" | "gray"> = { PLACED: "amber", ACCEPTED: "blue", PREPARING: "blue", OUT_FOR_DELIVERY: "blue", DELIVERED: "green", CANCELLED: "red", PENDING_PAYMENT: "gray" };
+
+/** Opens the printable invoice in a new tab through a short-lived signed link. */
+async function openInvoice(orderId: string) {
+  const tab = window.open("", "_blank");
+  try {
+    const { path } = await adminPost<{ path: string }>(`/admin/orders/${orderId}/invoice-link`);
+    const url = `${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/api/v1${path}`;
+    if (tab) tab.location.href = url;
+    else window.location.href = url;
+  } catch {
+    tab?.close();
+    window.alert("Could not open the invoice. Please try again.");
+  }
+}
 
 export function OrderDrawer({ id, onClose, actions }: { id: string | null; onClose: () => void; actions: Actions }) {
   const [tab, setTab] = useState<Tab>("overview");
@@ -47,20 +61,27 @@ export function OrderDrawer({ id, onClose, actions }: { id: string | null; onClo
       footer={
         o && ref ? (
           <>
-            <Button variant="ghost" onClick={() => actions.open("note", ref)} leftIcon={<MessageSquarePlus className="h-4 w-4" />} className="sm:mr-auto">
-              Add note
-            </Button>
-            {canRefund(o) && (
+            {actions.write && (
+              <Button variant="ghost" onClick={() => actions.open("note", ref)} leftIcon={<MessageSquarePlus className="h-4 w-4" />} className="sm:mr-auto">
+                Add note
+              </Button>
+            )}
+            {o.status === "DELIVERED" && (
+              <Button variant="secondary" onClick={() => void openInvoice(o.id)} leftIcon={<FileText className="h-4 w-4" />}>
+                Invoice
+              </Button>
+            )}
+            {actions.refund && canRefund(o) && (
               <Button variant="secondary" onClick={() => actions.open("refund", ref)} leftIcon={<CircleDollarSign className="h-4 w-4" />} disabled={o.payment.refundableAmount <= 0} title={o.payment.refundableAmount <= 0 ? "Fully refunded" : undefined}>
                 Refund
               </Button>
             )}
-            {canCancel(o.status) && (
+            {actions.write && canCancel(o.status) && (
               <Button variant="dangerSoft" onClick={() => actions.open("cancel", ref)} leftIcon={<Ban className="h-4 w-4" />}>
                 Cancel order
               </Button>
             )}
-            {next && (
+            {actions.write && next && (
               <Button variant="primary" onClick={() => actions.open("advance", ref)} leftIcon={<CheckCheck className="h-4 w-4" />}>
                 Mark {ORDER_STATUS_LABEL[next].toLowerCase()}
               </Button>
@@ -238,6 +259,7 @@ function Bill({ o }: { o: OrderDetail }) {
         {b.coinsRedeemed > 0 && <Line label="FreshBhoj Coins" value={<>−<Money value={b.coinsRedeemed} /></>} tone="pos" />}
         <Line label="GST" value={<Money value={b.gst} />} />
         <Line label="Delivery fee" value={b.deliveryFee ? <Money value={b.deliveryFee} /> : "Free"} />
+        {!!b.tip && <Line label="Tip (goes to the kitchen in full)" value={<Money value={b.tip} />} />}
         <Line label="Total" value={<Money value={b.total} />} strong />
       </Block>
       <Block title="Payment">
@@ -246,6 +268,7 @@ function Bill({ o }: { o: OrderDetail }) {
         {p.ref && <Line label="Reference" value={<span className="break-all font-mono text-[12.5px]">{p.ref}</span>} />}
         <Line label="Paid" value={<Money value={p.paidAmount} />} />
         <Line label="Refunded" value={<Money value={p.refundedAmount} />} tone={p.refundedAmount ? "neg" : "muted"} />
+        {!!p.refundOwedAmount && <Line label="Refund owed (pay manually)" value={<Money value={p.refundOwedAmount} />} tone="neg" />}
         <Line label="Still refundable" value={<Money value={p.refundableAmount} />} strong />
       </Block>
     </div>
@@ -337,7 +360,7 @@ function MoneyTab({ o }: { o: OrderDetail }) {
             {o.refunds.map((r, i) => (
               <li key={i} className="py-2.5">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="text-[13.5px] font-semibold">Refund to {pretty(r.to)}</div>
+                  <div className="text-[13.5px] font-semibold">{r.to === "MANUAL" ? "Refund owed (pay manually)" : `Refund to ${pretty(r.to)}`}</div>
                   <Money value={r.amount} className="font-bold" />
                 </div>
                 <div className="text-[12.5px] text-[#5B6B65]">{r.reason}</div>

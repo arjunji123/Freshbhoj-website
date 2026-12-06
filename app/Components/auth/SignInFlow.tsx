@@ -34,7 +34,7 @@ export default function SignInFlow() {
   // Already signed in as a customer: nothing to do here.
   useEffect(() => {
     if (status === "authenticated") router.replace(safeNext(next));
-    else if (status === "pending") router.replace("/signup/details");
+    else if (status === "pending") router.replace(next ? `/signup/details?next=${encodeURIComponent(safeNext(next))}` : "/signup/details");
   }, [status, next, router]);
 
   const startOtp = async (r: AuthRole) => {
@@ -82,7 +82,7 @@ export default function SignInFlow() {
       return;
     }
     const after = login(outcome.result);
-    router.replace(after === "pending" ? "/signup/details" : safeNext(next));
+    router.replace(after === "pending" ? (next ? `/signup/details?next=${encodeURIComponent(safeNext(next))}` : "/signup/details") : safeNext(next));
   };
 
   const reset = () => {
@@ -109,7 +109,7 @@ export default function SignInFlow() {
           <PhoneField value={digits} onChange={(d) => { setDigits(d); setError(null); }} error={error} disabled={busy} />
           <PrimaryButton type="submit" disabled={!isValidPhone(digits)} loading={busy}>Continue</PrimaryButton>
           <p className="text-center text-sm text-slate-500">
-            New to FreshBhoj? <Link href="/signup" className="font-bold text-[#12865F] hover:underline">Sign up</Link>
+            New to FreshBhoj? <Link href={next ? `/signup?next=${encodeURIComponent(safeNext(next))}` : "/signup"} className="font-bold text-[#12865F] hover:underline">Sign up</Link>
           </p>
         </form>
       ) : null}
@@ -128,7 +128,7 @@ export default function SignInFlow() {
           <p className="text-slate-600 leading-relaxed">
             We couldn&apos;t find an account for <span className="font-bold text-[#0D1B1E]">+91 {digits}</span>. It only takes a minute to create one.
           </p>
-          <Link href={`/signup?phone=${digits}`} className="w-full">
+          <Link href={`/signup?phone=${digits}${next ? `&next=${encodeURIComponent(safeNext(next))}` : ""}`} className="w-full">
             <span className="w-full py-4 rounded-2xl text-white font-bold text-lg flex items-center justify-center gap-2 shadow-[0_20px_40px_-12px_rgba(18,134,95,0.55)] hover:scale-[1.01] transition-transform" style={{ background: "linear-gradient(135deg,#2BBE82,#12865F 55%,#0C4A38)" }}>
               <UserPlus size={20} /> Sign up
             </span>

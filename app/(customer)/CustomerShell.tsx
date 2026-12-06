@@ -9,7 +9,30 @@ import RequireCustomer from "../../lib/RequireCustomer";
 import { useCustomerAuth } from "../../lib/CustomerAuthProvider";
 import { useCartCount } from "../../lib/useCartCount";
 import { useNotificationUnread } from "../../lib/useNotificationUnread";
-import { CUSTOMER_NAV, CUSTOMER_ROUTES, isNavActive } from "../../lib/customerNav";
+import { useAuthHint } from "../../lib/useAuthHint";
+import { CUSTOMER_NAV, CUSTOMER_ROUTES, isGuestBrowsable, isNavActive } from "../../lib/customerNav";
+import { ResumeGate, SignInPrompt } from "./GuestPrompt";
+
+/** Nav entries a signed-out visitor sees (the rest need an account). */
+const GUEST_NAV_KEYS = ["explore", "feed", "bhoj-fit"];
+
+/** Signed out: no stored session (and none being restored). Hint-based while loading so there is no avatar/buttons flicker. */
+function useIsGuest(): boolean {
+  const { status } = useCustomerAuth();
+  const hint = useAuthHint();
+  return status === "anonymous" || (status === "loading" && hint.kind !== "customer");
+}
+
+function GuestAuthButtons() {
+  const pathname = usePathname();
+  const q = pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : "";
+  return (
+    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <Link href={`/signin${q}`} className="h-10 px-3.5 sm:px-5 inline-flex items-center rounded-full text-sm font-extrabold text-[#12865F] hover:bg-[#12865F]/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">Sign in</Link>
+      <Link href={`/signup${q}`} className="hidden sm:inline-flex h-10 px-5 items-center rounded-full bg-[#12865F] text-white text-sm font-extrabold hover:bg-[#0C6B4A] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">Sign up</Link>
+    </div>
+  );
+}
 
 function initialOf(name: string | null | undefined): string {
   return (name?.trim()[0] ?? "F").toUpperCase();
@@ -206,6 +229,7 @@ function Footer() {
 
 function ShellFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const isGuest = useIsGuest();
   const cartCount = useCartCount();
   const unreadCount = useNotificationUnread();
   const [scrolled, setScrolled] = useState(false);
@@ -227,7 +251,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
   }, []);
 
   const showFooter = !(pathname?.startsWith("/feed") || pathname?.startsWith("/checkout"));
-  const primary = CUSTOMER_NAV.filter((n) => n.placement === "primary");
+  const primary = CUSTOMER_NAV.filter((n) => n.placement === "primary" && (!isGuest || GUEST_NAV_KEYS.includes(n.key)));
 
   return (
     <div className="min-h-screen bg-[#FAFCFB] text-[#0D1B1E] flex flex-col">
@@ -237,7 +261,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
           <Link href={CUSTOMER_ROUTES.home} aria-label="FreshBhoj home" className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
             <BrandLogo variant="color" className="w-[100px] sm:w-[118px] lg:w-[132px]" />
           </Link>
-          <LocationChip />
+          {isGuest ? null : <LocationChip />}
 
           <nav aria-label="Main" className="hidden lg:flex items-center gap-1 ml-2 xl:ml-4">
             {primary.map((item) => {
@@ -269,13 +293,15 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
           >
             {searchOpen ? <X size={21} /> : <Search size={21} />}
           </button>
-          <IconLink href={CUSTOMER_ROUTES.notifications} label="Notifications" count={unreadCount} unit="unread">
-            <Bell size={21} />
-          </IconLink>
+          {isGuest ? null : (
+            <IconLink href={CUSTOMER_ROUTES.notifications} label="Notifications" count={unreadCount} unit="unread">
+              <Bell size={21} />
+            </IconLink>
+          )}
           <IconLink href={CUSTOMER_ROUTES.cart} label="Cart" count={cartCount}>
             <ShoppingBag size={21} />
           </IconLink>
-          <ProfileMenu />
+          {isGuest ? <GuestAuthButtons /> : <ProfileMenu />}
         </div>
         {searchOpen ? (
           <div className="fb-pop md:hidden lg:block xl:hidden border-t border-slate-100 px-3 sm:px-6 lg:px-8 py-2.5 max-w-[1536px] mx-auto">
@@ -284,23 +310,24 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
         ) : null}
       </header>
 
-      <main id="customer-main" className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-8 pb-28 lg:pb-14">{children}</main>
+      <main id="customer-main" className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-8 pb-28 lg:pb-14"><ResumeGate>{children}</ResumeGate></main>
+      <SignInPrompt />
       {showFooter ? <Footer /> : null}
 
       {/* Floating pill tab bar (mobile / tablet) */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pointer-events-none" aria-label="Main">
-        <ul className="pointer-events-auto grid grid-cols-5 max-w-md mx-auto rounded-full bg-white/95 backdrop-blur-xl border border-slate-200/70 shadow-[0_14px_40px_-12px_rgba(12,74,56,0.4)] p-1.5">
-          {CUSTOMER_NAV.filter((n) => ["explore", "feed", "orders", "subscriptions", "profile"].includes(n.key)).map((item) => {
+        <ul className={`pointer-events-auto grid ${isGuest ? "grid-cols-4" : "grid-cols-5"} max-w-md mx-auto rounded-full bg-white/95 backdrop-blur-xl border border-slate-200/70 shadow-[0_14px_40px_-12px_rgba(12,74,56,0.4)] p-1.5`}>
+          {CUSTOMER_NAV.filter((n) => (isGuest ? ["explore", "feed", "bhoj-fit", "profile"] : ["explore", "feed", "orders", "subscriptions", "profile"]).includes(n.key)).map((item) => {
             const active = isNavActive(pathname, item.href);
             return (
               <li key={item.key}>
                 <Link
-                  href={item.href}
+                  href={isGuest && item.key === "profile" ? "/signin" : item.href}
                   aria-current={active ? "page" : undefined}
                   className={`flex flex-col items-center justify-center gap-0.5 h-[52px] rounded-full text-[10.5px] font-bold transition-all duration-300 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#12865F] ${active ? "bg-[#12865F] text-white" : "text-slate-500"}`}
                 >
                   <item.icon size={19} strokeWidth={active ? 2.4 : 2} />
-                  {item.shortLabel ?? item.label}
+                  {isGuest && item.key === "profile" ? "Sign in" : (item.shortLabel ?? item.label)}
                 </Link>
               </li>
             );
@@ -312,8 +339,9 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
 }
 
 export default function CustomerShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   return (
-    <RequireCustomer>
+    <RequireCustomer allowGuest={isGuestBrowsable(pathname)}>
       <ShellFrame>{children}</ShellFrame>
     </RequireCustomer>
   );

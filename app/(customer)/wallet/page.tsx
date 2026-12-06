@@ -13,6 +13,7 @@ const REASON: Record<WalletTransactionReason, string> = {
   SUBSCRIPTION_PAYMENT: "Meal plan payment",
   WITHDRAWAL: "Withdrawal",
   REFUND: "Refund",
+  ADMIN_ADJUSTMENT: "Adjustment by FreshBhoj",
 };
 const PRESETS = [200, 500, 1000, 2000];
 
@@ -113,7 +114,7 @@ export default function WalletPage() {
                           <div key={t.id} className="flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-3.5">
                             <span className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${credit ? "bg-[#EEFBF4] text-[#12865F]" : "bg-slate-100 text-slate-500"}`}>{credit ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}</span>
                             <div className="min-w-0 flex-1">
-                              <p className="font-semibold text-[#0D1B1E] truncate">{REASON[t.reason] ?? t.reason}</p>
+                              <p className="font-semibold text-[#0D1B1E] truncate">{REASON[t.reason] ?? (t.type === "CREDIT" ? "Credit" : "Debit")}</p>
                               <p className="text-sm text-slate-500 truncate">{t.description ? `${t.description} · ` : ""}{new Date(t.createdAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</p>
                             </div>
                             <span className={`font-extrabold shrink-0 ${credit ? "text-[#12865F]" : "text-[#0D1B1E]"}`}>{credit ? "+" : "-"}{formatINR(t.amountRs)}</span>

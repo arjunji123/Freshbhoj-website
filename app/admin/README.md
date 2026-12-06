@@ -74,3 +74,16 @@ export default function KitchensPage() {
   </>);
 }
 ```
+
+## Platform controls (Settings tabs, Reports)
+- Settings > **App availability**: maintenance switch + message + optional scheduled end, per-platform min/latest version, FORCE vs SOFT, store URLs (`PUT /admin/platform/app-availability`). Public status: `GET /config/app-status`. Customer and partner areas are wrapped by `lib/MaintenanceGate.tsx` (fails open; marketing site and /admin are never blocked).
+- Settings > **Legal text**: markdown editor with preview, last 20 versions + restore, reset to built-in. `/terms-of-service`, `/privacy-policy`, `/refund-policy` are server-rendered (revalidate 300s) and use the edited text when present; markdown is rendered by `lib/markdown.tsx` (React elements only, no raw HTML, links limited to http(s)/mailto/tel//path).
+- Settings > General: **Platform commission (%)** (0-50). Kitchen drawer > Edit: per-kitchen override. New orders only; orders keep the % they were created with.
+- **Reports** (`/admin/reports`): date range + city, KPI cards, 8 reports, CSV per report (`/admin/reports/:type?format=csv`, 10k cap).
+- Order drawer Refund: wallet credit or "mark refund owed" (no gateway) for manual payback.
+
+## Roles, Staff and the new pages
+- `useAdminAuth()` exposes `me` (name, role, permissions) and `can("resource:action")`. Nav items in `_ui/adminNav.ts` carry a `perm`; the shell hides what a role cannot read and shows a `NoAccess` view on direct URLs. Gate write buttons with `can(...)` (see `userActions.tsx`, `orders/actions.tsx`, `Guarded` in `settings/SettingsClient.tsx`). The server is the real gate: any 403 shows its message as a toast (`isForbidden` in `adminApi.ts`).
+- Pages: `bhojai/` (read-only conversation viewer), `ledger/`, `security/` (OTP logs, sessions, force logout), `staff/` (owner only; the access code appears once in a modal), `account/` (My account, reached from the account menu).
+- `users/UserLedger.tsx` is the paged wallet/coins ledger used in the user drawer. Customer reasons are labelled by `reasonLabel` in `lib/admin/api/ledger.ts`.
+- Known gaps: some secondary buttons (coupons, banners, ads, notification composers, FSSAI/support drawers, order assign/notes) are not hidden by role; the server answers 403 and the toast explains.

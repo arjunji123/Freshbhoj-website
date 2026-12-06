@@ -6,5 +6,8 @@ export interface AuditEntry {
   summary: string;
   metadata: Record<string, unknown> | null;
   ip: string | null;
+  actorId: string | null;
+  actorName: string | null;
+  actorRole: string | null;
   createdAt: string;
 }

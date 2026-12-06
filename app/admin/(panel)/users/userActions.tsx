@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Ban, LogOut, ShieldCheck, Trash2, UserCheck } from "lucide-react";
 import { AdminApiError } from "../../../../lib/admin/adminApi";
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
 import { adminCache, useAdminMutation } from "../../../../lib/admin/useAdminQuery";
 import { usersApi } from "../../../../lib/admin/api/users";
 import { ConfirmDialog, type MenuItem } from "../../_ui";
@@ -22,6 +23,9 @@ const label = (u: UserLite) => u.name || u.phone;
 /** Ban / unban / force-logout / delete flows, shared by the row menu and the drawer. Admin-role users are protected. */
 export function useUserActions(opts: { onDeleted?: (u: UserLite) => void } = {}) {
   const [pending, setPending] = useState<{ kind: UserAct; u: UserLite } | null>(null);
+  const { can } = useAdminAuth();
+  const write = can("users:write");
+  const del = can("users:delete");
 
   const run = useAdminMutation(
     (v: { kind: UserAct; u: UserLite; reason?: string }) => {
@@ -61,11 +65,11 @@ export function useUserActions(opts: { onDeleted?: (u: UserLite) => void } = {})
     const gone = u.status === "DELETED";
     return [
       ...extra,
-      { label: "Ban user…", icon: <Ban />, tone: "danger", hidden: admin || gone || u.status === "BANNED", separator: extra.length > 0, onClick: () => request("ban", u) },
-      { label: "Unban user", icon: <UserCheck />, hidden: u.status !== "BANNED", separator: extra.length > 0, onClick: () => request("unban", u) },
-      { label: "Force logout", icon: <LogOut />, hidden: gone, onClick: () => request("logout", u) },
+      { label: "Ban user…", icon: <Ban />, tone: "danger", hidden: !write || admin || gone || u.status === "BANNED", separator: extra.length > 0, onClick: () => request("ban", u) },
+      { label: "Unban user", icon: <UserCheck />, hidden: !write || u.status !== "BANNED", separator: extra.length > 0, onClick: () => request("unban", u) },
+      { label: "Force logout", icon: <LogOut />, hidden: !write || gone, onClick: () => request("logout", u) },
       { label: "Admin account (protected)", icon: <ShieldCheck />, hidden: !admin, disabled: true, separator: true },
-      { label: "Delete account…", icon: <Trash2 />, tone: "danger", hidden: admin || gone, separator: true, onClick: () => request("delete", u) },
+      { label: "Delete account…", icon: <Trash2 />, tone: "danger", hidden: !del || admin || gone, separator: true, onClick: () => request("delete", u) },
     ];
   };
 

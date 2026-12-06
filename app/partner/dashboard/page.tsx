@@ -187,6 +187,29 @@ export default function DashboardPage() {
 
       {toggleError ? <p className="text-xs font-semibold text-red-600 mb-4">{toggleError}</p> : null}
 
+      {profile?.moderation ? (
+        <Card className="mb-6 !p-4 !bg-red-50 border-red-100" data-testid="moderation-banner">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="text-red-500 mt-0.5 shrink-0" size={18} />
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold text-red-700">
+                {profile.moderation.status === "SUSPENDED" ? "Your kitchen is suspended" : "FreshBhoj has paused your kitchen"}
+              </p>
+              <p className="text-sm text-red-700/90 mt-1 break-words">
+                {profile.moderation.reason ? `Reason: ${profile.moderation.reason}` : "No reason was recorded. Please contact support to find out what to fix."}
+              </p>
+              <p className="text-xs text-red-700/80 mt-2">
+                Need help? Email{" "}
+                <a className="font-bold underline" href={`mailto:${profile.moderation.support.email ?? "support@freshbhoj.com"}`}>
+                  {profile.moderation.support.email ?? "support@freshbhoj.com"}
+                </a>
+                {profile.moderation.support.phone ? ` or call ${profile.moderation.support.phone}` : ""}.
+              </p>
+            </div>
+          </div>
+        </Card>
+      ) : null}
+
       {summary.actionNeeded ? (
         <Card className="mb-6 !p-4 !bg-amber-50 border-amber-100">
           <div className="flex items-start gap-3">

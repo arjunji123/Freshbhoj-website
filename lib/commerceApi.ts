@@ -23,6 +23,9 @@ import type {
   PendingReviewPrompt,
   PlaceOrderInput,
   PricingConfig,
+  OrderSupportThread,
+  ScheduleSlots,
+  SupportIssueType,
   SubscriptionQuoteInput,
   SubscriptionQuoteResult,
   WalletSummary,
@@ -61,6 +64,21 @@ export const walletApi = {
   summary: () => customerFetch<WalletSummary>("/customer/wallet"),
 };
 
+/** Printable invoice / order receipt. The link is a short-lived signed URL, so a new tab can open it without headers. */
+export async function openOrderInvoice(orderId: string): Promise<void> {
+  // Open the tab synchronously (popup blockers only allow it inside the click), then point it at the signed link.
+  const tab = window.open("", "_blank");
+  try {
+    const { path } = await customerFetch<{ path: string }>(`/customer/orders/${orderId}/invoice-link`, { method: "POST" });
+    const url = `${process.env.NEXT_PUBLIC_BASE_URL}/api/v1${path}`;
+    if (tab) tab.location.href = url;
+    else window.location.href = url;
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+}
+
 export const ordersApi = {
   place: (input: PlaceOrderInput) => customerFetch<OrderDetail>("/customer/orders", { method: "POST", body: input }),
   history: (params: { page?: number; limit?: number; status?: OrderStatus[] } = {}) =>
@@ -70,8 +88,18 @@ export const ordersApi = {
   tracking: (id: string) => customerFetch<OrderTracking>(`/customer/orders/${id}/tracking`),
   cancel: (id: string, reason?: string) =>
     customerFetch<OrderDetail>(`/customer/orders/${id}/cancel`, { method: "POST", body: { reason } }),
+  scheduleSlots: (kitchenId: string) => customerFetch<ScheduleSlots>("/customer/orders/schedule-slots", { query: { kitchenId } }),
   reorder: (id: string) =>
     customerFetch<{ cart: Cart; addedCount: number; skippedItems: string[] }>(`/customer/orders/${id}/reorder`, { method: "POST" }),
+};
+
+/** Post-order help ("Get help with this order"): one ticket thread per order, replies from FreshBhoj support. */
+export const orderSupportApi = {
+  get: (orderId: string) => customerFetch<OrderSupportThread>(`/customer/orders/${orderId}/support`),
+  open: (orderId: string, issueType: SupportIssueType, message: string) =>
+    customerFetch<OrderSupportThread & { created: boolean }>(`/customer/orders/${orderId}/support`, { method: "POST", body: { issueType, message } }),
+  reply: (orderId: string, message: string) =>
+    customerFetch<OrderSupportThread>(`/customer/orders/${orderId}/support/messages`, { method: "POST", body: { message } }),
 };
 
 export const orderChatApi = {

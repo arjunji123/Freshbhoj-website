@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Clapperboard, Eye, Heart, Music, Pause, Pencil, Play, Plus, Scissors, Share2, ShoppingBag, SlidersHorizontal, Sparkles, Trash2, X } from "lucide-react";
 import { ApiError, kitchenMenuApi, kitchenReelsApi, kitchenUploadApi, premiumApi } from "../../../lib/kitchenApi";
 import type { KitchenReel, MealDetail } from "../../../lib/types";
+import { UploadProgress } from "../components/UploadProgress";
 import { Badge, Button, Card, ConfirmDialog, EmptyState, Field, HideLikeCountOption, PageHeader, Spinner, TextArea, TextInput, Select } from "../components/ui";
 
 const CAPTION_MAX = 150;
@@ -370,6 +371,7 @@ function ComposeReel({ meals, isElite, onPublished, onCancel }: { meals: MealDet
   const [hideLikeCount, setHideLikeCount] = useState(false);
   const [toolNotice, setToolNotice] = useState<string | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const previewRef = useRef<string | null>(null);
@@ -412,7 +414,7 @@ function ComposeReel({ meals, isElite, onPublished, onCancel }: { meals: MealDet
     setError(null);
     setIsPublishing(true);
     try {
-      const { url: videoUrl } = await kitchenUploadApi.upload(file, "REEL_VIDEO");
+      const { url: videoUrl } = await kitchenUploadApi.upload(file, "REEL_VIDEO", { onProgress: setUploadPct });
 
       // Thumbnail is a nicety — never block the post on it.
       let thumbnailUrl: string | undefined;
@@ -443,6 +445,7 @@ function ComposeReel({ meals, isElite, onPublished, onCancel }: { meals: MealDet
       setError(err instanceof ApiError ? err.message : "Could not post the reel, please try again");
     } finally {
       setIsPublishing(false);
+      setUploadPct(null);
     }
   };
 
@@ -531,6 +534,7 @@ function ComposeReel({ meals, isElite, onPublished, onCancel }: { meals: MealDet
           {error ?? durationProblem}
         </p>
       ) : null}
+      <UploadProgress percent={isPublishing ? uploadPct : null} label="Uploading video" />
       <div className="flex flex-wrap gap-3">
         <Button onClick={handlePublish} disabled={!file || Boolean(durationProblem)} loading={isPublishing}>
           {isPublishing ? "Uploading…" : "Post reel"}

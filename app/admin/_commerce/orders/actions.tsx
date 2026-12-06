@@ -2,6 +2,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { adminCache, useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { AdminApiError, adminGet, adminPost } from "../../../../lib/admin/adminApi";
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
 import { NEXT_ORDER_STATUS, ORDER_STATUS_LABEL, type OrderDetail, type OrderStatus, type PaymentMethod, type PaymentStatus, type RefundResult } from "../../../../lib/admin/api/orders";
 import { formatMoney } from "../../../../lib/admin/format";
 import { partnersApi, type DeliveryPartner } from "../../../../lib/admin/api/ops";
@@ -19,7 +20,7 @@ export interface OrderRef {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
 }
-export const canCancel = (s: OrderStatus) => s === "PENDING_PAYMENT" || s === "PLACED" || s === "ACCEPTED" || s === "PREPARING";
+export const canCancel = (s: OrderStatus) => s === "PENDING_PAYMENT" || s === "SCHEDULED" || s === "PLACED" || s === "ACCEPTED" || s === "PREPARING";
 export const canRefund = (o: Pick<OrderRef, "paymentStatus">) => o.paymentStatus === "PAID" || o.paymentStatus === "REFUNDED";
 export const nextStatus = (s: OrderStatus) => NEXT_ORDER_STATUS[s] ?? null;
 
@@ -28,6 +29,7 @@ const refresh = () => ["orders", "payments"];
 /** One hook owns every order mutation dialog, so the table row menu and the drawer share the same flows. */
 export function useOrderActions() {
   const [st, setSt] = useState<{ kind: OrderAction; order: OrderRef } | null>(null);
+  const { can } = useAdminAuth();
   const close = () => setSt(null);
   const dialogs: ReactNode = st && (
     <>
@@ -38,7 +40,8 @@ export function useOrderActions() {
       {st.kind === "note" && <NoteDialog order={st.order} onClose={close} />}
     </>
   );
-  return { open: (kind: OrderAction, order: OrderRef) => setSt({ kind, order }), dialogs };
+  /** Role gates for the UI (the API enforces the same): `write` = notes/status/cancel/assign, `refund` = money. */
+  return { open: (kind: OrderAction, order: OrderRef) => setSt({ kind, order }), dialogs, write: can("orders:write"), refund: can("orders:money") };
 }
 
 // A 409 usually means the order moved under us: refresh so the UI shows the truth.
@@ -130,6 +133,8 @@ function RefundDialog({ order, onClose }: { order: OrderRef; onClose: () => void
   const left = pay?.refundableAmount ?? 0;
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
+  // WALLET credits the customer wallet; MANUAL records a "refund owed" (no payment gateway exists: ops pays it back by UPI/bank).
+  const [to, setTo] = useState<"WALLET" | "MANUAL">("WALLET");
   const key = useRef<string>("");
   // One idempotency key per distinct submission. Editing the form means a different request, so it gets a fresh key;
   // a retry of the same request (e.g. after a dropped connection) reuses the key and can never credit twice.
@@ -140,8 +145,8 @@ function RefundDialog({ order, onClose }: { order: OrderRef; onClose: () => void
   };
   const n = Number(amount);
   const err = !amount ? null : !Number.isInteger(n) || n < 1 ? "Enter a whole number of rupees" : n > left ? `Only ${formatMoney(left)} can still be refunded` : null;
-  const m = useAdminMutation((v: { amount: number; reason: string; idempotencyKey: string }) => adminPost<RefundResult>(`/admin/orders/${order.id}/refund`, { ...v, to: "WALLET" }), {
-    successMessage: (r) => (r.replay ? "This refund was already applied: nothing was credited twice" : `${formatMoney(r.amount)} credited to the customer's wallet`),
+  const m = useAdminMutation((v: { amount: number; reason: string; idempotencyKey: string }) => adminPost<RefundResult>(`/admin/orders/${order.id}/refund`, { ...v, to }), {
+    successMessage: (r) => (r.replay ? "This refund was already recorded: nothing was done twice" : r.to === "MANUAL" ? `${formatMoney(r.amount)} marked as refund owed` : `${formatMoney(r.amount)} credited to the customer's wallet`),
     invalidate: refresh(),
     onError: onStale,
   });
@@ -166,7 +171,7 @@ function RefundDialog({ order, onClose }: { order: OrderRef; onClose: () => void
             Cancel
           </Button>
           <Button variant="primary" onClick={go} loading={m.loading} disabled={!ok}>
-            {ok ? `Refund ${formatMoney(n)}` : "Refund"}
+            {ok ? (to === "MANUAL" ? `Mark ${formatMoney(n)} owed` : `Refund ${formatMoney(n)}`) : to === "MANUAL" ? "Mark refund owed" : "Refund"}
           </Button>
         </>
       }
@@ -196,7 +201,19 @@ function RefundDialog({ order, onClose }: { order: OrderRef; onClose: () => void
             <Note tone="warn">This order has already been fully refunded.</Note>
           ) : (
             <>
-              <FormField label="Amount to refund (₹)" error={err} hint="Whole rupees, credited to the customer's FreshBhoj wallet.">
+              <fieldset className="space-y-2">
+                <legend className="mb-1 text-[13px] font-semibold text-[#2B3A35]">Refund to</legend>
+                {([
+                  ["WALLET", "FreshBhoj wallet", "Credited instantly. Best for wallet-paid orders and goodwill refunds."],
+                  ["MANUAL", "Original payment (pay manually)", "No payment gateway exists yet. This records a refund owed so the team can send it back by UPI or bank, and nothing is credited now."],
+                ] as const).map(([v, label, hint]) => (
+                  <label key={v} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-[13px] ${to === v ? "border-[#12865F]/50 bg-[#F3FBF7]" : "border-[#E6ECE9] bg-white"}`}>
+                    <input type="radio" name="refund-to" className="mt-0.5 accent-[#12865F]" checked={to === v} onChange={() => edit(() => setTo(v))} />
+                    <span><b>{label}</b><span className="mt-0.5 block text-[12px] text-[#6B7A74]">{hint}</span></span>
+                  </label>
+                ))}
+              </fieldset>
+              <FormField label="Amount to refund (₹)" error={err} hint="Whole rupees.">
                 {({ id, invalid }) => (
                   <div className="flex gap-2">
                     <Input id={id} type="number" inputMode="numeric" min={1} max={left} value={amount} invalid={invalid} onChange={(e) => edit(() => setAmount(e.target.value.replace(/\D/g, "")))} placeholder={`1 – ${left}`} data-autofocus />
@@ -207,7 +224,7 @@ function RefundDialog({ order, onClose }: { order: OrderRef; onClose: () => void
                 )}
               </FormField>
               <FormField label="Reason" required>
-                <Textarea value={reason} onChange={(e) => edit(() => setReason(e.target.value))} maxLength={300} placeholder="Shown in the customer's wallet history" />
+                <Textarea value={reason} onChange={(e) => edit(() => setReason(e.target.value))} maxLength={300} placeholder={to === "WALLET" ? "Shown in the customer's wallet history" : "Recorded in the audit log for the team paying it back"} />
               </FormField>
               <p className="text-[12.5px] text-[#6B7A74]">Safe to retry: each submission carries a unique key, so a repeated click or a dropped connection can never credit the customer twice.</p>
             </>

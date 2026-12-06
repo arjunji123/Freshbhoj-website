@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
 import { useCallback, useMemo, useState } from "react";
 import { BadgeCheck, Eye, EyeOff, ExternalLink, MoreHorizontal, ThumbsUp, Trash2, X } from "lucide-react";
 import { adminDownload, type Paged } from "../../../../lib/admin/adminApi";
@@ -30,6 +31,9 @@ export default function ReviewsPage() {
   const { url, openId, setOpen } = ls;
   const list = useAdminQuery<Paged<ReviewRow>>(`reviews?${ls.key}`, (signal) => contentApi.reviews(ls.query, signal));
   const [act, setAct] = useState<Act | null>(null);
+  const { can } = useAdminAuth();
+  const canHide = can("moderation:hide");
+  const canDelete = can("moderation:delete");
 
   const hide = useAdminMutation((v: { r: ReviewRow; hidden: boolean; reason?: string }) => contentApi.hideReview(v.r.id, v.hidden, v.reason), {
     successMessage: (res, v) => `${v.hidden ? "Review hidden." : "Review visible again."}${ratingNote(v.r.kitchen.name, res.kitchenRating)}`,
@@ -44,12 +48,12 @@ export default function ReviewsPage() {
   const menu = useCallback(
     (r: ReviewRow, extra: MenuItem[] = []): MenuItem[] => [
       ...extra,
-      { label: "Hide review…", icon: <EyeOff />, hidden: r.isHidden, separator: extra.length > 0, onClick: () => setAct({ kind: "hide", r }) },
-      { label: "Unhide review", icon: <Eye />, hidden: !r.isHidden, separator: extra.length > 0, onClick: () => hide.mutate({ r, hidden: false }) },
-      { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", separator: true, onClick: () => setAct({ kind: "delete", r }) },
+      { label: "Hide review…", icon: <EyeOff />, hidden: !canHide || r.isHidden, separator: extra.length > 0, onClick: () => setAct({ kind: "hide", r }) },
+      { label: "Unhide review", icon: <Eye />, hidden: !canHide || !r.isHidden, separator: extra.length > 0, onClick: () => hide.mutate({ r, hidden: false }) },
+      { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", hidden: !canDelete, separator: true, onClick: () => setAct({ kind: "delete", r }) },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [hide.mutate],
+    [hide.mutate, canHide, canDelete],
   );
 
   const columns = useMemo<Column<ReviewRow>[]>(
@@ -223,6 +227,15 @@ function ReviewDrawer({ id, onClose, menu }: { id: string | null; onClose: () =>
               <ThumbsUp className="h-3.5 w-3.5" /> {d.likeCount} like{d.likeCount === 1 ? "" : "s"}
             </div>
           </Section>
+          {d.replyText ? (
+            <Section title="Kitchen reply">
+              <p data-testid="admin-review-reply" className="whitespace-pre-wrap text-[14px] leading-relaxed text-[#1F2E29]">{d.replyText}</p>
+              <p className="mt-2 text-[12.5px] text-[#6B7A74]">
+                Posted <DateTime value={d.replyAt ?? null} relative />
+                {d.isHidden ? " · hidden from customers along with this review" : ""}
+              </p>
+            </Section>
+          ) : null}
           <Section title="Details">
             <KeyValueGrid
               items={[

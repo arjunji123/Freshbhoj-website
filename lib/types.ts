@@ -46,6 +46,7 @@ export type GoalTag = 'HIGH_PROTEIN' | 'LOW_CALORIE' | 'WEIGHT_LOSS' | 'MUSCLE_G
 export type MediaType = 'IMAGE' | 'VIDEO';
 export type OrderStatus =
   | 'PENDING_PAYMENT'
+  | 'SCHEDULED'
   | 'PLACED'
   | 'ACCEPTED'
   | 'PREPARING'
@@ -139,10 +140,14 @@ export interface KitchenProfile {
   isAcceptingOrders: boolean;
   contactPhone: string | null;
   fssaiLicense: string | null;
+  /** Optional GSTIN printed on invoices. */
+  gstin?: string | null;
   hygieneScore: number | null;
   cuisines: string[];
   specialities: string[];
   capacity: number | null;
+  /** Set while an admin has paused/suspended the kitchen: why, and who to contact. */
+  moderation?: { status: 'PAUSED' | 'SUSPENDED'; reason: string | null; at: string | null; support: { email: string | null; phone: string | null; whatsapp: string | null } } | null;
   createdAt: string;
 }
 
@@ -240,6 +245,11 @@ export interface KitchenOrderCard {
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
   totalAmount: number;
+  /** Optional customer tip (rupees). Not commissioned: it goes to the kitchen in full. */
+  tipAmount?: number;
+  slotType?: 'NOW' | 'SCHEDULED';
+  /** ISO time the customer wants the order (scheduled orders). */
+  scheduledFor?: string | null;
   customer: { name: string; phone: string };
   items: { name: string; quantity: number; customizations: unknown; specialInstructions: string | null }[];
   orderNotes: string | null;
@@ -473,6 +483,8 @@ export interface OperatingHoursDay {
   id: string;
   dayOfWeek: DayOfWeek;
   isClosed: boolean;
+  /** A session closes after midnight (explicit opt-in; otherwise end must be after start). */
+  isOvernight?: boolean;
   session1Start: string | null;
   session1End: string | null;
   session2Start: string | null;
@@ -495,6 +507,15 @@ export interface WeeklySchedule {
   /** Exactly 7 rows, MONDAY..SUNDAY — lazily backfilled server-side on first read. */
   weekly: OperatingHoursDay[];
   holidays: HolidayOverride[];
+  /** Closed days grouped into ranges (holiday mode). */
+  closures?: ClosureRange[];
+}
+
+export interface ClosureRange {
+  from: string;
+  to: string;
+  message: string | null;
+  days: number;
 }
 
 // ── Reels ────────────────────────────────────────────────────────────────────
@@ -853,5 +874,55 @@ export interface PublicKitchenDetail {
   prepTimeMins: number;
   openingHours: { opensAt: string; closesAt: string };
   isOpenNow: boolean;
+  /** Scheduled closure (holiday mode): last closed day (IST, YYYY-MM-DD) + the kitchen's message. */
+  closure?: { until: string; message: string | null } | null;
   description: string | null;
+}
+
+// ── Kitchen coupons ───────────────────────────────────────────────────────
+
+export type KitchenCouponStatus = 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'SCHEDULED' | 'EXHAUSTED';
+
+export interface KitchenCoupon {
+  id: string;
+  code: string;
+  title: string;
+  description: string | null;
+  type: 'PERCENT' | 'FLAT';
+  value: number;
+  minOrderValue: number;
+  maxDiscount: number | null;
+  validFrom: string;
+  validTill: string;
+  usageLimit: number | null;
+  perUserLimit: number;
+  usedCount: number;
+  isActive: boolean;
+  status: KitchenCouponStatus;
+  redemptions: number;
+  discountGivenRs: number;
+  createdAt: string;
+}
+
+export interface KitchenCouponLimits {
+  maxPercent: number;
+  maxFlatRs: number;
+  maxMinOrderRs: number;
+  maxValidityDays: number;
+  maxActive: number;
+}
+
+export interface KitchenCouponInput {
+  code?: string;
+  title: string;
+  description?: string;
+  type?: 'PERCENT' | 'FLAT';
+  value: number;
+  minOrderValue?: number;
+  maxDiscount?: number | null;
+  validFrom?: string;
+  validTill?: string;
+  usageLimit?: number | null;
+  perUserLimit?: number;
+  isActive?: boolean;
 }

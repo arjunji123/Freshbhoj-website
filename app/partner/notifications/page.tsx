@@ -26,6 +26,9 @@ function destinationFor(notif: KitchenNotification): string | null {
   const data = notif.data;
   const orderId = typeof data?.orderId === "string" ? data.orderId : null;
   const subscriptionId = typeof data?.subscriptionId === "string" ? data.subscriptionId : null;
+  // Admin broadcasts carry a whitelisted in-app path (the server only accepts these).
+  const link = typeof data?.deepLink === "string" ? data.deepLink : null;
+  if (data?.broadcast && link && /^\/partner\/(dashboard|orders|notifications|menu|reviews|payouts|subscriptions)$/.test(link)) return link;
   if (subscriptionId) return `/partner/subscriptions/${subscriptionId}`;
   if (data?.type === "SUGGESTIONS_READY") return "/partner/ads/insights";
   if (orderId && data?.action === "ACCEPT_ORDER") return "/partner/orders";

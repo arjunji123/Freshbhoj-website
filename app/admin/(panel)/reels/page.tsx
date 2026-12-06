@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminAuth } from "../../../../lib/admin/AdminAuthProvider";
 import { useCallback, useMemo, useState } from "react";
 import { Eye, EyeOff, ExternalLink, Film, Trash2 } from "lucide-react";
 import { adminDownload, type Paged } from "../../../../lib/admin/adminApi";
@@ -34,6 +35,9 @@ export default function ReelsPage() {
   const { url, openId, setOpen } = ls;
   const list = useAdminQuery<Paged<ReelRow>>(`reels?${ls.key}`, (signal) => contentApi.reels(ls.query, signal));
   const [act, setAct] = useState<Act | null>(null);
+  const { can } = useAdminAuth();
+  const canHide = can("moderation:hide");
+  const canDelete = can("moderation:delete");
 
   const hide = useAdminMutation((v: { r: ReelRow; hidden: boolean; reason?: string }) => contentApi.hideReel(v.r.id, v.hidden, v.reason), {
     successMessage: (_r, v) => (v.hidden ? "Reel hidden from customers" : "Reel is live again"),
@@ -48,12 +52,12 @@ export default function ReelsPage() {
   const menu = useCallback(
     (r: ReelRow, extra: MenuItem[] = []): MenuItem[] => [
       ...extra,
-      { label: "Hide from customers…", icon: <EyeOff />, hidden: r.hidden || r.status !== "PUBLISHED", separator: extra.length > 0, onClick: () => setAct({ kind: "hide", r }) },
-      { label: "Unhide reel", icon: <Eye />, hidden: !r.hidden, separator: extra.length > 0, onClick: () => hide.mutate({ r, hidden: false }) },
-      { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", separator: true, onClick: () => setAct({ kind: "delete", r }) },
+      { label: "Hide from customers…", icon: <EyeOff />, hidden: !canHide || r.hidden || r.status !== "PUBLISHED", separator: extra.length > 0, onClick: () => setAct({ kind: "hide", r }) },
+      { label: "Unhide reel", icon: <Eye />, hidden: !canHide || !r.hidden, separator: extra.length > 0, onClick: () => hide.mutate({ r, hidden: false }) },
+      { label: "Delete permanently…", icon: <Trash2 />, tone: "danger", hidden: !canDelete, separator: true, onClick: () => setAct({ kind: "delete", r }) },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [hide.mutate],
+    [hide.mutate, canHide, canDelete],
   );
 
   const columns = useMemo<Column<ReelRow>[]>(

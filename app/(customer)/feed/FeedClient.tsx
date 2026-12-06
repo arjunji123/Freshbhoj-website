@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BadgeCheck, Bookmark, ChevronDown, ChevronUp, Heart, Play, Search, Share2, ShoppingBag, Store, Volume2, VolumeX, X } from "lucide-react";
 import { reelsApi, rupees, type ReelFeedType } from "../../../lib/browseApi";
+import { requireSignIn } from "../../../lib/guestGate";
 import type { Reel } from "../../../lib/browseTypes";
 import { EmptyState, ErrorState, Img, Skeleton } from "../_browse/ui";
 import { usePaged } from "../_browse/paged";
@@ -109,7 +110,7 @@ function ReelSlide({
             </p>
           ) : null}
           {reel.meal ? (
-            <Link href={`/meal/${reel.meal.id}`} className="mt-3 flex items-center gap-3 rounded-2xl bg-white text-[#0D1B1E] p-2 pr-4 hover:bg-[#EEFBF4]">
+            <Link href={`/meal/${reel.meal.id}?reel=${reel.id}`} className="mt-3 flex items-center gap-3 rounded-2xl bg-white text-[#0D1B1E] p-2 pr-4 hover:bg-[#EEFBF4]">
               <Img src={reel.meal.image} className="w-11 h-11 rounded-xl object-cover" />
               <span className="flex-1 min-w-0"><span className="block text-sm font-extrabold truncate">{reel.meal.name}</span><span className="block text-xs text-slate-500">{rupees(reel.meal.price)}{reel.meal.proteinG ? ` · ${Math.round(reel.meal.proteinG)}g protein` : ""}</span></span>
               <ShoppingBag size={18} className="text-[#12865F]" />
@@ -301,7 +302,7 @@ export default function FeedClient() {
         <h1 className="text-2xl font-extrabold mr-2">Food Feed</h1>
         <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label="Feed">
           {TABS.map((t) => (
-            <button key={t.key} role="tab" aria-selected={source === t.key} type="button" onClick={() => setSource(t.key)} className={`h-10 px-4 shrink-0 rounded-full text-sm font-bold border transition-colors ${source === t.key ? "bg-[#12865F] text-white border-[#12865F]" : "bg-white text-slate-700 border-slate-200 hover:border-[#12865F]"}`}>{t.label}</button>
+            <button key={t.key} role="tab" aria-selected={source === t.key} type="button" onClick={() => { if ((t.key === "following" || t.key === "saved") && !requireSignIn({ kind: "generic", reason: t.key === "following" ? "Sign in to see reels from the kitchens you follow." : "Sign in to see the reels you saved." })) return; setSource(t.key); }} className={`h-10 px-4 shrink-0 rounded-full text-sm font-bold border transition-colors ${source === t.key ? "bg-[#12865F] text-white border-[#12865F]" : "bg-white text-slate-700 border-slate-200 hover:border-[#12865F]"}`}>{t.label}</button>
           ))}
         </div>
         <FeedSearch key={q} q={q} />

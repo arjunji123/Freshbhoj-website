@@ -2,12 +2,12 @@
 
 import { useCallback, useMemo } from "react";
 import { Ban, CheckCheck, CircleDollarSign, Eye, MessageSquarePlus, Radio } from "lucide-react";
-import { adminDownload, adminGet, type Paged } from "../../../../lib/admin/adminApi";
-import { useAdminQuery } from "../../../../lib/admin/useAdminQuery";
+import { adminDownload, adminGet, adminPost, type Paged } from "../../../../lib/admin/adminApi";
+import { useAdminMutation, useAdminQuery } from "../../../../lib/admin/useAdminQuery";
 import { useUrlState } from "../../../../lib/admin/useUrlState";
 import { ACTIVE_ORDER_STATUSES, ORDER_STATUS_LABEL, ORDER_STATUSES, type OrderRow, type OrderStats } from "../../../../lib/admin/api/orders";
 import { formatMoney } from "../../../../lib/admin/format";
-import { DataTable, DateTime, FilterBar, Money, PageHeader, Tabs, cn, type Column, type FilterDef, type TabItem } from "../../_ui";
+import { Button, DataTable, DateTime, FilterBar, Money, PageHeader, Tabs, cn, type Column, type FilterDef, type TabItem } from "../../_ui";
 import { AdvChips, KLink, MoreFilters, Person, apiQuery, sortFromUrl, useAdvChips, type AdvField } from "../../_commerce/shared";
 import { canCancel, canRefund, nextStatus, useOrderActions } from "../../_commerce/orders/actions";
 import { EtaCell, FlagPills, OrderStatusBadge, PaymentBadge, orderFlags } from "../../_commerce/orders/parts";
@@ -50,7 +50,7 @@ export default function OrdersPage() {
     return [
       { id: "all", label: "All", count: stats.data?.total },
       { id: "active", label: "Active", count: activeN },
-      ...(["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED", "PENDING_PAYMENT"] as const).map((s) => ({ id: s, label: ORDER_STATUS_LABEL[s], count: counts?.[s] })),
+      ...(["SCHEDULED", "PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED", "PENDING_PAYMENT"] as const).map((s) => ({ id: s, label: ORDER_STATUS_LABEL[s], count: counts?.[s] })),
     ];
   }, [counts, stats.data?.total]);
   const onTab = (id: string) => url.set({ status: id === "all" ? null : id === "active" ? ACTIVE : id });
@@ -83,25 +83,29 @@ export default function OrdersPage() {
     ],
     [],
   );
-  const { open: openAction } = actions;
+  const { open: openAction, write: canWrite, refund: canMoney } = actions;
   const rowActions = useCallback(
     (o: OrderRow) => {
       const next = nextStatus(o.status);
       return [
         { label: "View details", icon: <Eye />, onClick: () => setOpen(o.id) },
-        { label: next ? `Mark ${ORDER_STATUS_LABEL[next].toLowerCase()}` : "Mark next step", icon: <CheckCheck />, hidden: !next, onClick: () => openAction("advance", o) },
-        { label: "Refund…", icon: <CircleDollarSign />, hidden: !canRefund(o), onClick: () => openAction("refund", o) },
-        { label: "Add note", icon: <MessageSquarePlus />, onClick: () => openAction("note", o) },
-        { label: "Cancel order…", icon: <Ban />, tone: "danger" as const, separator: true, hidden: !canCancel(o.status), onClick: () => openAction("cancel", o) },
+        { label: next ? `Mark ${ORDER_STATUS_LABEL[next].toLowerCase()}` : "Mark next step", icon: <CheckCheck />, hidden: !canWrite || !next, onClick: () => openAction("advance", o) },
+        { label: "Refund…", icon: <CircleDollarSign />, hidden: !canMoney || !canRefund(o), onClick: () => openAction("refund", o) },
+        { label: "Add note", icon: <MessageSquarePlus />, hidden: !canWrite, onClick: () => openAction("note", o) },
+        { label: "Cancel order…", icon: <Ban />, tone: "danger" as const, separator: true, hidden: !canWrite || !canCancel(o.status), onClick: () => openAction("cancel", o) },
       ];
     },
-    [openAction, setOpen],
+    [openAction, setOpen, canWrite, canMoney],
   );
 
+  const promote = useAdminMutation(() => adminPost<{ checked: number; promoted: number; cancelled: number; skipped: number }>("/admin/orders/scheduled/promote"), {
+    successMessage: (r) => `Checked ${r.checked} scheduled: ${r.promoted} sent to kitchens, ${r.cancelled} cancelled and refunded`,
+    invalidate: ["orders"],
+  });
   const t = stats.data?.today;
   return (
     <>
-      <PageHeader title="Orders" description="Every order across all kitchens. Track, advance, cancel and refund." actions={tab === "active" ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EF] px-2.5 py-1 text-[12px] font-semibold text-[#0C6446]"><Radio className="h-3.5 w-3.5" />Live · refreshes every 30s</span> : undefined} />
+      <PageHeader title="Orders" description="Every order across all kitchens. Track, advance, cancel and refund." actions={tab === "SCHEDULED" ? <Button variant="secondary" loading={promote.loading} onClick={() => promote.mutate()}>Promote due orders now</Button> : tab === "active" ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EF] px-2.5 py-1 text-[12px] font-semibold text-[#0C6446]"><Radio className="h-3.5 w-3.5" />Live · refreshes every 30s</span> : undefined} />
 
       <div className="adm-card mb-4 grid grid-cols-2 divide-[#EEF2F0] sm:grid-cols-4 sm:divide-x [&>div]:p-3.5 sm:[&>div]:p-4 max-sm:[&>div:nth-child(n+3)]:border-t max-sm:[&>div]:border-[#EEF2F0] max-sm:[&>div:nth-child(even)]:border-l" aria-label="Today">
         {[

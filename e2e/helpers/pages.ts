@@ -40,12 +40,12 @@ export const CUSTOMER_PAGES: PageDef[] = [
 
 export const PARTNER_PAGES: PageDef[] = [
   "dashboard", "orders", "menu", "menu/new", "menu/upload-guide", "timings", "reviews", "payouts", "wallet", "plans",
-  "premium", "premium/subscription", "ads", "ads/insights", "ads/insights/history", "bhojai", "fssai-assistance",
+  "premium", "premium/subscription", "coupons", "ads", "ads/insights", "ads/insights/history", "bhojai", "fssai-assistance",
   "notifications", "profile", "reels", "stories", "subscriptions", "support",
 ].map((p) => ({ path: `/partner/${p}`, name: `partner-${p.replace(/\//g, "-")}` }));
 
 export const ADMIN_PAGES: PageDef[] = [
-  "", "ads", "audit-log", "banners", "coupons", "fssai", "kitchens", "meals", "notifications", "orders", "payments", "payouts",
+  "", "ads", "audit-log", "banners", "broadcasts", "coupons", "fssai", "kitchens", "meals", "notifications", "orders", "payments", "payouts",
   "premium", "reels", "referrals", "reviews", "settings", "stories", "subscriptions", "support", "users", "waitlist", "withdrawals",
 ].map((p) => ({ path: `/admin${p ? "/" + p : ""}`, name: `admin-${p || "overview"}` }));
 
