@@ -34,6 +34,11 @@ export const WHATS_NEW: MonthUpdates[] = [
     items: [
       {
         tag: 'better',
+        title: 'Easier to read, day and night',
+        text: 'Order tracking, your cart and the top of the home screen are now clear in both light and dark mode. After signing up, you are no longer asked to log in a second time.',
+      },
+      {
+        tag: 'better',
         title: 'Reels and photos load instantly',
         text: 'Reels now start playing the moment you swipe, with the next few already loaded. Photos appear right away and never show up as empty boxes, even on a slow connection.',
       },

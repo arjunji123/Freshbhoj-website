@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useVisiblePolling } from "../../../../lib/useVisiblePolling";
+import { useState } from "react";
 import { Ban, CheckCheck, CircleDollarSign, FileText, MessageSquarePlus, Phone, StickyNote } from "lucide-react";
 import { adminGet, adminPost } from "../../../../lib/admin/adminApi";
 import { useAdminQuery } from "../../../../lib/admin/useAdminQuery";
@@ -40,12 +41,7 @@ export function OrderDrawer({ id, onClose, actions }: { id: string | null; onClo
   const q = useAdminQuery<OrderDetail>(id ? `orders/detail/${id}` : null, (signal) => adminGet(`/admin/orders/${id}`, undefined, { signal }), { keepPreviousData: false, staleTime: 5_000 });
   const o = q.data && q.data.id === id ? q.data : undefined;
   // Live-refresh an open active order every 30s.
-  useEffect(() => {
-    if (!o || !ACTIVE_ORDER_STATUSES.includes(o.status)) return;
-    const t = setInterval(() => void q.refetch(), 30_000);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [o?.status, o?.id]);
+  useVisiblePolling(() => void q.refetch(), 30_000, Boolean(o && ACTIVE_ORDER_STATUSES.includes(o.status)));
 
   const next = o ? nextStatus(o.status) : null;
   const ref = o && { id: o.id, orderNumber: o.orderNumber, status: o.status, totalAmount: o.bill.total, paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus };

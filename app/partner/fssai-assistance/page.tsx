@@ -1,4 +1,5 @@
 "use client";
+import { useVisiblePolling } from "../../../lib/useVisiblePolling";
 import { prepareImageForUpload, ImageFormatError } from "../../../lib/imageUpload";
 
 import { useEffect, useState } from "react";
@@ -90,11 +91,7 @@ export default function FssaiAssistancePage() {
       request.status === "APPLICATION_FILED" ||
       request.status === "GOVT_REVIEW_IN_PROGRESS");
 
-  useEffect(() => {
-    if (!isTracking) return;
-    const interval = setInterval(() => load(false), POLL_MS);
-    return () => clearInterval(interval);
-  }, [isTracking]);
+  useVisiblePolling(() => load(false), POLL_MS, Boolean(isTracking));
 
   if (isLoading) {
     return (

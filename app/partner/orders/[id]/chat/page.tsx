@@ -1,5 +1,6 @@
 "use client";
 
+import { useVisiblePolling } from "../../../../../lib/useVisiblePolling";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { Phone, Send } from "lucide-react";
@@ -33,7 +34,6 @@ export default function OrderChatPage() {
   const [sendingKey, setSendingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const loadMessages = useCallback(async () => {
     try {
@@ -58,12 +58,11 @@ export default function OrderChatPage() {
       }
     })();
 
-    pollRef.current = setInterval(loadMessages, POLL_MS);
     return () => {
       cancelled = true;
-      if (pollRef.current) clearInterval(pollRef.current);
     };
   }, [orderId, loadMessages]);
+  useVisiblePolling(loadMessages, POLL_MS);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });

@@ -1,0 +1,103 @@
+{
+  "base": "http://localhost:3101",
+  "runs": 5,
+  "at": "2026-12-06T20:20:46.150Z",
+  "results": {
+    "category@desktop": {
+      "url": "/category/f9298f73-1351-43cd-b145-6bece973b618",
+      "lcp": 144,
+      "lcpRaw": 144,
+      "cls": 0.02408642578125,
+      "fcp": 48,
+      "tbt": 0,
+      "inp": 0,
+      "ttfb": 5.300000000745058,
+      "loadMs": 59,
+      "jsKB": 275,
+      "cssKB": 68,
+      "imgKB": 16,
+      "mediaKB": 0,
+      "fontKB": 181,
+      "totalKB": 618,
+      "requests": 91,
+      "images": 3,
+      "imagesWithoutDims": 0,
+      "lcpEl": "h1",
+      "brokenImages": [],
+      "pendingImages": 0,
+      "slowestApi": [
+        {
+          "path": "/api/v1/meals?category=f9298f73-1351-43cd-b145-6bece973b618&sortBy=recommended&p",
+          "ms": 10,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/config/app-status",
+          "ms": 8,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/catalog/categories",
+          "ms": 6,
+          "status": 200
+        }
+      ],
+      "uncompressed": [
+        "tp://localhost:3101/_next/static/chunks/4d53d1c2d89bd312.css",
+        "tp://localhost:3101/_next/static/chunks/b7c8227f61651502.css",
+        "ttp://localhost:3101/_next/static/chunks/2ba2e8c254d31005.js",
+        "ttp://localhost:3101/_next/static/chunks/9af78cfeb30fc203.js",
+        "ttp://localhost:3101/_next/static/chunks/c7d7da41c6a0b350.js"
+      ],
+      "errors": []
+    },
+    "category@mobile": {
+      "url": "/category/f9298f73-1351-43cd-b145-6bece973b618",
+      "lcp": 2688,
+      "lcpRaw": 2688,
+      "cls": 0.006157635467980296,
+      "fcp": 1160,
+      "tbt": 9,
+      "inp": 0,
+      "ttfb": 151.39999999850988,
+      "loadMs": 2280,
+      "jsKB": 275,
+      "cssKB": 68,
+      "imgKB": 20,
+      "mediaKB": 0,
+      "fontKB": 181,
+      "totalKB": 621,
+      "requests": 90,
+      "images": 3,
+      "imagesWithoutDims": 0,
+      "lcpEl": "h1",
+      "brokenImages": [],
+      "pendingImages": 0,
+      "slowestApi": [
+        {
+          "path": "/api/v1/config/app-status",
+          "ms": 226,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/meals?category=f9298f73-1351-43cd-b145-6bece973b618&sortBy=recommended&p",
+          "ms": 222,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/catalog/categories",
+          "ms": 182,
+          "status": 200
+        }
+      ],
+      "uncompressed": [
+        "tp://localhost:3101/_next/static/chunks/4d53d1c2d89bd312.css",
+        "tp://localhost:3101/_next/static/chunks/b7c8227f61651502.css",
+        "ttp://localhost:3101/_next/static/chunks/2ba2e8c254d31005.js",
+        "ttp://localhost:3101/_next/static/chunks/9af78cfeb30fc203.js",
+        "ttp://localhost:3101/_next/static/chunks/c7d7da41c6a0b350.js"
+      ],
+      "errors": []
+    }
+  }
+}

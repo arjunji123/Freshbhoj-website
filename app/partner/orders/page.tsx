@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useVisiblePolling } from "../../../lib/useVisiblePolling";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Calendar, Clock, FileText, MessageSquare, Phone, StickyNote } from "lucide-react";
 import { ApiError, kitchenOrdersApi, openKitchenInvoice } from "../../../lib/kitchenApi";
@@ -66,7 +67,6 @@ export default function OrdersPage() {
   const [pendingChange, setPendingChange] = useState<{ order: KitchenOrderCard; status: OrderStatus } | null>(null);
   const [rejecting, setRejecting] = useState<KitchenOrderCard | null>(null);
   const [scheduled, setScheduled] = useState<KitchenOrderCard[]>([]);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const load = async (showSpinner = false) => {
     if (showSpinner) setIsLoading(true);
@@ -84,11 +84,8 @@ export default function OrdersPage() {
 
   useEffect(() => {
     load(true);
-    pollRef.current = setInterval(() => load(false), POLL_MS);
-    return () => {
-      if (pollRef.current) clearInterval(pollRef.current);
-    };
   }, []);
+  useVisiblePolling(() => load(false), POLL_MS);
 
   const buckets = useMemo(() => {
     const grouped: Record<LiveTab, KitchenOrderCard[]> = { NEW: [], PREPARING: [], OUT_FOR_DELIVERY: [] };
