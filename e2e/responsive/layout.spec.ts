@@ -46,9 +46,10 @@ test.describe("partner pages (demo kitchen)", () => {
       await sweepPage(page, p.path, info, { oneH1: true, axe: true });
     });
   }
-  test("/partner/menu/[id] and /partner/orders/[id]/chat", async ({ page, context, partner, richCustomer }, info) => {
-    await seedKitchen(context, partner);
-    const api = await newApi(partner.tokens.accessToken);
+  // richCustomer's order belongs to the throwaway "live" kitchen, so sign in as THAT kitchen (another one gets 403).
+  test("/partner/menu/[id] and /partner/orders/[id]/chat", async ({ page, context, livePartner, richCustomer }, info) => {
+    await seedKitchen(context, livePartner);
+    const api = await newApi(livePartner.tokens.accessToken);
     const menu = (await (await api.get("partner/menu")).json()).data as { id: string }[];
     await api.dispose();
     await sweepPage(page, `/partner/menu/${menu[0].id}`, info, { axe: true });

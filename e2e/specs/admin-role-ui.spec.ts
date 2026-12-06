@@ -238,6 +238,9 @@ test.describe("admin role UI: pages, controls, menus", () => {
         const triggers = page.locator("tbody button[aria-label=Actions]");
         const n = Math.min(await triggers.count(), 3);
         for (let i = 0; i < n; i++) {
+          // settle any scrolling first: the popover (correctly) closes when the page scrolls under it
+          await triggers.nth(i).scrollIntoViewIfNeeded();
+          await page.waitForTimeout(150);
           await triggers.nth(i).click();
           const menu = page.getByRole("menu");
           await expect(menu.getByRole("menuitem").first(), `${role} /admin/${name}: empty row menu`).toBeVisible();

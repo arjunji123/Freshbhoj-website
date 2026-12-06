@@ -53,20 +53,24 @@ export function Popover({ trigger, children, align = "end", width, label }: { tr
       }
     };
     const off = () => setOpen(false);
+    // Scrolling the page moves the trigger away, so close; scrolling INSIDE a long menu must not.
+    const onScroll = (e: Event) => {
+      if (!panel.current?.contains(e.target as Node)) setOpen(false);
+    };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", off);
-    window.addEventListener("scroll", off, true);
+    window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", off);
-      window.removeEventListener("scroll", off, true);
+      window.removeEventListener("scroll", onScroll, true);
     };
   }, [open]);
 
   useEffect(() => {
-    if (open && pos) panel.current?.querySelector<HTMLElement>('[role="menuitem"],input,button')?.focus();
+    if (open && pos) panel.current?.querySelector<HTMLElement>('[role="menuitem"],input,button')?.focus({ preventScroll: true });
   }, [open, pos]);
 
   const onPanelKey = (e: React.KeyboardEvent) => {
