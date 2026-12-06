@@ -279,6 +279,7 @@ export default function ReelsPage() {
         title="Take down this reel?"
         description="It will stop showing to customers immediately."
         confirmLabel="Delete"
+        destructive
         onConfirm={() => pendingDeleteId && handleDelete(pendingDeleteId)}
         onCancel={() => setPendingDeleteId(null)}
       />

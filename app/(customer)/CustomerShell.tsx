@@ -32,11 +32,13 @@ function Avatar({ name, image, size = 36 }: { name: string | null; image: string
 
 function LocationChip() {
   const { user } = useCustomerAuth();
-  const label = user?.address || user?.city || null;
+  // Raw "lat, lng" strings are not a place name: prefer city then.
+  const addr = user?.address && !/^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/.test(user.address) ? user.address : null;
+  const label = addr || user?.city || null;
   return (
     <Link
       href={CUSTOMER_ROUTES.profile}
-      className="group inline-flex items-center gap-2 h-10 min-w-0 shrink max-w-[104px] min-[400px]:max-w-[150px] sm:max-w-[220px] xl:max-w-[260px] pl-2.5 pr-3.5 rounded-full bg-[#EEFBF4] text-[#0C4A38] hover:bg-[#dff6ea] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]"
+      className="group inline-flex items-center gap-2 h-10 min-w-[84px] shrink max-w-[104px] min-[400px]:max-w-[150px] sm:max-w-[220px] xl:max-w-[260px] pl-2.5 pr-3.5 rounded-full bg-[#EEFBF4] text-[#0C4A38] hover:bg-[#dff6ea] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]"
       aria-label={label ? `Delivery location: ${label}. Change` : "Set your delivery location"}
     >
       <MapPin size={17} className="shrink-0 text-[#12865F]" />
@@ -257,7 +259,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="flex-1" />
-          <SearchBox className="hidden md:block lg:hidden xl:block w-full max-w-[300px] 2xl:max-w-[380px]" />
+          <SearchBox className="hidden md:block lg:hidden xl:block w-full max-w-[220px] 2xl:max-w-[380px]" />
           <button
             type="button"
             onClick={() => setSearchOpen((v) => !v)}

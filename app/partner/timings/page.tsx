@@ -449,6 +449,7 @@ function HolidaysSection({
         title="Remove this holiday?"
         description={pendingRemove ? `${formatHolidayDate(pendingRemove.date)} goes back to your regular weekly hours.` : undefined}
         confirmLabel="Remove"
+        destructive
         onConfirm={() => pendingRemove && handleDelete(pendingRemove.date)}
         onCancel={() => setPendingRemove(null)}
       />

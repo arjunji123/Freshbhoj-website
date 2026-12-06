@@ -137,14 +137,14 @@ export default function DeleteAccountPage() {
               <p className="text-sm text-slate-500 mb-6">
                 Enter the phone number your FreshBhoj account uses. We&apos;ll send a one-time code to confirm.
               </p>
-              <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3.5 mb-4">
+              <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3.5 mb-4 focus-within:border-[#12865F] focus-within:ring-4 focus-within:ring-[#12865F]/10">
                 <span className="text-slate-500 font-bold text-sm">+91</span>
                 <input
                   type="tel"
                   inputMode="numeric"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                  placeholder="10-digit mobile number"
+                  aria-label="Mobile number" autoComplete="tel-national" placeholder="10-digit mobile number"
                   className="flex-1 outline-none text-sm font-medium"
                 />
               </div>
@@ -169,8 +169,8 @@ export default function DeleteAccountPage() {
                 inputMode="numeric"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 8))}
-                placeholder="Verification code"
-                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3.5 mb-4 outline-none text-sm font-medium tracking-widest"
+                aria-label="Verification code" autoComplete="one-time-code" placeholder="Verification code"
+                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3.5 mb-4 outline-none focus:border-[#12865F] focus:ring-4 focus:ring-[#12865F]/10 text-sm font-medium tracking-widest"
               />
               {error ? <p className="text-xs font-semibold text-red-600 mb-4">{error}</p> : null}
               <button

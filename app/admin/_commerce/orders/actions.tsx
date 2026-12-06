@@ -4,10 +4,12 @@ import { adminCache, useAdminMutation, useAdminQuery } from "../../../../lib/adm
 import { AdminApiError, adminGet, adminPost } from "../../../../lib/admin/adminApi";
 import { NEXT_ORDER_STATUS, ORDER_STATUS_LABEL, type OrderDetail, type OrderStatus, type PaymentMethod, type PaymentStatus, type RefundResult } from "../../../../lib/admin/api/orders";
 import { formatMoney } from "../../../../lib/admin/format";
-import { Button, ConfirmDialog, FormField, Input, Modal, Skeleton, Textarea } from "../../_ui";
+import { partnersApi, type DeliveryPartner } from "../../../../lib/admin/api/ops";
+import type { Paged } from "../../../../lib/admin/adminApi";
+import { Button, ConfirmDialog, FormField, Input, Modal, Select, Skeleton, Textarea } from "../../_ui";
 import { CheckRow, Note } from "../shared";
 
-export type OrderAction = "advance" | "cancel" | "refund" | "note";
+export type OrderAction = "advance" | "cancel" | "refund" | "note" | "assign";
 /** The minimum an action needs to know about an order (rows and the detail both fit). */
 export interface OrderRef {
   id: string;
@@ -32,6 +34,7 @@ export function useOrderActions() {
       {st.kind === "advance" && <AdvanceDialog order={st.order} onClose={close} />}
       {st.kind === "cancel" && <CancelDialog order={st.order} onClose={close} />}
       {st.kind === "refund" && <RefundDialog order={st.order} onClose={close} />}
+      {st.kind === "assign" && <AssignDialog order={st.order} onClose={close} />}
       {st.kind === "note" && <NoteDialog order={st.order} onClose={close} />}
     </>
   );
@@ -246,6 +249,50 @@ function NoteDialog({ order, onClose }: { order: OrderRef; onClose: () => void }
       <FormField label="Internal note" hint="Only the admin team sees this. It never reaches the customer or kitchen.">
         {({ id }) => <Textarea id={id} rows={4} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} data-autofocus />}
       </FormField>
+    </Modal>
+  );
+}
+
+function AssignDialog({ order, onClose }: { order: OrderRef; onClose: () => void }) {
+  const [partnerId, setPartnerId] = useState("");
+  const q = useAdminQuery<Paged<DeliveryPartner>>("partners?assign", (signal) => partnersApi.list({ isActive: true, limit: 100, sort: "name", order: "asc" }, signal), { staleTime: 0 });
+  const m = useAdminMutation((id: string | null) => partnersApi.assign(order.id, id), { successMessage: (_r, id) => (id ? "Delivery partner assigned" : "Delivery partner removed"), invalidate: ["orders", "partners"] });
+  const go = async (id: string | null) => {
+    try {
+      await m.mutateAsync(id);
+      onClose();
+    } catch {
+      /* toasted */
+    }
+  };
+  const items = q.data?.items ?? [];
+  return (
+    <Modal
+      open
+      onClose={m.loading ? () => {} : onClose}
+      size="sm"
+      title={`Delivery partner for ${order.orderNumber}`}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={m.loading}>Cancel</Button>
+          <Button variant="primary" onClick={() => go(partnerId)} loading={m.loading} disabled={!partnerId}>Assign</Button>
+        </>
+      }
+    >
+      {q.isLoading ? (
+        <Skeleton className="h-9 w-full" />
+      ) : q.error ? (
+        <Note tone="danger">Could not load delivery partners: {q.error.message}</Note>
+      ) : items.length === 0 ? (
+        <Note tone="warn">No active delivery partners. Add one under Settings, Delivery partners.</Note>
+      ) : (
+        <div className="space-y-3">
+          <FormField label="Partner">
+            {({ id }) => <Select id={id} value={partnerId} placeholder="Choose a partner" onChange={(e) => setPartnerId(e.target.value)} options={items.map((p) => ({ value: p.id, label: `${p.name} · ${p.phone}` }))} />}
+          </FormField>
+          <Button variant="ghost" size="sm" onClick={() => go(null)} disabled={m.loading}>Clear current assignment</Button>
+        </div>
+      )}
     </Modal>
   );
 }

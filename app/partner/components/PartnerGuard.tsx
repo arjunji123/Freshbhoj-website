@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useKitchenAuth } from "../../../lib/KitchenAuthProvider";
+import { wasSuspended } from "../../../lib/kitchenApi";
 import { Spinner } from "./ui";
 import PartnerShell from "./PartnerShell";
 
@@ -26,6 +27,7 @@ export default function PartnerGuard({ children }: { children: React.ReactNode }
   const { isLoading, isAuthenticated, onboarding } = useKitchenAuth();
 
   const isOnboardingPage = pathname === "/partner/onboarding";
+  const isSuspendedPage = pathname === "/partner/suspended";
   const isActive = onboarding?.status === "ACTIVE";
   // The review step explicitly sends a kitchen to add its first dish before it
   // can submit — "you can add your menu anytime, even while waiting for
@@ -43,7 +45,13 @@ export default function PartnerGuard({ children }: { children: React.ReactNode }
     if (isLoading) return;
 
     if (!isAuthenticated) {
-      router.replace("/signin");
+      if (isSuspendedPage) return;
+      router.replace(wasSuspended() ? "/partner/suspended" : "/signin");
+      return;
+    }
+
+    if (isSuspendedPage) {
+      router.replace("/partner/dashboard");
       return;
     }
 
@@ -55,8 +63,9 @@ export default function PartnerGuard({ children }: { children: React.ReactNode }
     if (!isActive && !isOnboardingPage && !isPreApprovalMenuAccess) {
       router.replace("/partner/onboarding");
     }
-  }, [isLoading, isAuthenticated, isActive, isOnboardingPage, isPreApprovalMenuAccess, router]);
+  }, [isLoading, isAuthenticated, isActive, isOnboardingPage, isSuspendedPage, isPreApprovalMenuAccess, router]);
 
+  if (!isLoading && !isAuthenticated && isSuspendedPage) return <>{children}</>;
   if (isLoading || !isAuthenticated) return <FullScreenLoader />;
 
   if (isActive) {

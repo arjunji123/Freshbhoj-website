@@ -381,7 +381,7 @@ function MobileCheckoutBar({ cart }: { cart: Cart }) {
   const router = useRouter();
   const ok = useCanCheckout(cart);
   return (
-    <div className="lg:hidden fixed inset-x-3 sm:inset-x-6 bottom-[calc(88px+env(safe-area-inset-bottom))] z-30">
+    <div data-sticky-cta className="lg:hidden fixed inset-x-3 sm:inset-x-6 bottom-[calc(88px+env(safe-area-inset-bottom))] z-30">
       <div className="mx-auto max-w-2xl flex items-center gap-3 rounded-2xl bg-white/95 backdrop-blur p-2.5 pl-3.5 shadow-[0_10px_30px_-8px_rgba(15,23,42,0.35)] ring-1 ring-slate-900/[0.06]">
         <div className="min-w-0 pl-1">
           <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">{cart.pricing.isQuoted === false ? "Subtotal" : "Total"}</p>

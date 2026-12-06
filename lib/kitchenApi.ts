@@ -104,6 +104,19 @@ function writeTokens(tokens: KitchenTokenPair | null) {
   else window.localStorage.removeItem(TOKENS_KEY);
 }
 
+const SUSPENDED_KEY = 'fb_kitchen_suspended';
+
+/** Remembered in sessionStorage so the guard can send a suspended partner to /partner/suspended instead of the sign-in page. */
+export function markSuspended(value: boolean) {
+  if (typeof window === 'undefined') return;
+  if (value) window.sessionStorage.setItem(SUSPENDED_KEY, '1');
+  else window.sessionStorage.removeItem(SUSPENDED_KEY);
+}
+
+export function wasSuspended(): boolean {
+  return typeof window !== 'undefined' && window.sessionStorage.getItem(SUSPENDED_KEY) === '1';
+}
+
 /** Set once from `KitchenAuthProvider` so a hard 401 (refresh also failed) can force a redirect. */
 let onSessionExpired: (() => void) | null = null;
 export function setOnSessionExpired(handler: (() => void) | null) {
@@ -196,6 +209,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   });
 
   if (res.status === 401 && !skipAuth && !isRetry) {
+    // An admin suspension revokes every session; refreshing would only fail, so show the dedicated screen instead.
+    const peek: { message?: unknown } | null = await res.clone().json().catch(() => null);
+    if (typeof peek?.message === "string" && /suspended/i.test(peek.message)) {
+      writeTokens(null);
+      markSuspended(true);
+      onSessionExpired?.();
+      throw new ApiError(401, "This kitchen account has been suspended");
+    }
     const refreshed = await refreshTokens();
     if (refreshed.kind === "ok") return request<T>(path, { ...options, isRetry: true });
     if (refreshed.kind === "unreachable") {

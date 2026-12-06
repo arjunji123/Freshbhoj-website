@@ -95,6 +95,7 @@ export default function EditMealPage() {
         title="Delete this dish?"
         description="It will be removed from your menu and from customers' feeds. Past orders are not affected."
         confirmLabel="Delete"
+        destructive
         isLoading={isDeleting}
         onConfirm={handleDelete}
         onCancel={() => setConfirmDelete(false)}

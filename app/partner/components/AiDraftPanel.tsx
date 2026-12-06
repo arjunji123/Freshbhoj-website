@@ -69,11 +69,11 @@ export default function AiDraftPanel({
 
   return (
     <div className="rounded-2xl border border-[#12865F]/20 bg-[#12865F]/5 p-4">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="w-9 h-9 rounded-xl bg-[#12865F]/10 text-[#12865F] flex items-center justify-center shrink-0">
           <Sparkles size={17} />
         </span>
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-[10rem]">
           <p className="text-sm font-extrabold text-slate-800">Not sure what to write?</p>
           <p className="text-xs text-slate-500">Let AI write a first draft. You check and change it before saving.</p>
         </div>

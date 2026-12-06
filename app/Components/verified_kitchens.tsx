@@ -92,7 +92,7 @@ export default function VerifiedKitchens() {
                   key={title}
                   onMouseEnter={() => setStep(i)}
                   className={`relative flex items-start gap-4 rounded-3xl p-4 pr-5 border transition-all duration-500 cursor-default ${
-                    on ? "bg-white border-[#12865F]/20 shadow-[0_20px_40px_-20px_rgba(18, 134, 95,0.45)] translate-x-1" : "bg-transparent border-transparent"
+                    on ? "bg-white border-[#12865F]/20 shadow-[0_20px_40px_-20px_rgba(18,134,95,0.45)] translate-x-1" : "bg-transparent border-transparent"
                   }`}
                 >
                   <span

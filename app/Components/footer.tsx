@@ -79,7 +79,7 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={social.alt}
-              className="group/social relative w-12 h-12 rounded-full p-px bg-[linear-gradient(135deg,#5EE6D0,rgba(255,255,255,0.08)_45%,#FFC21A)] shadow-[0_0_18px_-4px_rgba(52, 201, 138,0.55)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_0_34px_2px_rgba(52, 201, 138,0.75)]"
+              className="group/social relative w-12 h-12 rounded-full p-px bg-[linear-gradient(135deg,#5EE6D0,rgba(255,255,255,0.08)_45%,#FFC21A)] shadow-[0_0_18px_-4px_rgba(52,201,138,0.55)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_0_34px_2px_rgba(52,201,138,0.75)]"
             >
               <span className="relative flex w-full h-full items-center justify-center rounded-full bg-[#0D1B1E] overflow-hidden">
                 <span className="absolute inset-0 opacity-0 group-hover/social:opacity-100 transition-opacity duration-300 bg-[linear-gradient(135deg,#34C98A,#12865F_55%,#0C4A38)]" />

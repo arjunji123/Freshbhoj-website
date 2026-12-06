@@ -41,21 +41,28 @@ export default function OnboardingPage() {
         <div className="flex flex-wrap gap-2 justify-center mb-8">
           {onboarding.steps
             .filter((s) => WIZARD_STEPS.includes(s.step as (typeof WIZARD_STEPS)[number]))
-            .map((s) => (
-              <div
-                key={s.step}
-                className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full ${
-                  s.isComplete
-                    ? "bg-emerald-50 text-emerald-700"
-                    : s.isCurrent
-                    ? "bg-[#12865F]/10 text-[#12865F]"
-                    : "bg-slate-100 text-slate-400"
-                }`}
-              >
-                {s.isComplete ? <CheckCircle2 size={13} /> : <Circle size={13} />}
-                {s.label}
-              </div>
-            ))}
+            .map((s) => {
+              // Derive the pill state from the form actually on screen, so the pills can never disagree with it.
+              const idx = WIZARD_STEPS.indexOf(s.step as (typeof WIZARD_STEPS)[number]);
+              const formIdx = formStep === "REVIEW" ? WIZARD_STEPS.length : WIZARD_STEPS.indexOf(formStep);
+              const isComplete = idx < formIdx;
+              const isCurrent = idx === formIdx;
+              return (
+                <div
+                  key={s.step}
+                  className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full ${
+                    isComplete
+                      ? "bg-emerald-50 text-emerald-700"
+                      : isCurrent
+                      ? "bg-[#12865F]/10 text-[#12865F]"
+                      : "bg-slate-100 text-slate-400"
+                  }`}
+                >
+                  {isComplete ? <CheckCircle2 size={13} /> : <Circle size={13} />}
+                  {s.label}
+                </div>
+              );
+            })}
         </div>
 
         {onboarding.rejectionReason ? (

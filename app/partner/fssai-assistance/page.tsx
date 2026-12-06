@@ -578,8 +578,8 @@ function StatusTrackerScreen({ request, onRefresh }: { request: FssaiAssistanceR
 
   return (
     <div className="max-w-md mx-auto text-center py-6">
-      <div className="w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center mx-auto mb-6">
-        <Clock size={28} className="text-amber-500" />
+      <div className="w-16 h-16 rounded-2xl bg-[#12865F]/10 flex items-center justify-center mx-auto mb-6">
+        <Clock size={28} className="text-[#12865F]" />
       </div>
       <h1 className="text-2xl font-extrabold text-slate-900 mb-2">Your application is in progress</h1>
       <p className="text-sm text-slate-500 mb-10">
@@ -619,7 +619,7 @@ function StatusTrackerScreen({ request, onRefresh }: { request: FssaiAssistanceR
 
 function StageIcon({ state }: { state: "done" | "current" | "upcoming" }) {
   if (state === "done") return <CheckCircle2 size={20} className="text-emerald-500 shrink-0" />;
-  if (state === "current") return <Clock size={20} className="text-amber-500 shrink-0" />;
+  if (state === "current") return <Clock size={20} className="text-[#12865F] shrink-0" />;
   return <span className="w-5 h-5 rounded-full border-2 border-slate-200 shrink-0" />;
 }
 

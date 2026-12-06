@@ -53,7 +53,7 @@ const Navbar = () => {
           className={`pointer-events-auto mx-auto max-w-6xl flex items-center justify-between gap-3 rounded-full h-[60px] md:h-[68px] pl-6 pr-2.5 transition-all duration-300 border ${
             onDark
               ? "bg-white/10 backdrop-blur-xl border-white/25"
-              : "bg-white/85 backdrop-blur-xl border-slate-200/70 shadow-[0_10px_40px_-12px_rgba(18, 134, 95,0.35)]"
+              : "bg-white/85 backdrop-blur-xl border-slate-200/70 shadow-[0_10px_40px_-12px_rgba(18,134,95,0.35)]"
           }`}
         >
           <Link href="/" aria-label="FreshBhoj home" className="shrink-0">

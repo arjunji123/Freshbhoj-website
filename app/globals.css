@@ -223,4 +223,11 @@ html, body { overflow-x: clip; }
   body.fb-has-tabbar .fb-bhoju-fab {
     bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
+  /* ...and above a sticky checkout/continue bar when the page has one. */
+  body.fb-has-tabbar:has([data-sticky-cta]) .fb-bhoju-fab {
+    bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+  }
 }
+
+/* Hide the Bhoju bubble while a modal dialog (chat, address form, confirmations) is open so it never covers the controls. */
+body:has([aria-modal="true"]) .fb-bhoju-fab { display: none; }

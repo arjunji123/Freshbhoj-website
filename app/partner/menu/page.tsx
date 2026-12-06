@@ -126,7 +126,7 @@ export default function MenuPage() {
               <div className="w-full h-36 rounded-xl overflow-hidden bg-slate-100 mb-3">
                 {meal.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={meal.image} alt={meal.name} className="w-full h-full object-cover" />
+                  <img src={meal.image} alt={meal.name} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} className="w-full h-full object-cover" />
                 ) : null}
               </div>
               <div className="flex items-start justify-between gap-2 mb-1">
@@ -174,6 +174,7 @@ export default function MenuPage() {
         title="Remove this dish?"
         description={pendingDelete ? `"${pendingDelete.name}" will be removed permanently.` : undefined}
         confirmLabel="Remove"
+        destructive
         onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
         onCancel={() => setPendingDelete(null)}
       />

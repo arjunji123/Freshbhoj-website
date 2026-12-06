@@ -243,7 +243,7 @@ export default function NewSubscriptionPage() {
             </div>
           ) : null}
 
-          <div className="fixed inset-x-3 sm:inset-x-6 bottom-[calc(88px+env(safe-area-inset-bottom))] z-30 lg:static lg:z-auto flex items-center justify-between gap-3 rounded-2xl bg-white/95 backdrop-blur p-2.5 shadow-[0_10px_30px_-8px_rgba(15,23,42,0.35)] ring-1 ring-slate-900/[0.06] lg:rounded-none lg:bg-transparent lg:p-0 lg:pt-5 lg:mt-8 lg:shadow-none lg:ring-0 lg:border-t lg:border-slate-100">
+          <div data-sticky-cta className="fixed inset-x-3 sm:inset-x-6 bottom-[calc(88px+env(safe-area-inset-bottom))] z-30 lg:static lg:z-auto flex items-center justify-between gap-3 rounded-2xl bg-white/95 backdrop-blur p-2.5 shadow-[0_10px_30px_-8px_rgba(15,23,42,0.35)] ring-1 ring-slate-900/[0.06] lg:rounded-none lg:bg-transparent lg:p-0 lg:pt-5 lg:mt-8 lg:shadow-none lg:ring-0 lg:border-t lg:border-slate-100">
             <button type="button" onClick={() => setStep((s) => s - 1)} disabled={step === 0} className={`${btnGhost} ${step === 0 ? "max-lg:hidden lg:invisible" : ""}`}><ArrowLeft size={16} /> Back</button>
             {step < 3 ? (
               <button type="button" onClick={() => setStep((s) => s + 1)} disabled={!canNext} className={`${btnPrimary} max-lg:flex-1`}>Continue <ArrowRight size={17} /></button>

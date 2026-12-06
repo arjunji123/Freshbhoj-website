@@ -247,7 +247,7 @@ export default function BhojuWidget() {
                 <div key={i} className="flex items-end gap-2">
                   <ChatFace />
                   <div className="min-w-0 max-w-[82%]">
-                    <div className={`rounded-2xl rounded-bl-md px-3.5 py-2 text-sm break-words shadow-sm ${m.role === "error" ? "bg-amber-100 text-amber-900" : "bg-white text-slate-800"}`}>
+                    <div className={`rounded-2xl rounded-bl-md px-3.5 py-2 text-sm break-words shadow-sm ${m.role === "error" ? "bg-red-50 text-red-700" : "bg-white text-slate-800"}`}>
                       {m.role === "error" ? m.text : <ReplyText text={m.text} />}
                     </div>
                     {i === messages.length - 1 && !sending && m.suggestions && m.suggestions.length > 0 && (

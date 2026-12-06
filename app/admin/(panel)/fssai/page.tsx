@@ -41,6 +41,7 @@ export default function FssaiPage() {
   ], []);
   const actions = useCallback((r: FssaiRow) => [{ label: "Review", icon: <Eye />, onClick: () => setOpen(r.id) }], []);
 
+  const filtered = !!(url.get("q") || url.get("from") || url.get("to") || url.get("paymentStatus") || url.get("assigned"));
   return (
     <>
       <PageHeader title="FSSAI assistance" description="Kitchens that asked us to get their food licence. Review documents, file the application and record the outcome." />
@@ -51,7 +52,7 @@ export default function FssaiPage() {
         meta={q.data?.meta} onPageChange={(p) => url.set({ page: p }, { push: true })} onPageSizeChange={(l) => url.set({ limit: l })}
         sort={sort} onSortChange={onSortChange} onRowClick={(r) => setOpen(r.id)} rowActions={actions}
         onExport={() => adminDownload("/admin/content/fssai", query, "fssai-requests.csv")} storageKey="fssai"
-        emptyTitle={tab === "queue" ? "The review queue is empty" : "No requests here"} emptyDescription={tab === "queue" ? "New requests show up once a partner pays and submits documents." : "Try another tab or clear the filters."}
+        emptyTitle={tab === "queue" && !filtered ? "The review queue is empty" : "No requests here"} emptyDescription={tab === "queue" && !filtered ? "New requests show up once a partner pays and submits documents." : "Try another tab or clear the filters."}
       />
       <FssaiDrawer id={open} onClose={() => setOpen(null)} />
     </>

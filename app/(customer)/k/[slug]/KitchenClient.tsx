@@ -225,9 +225,9 @@ export default function KitchenClient({ slug }: { slug: string }) {
               {storyOpen ? <StoryViewer groups={group} startIndex={0} onClose={() => setStoryOpen(false)} /> : null}
             </div>
           ) : null}
-          <div className="mt-6 flex gap-2 border-b border-slate-200" role="tablist">
+          <div className="mt-6 flex gap-0 sm:gap-2 border-b border-slate-200 overflow-x-auto [scrollbar-width:none]" role="tablist">
             {(["menu", "reels", "reviews", "subscriptions"] as Tab[]).map((t) => (
-              <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => setTab(t)} className={`h-12 px-5 font-extrabold text-sm capitalize border-b-[3px] -mb-px transition-colors ${tab === t ? "border-[#12865F] text-[#12865F]" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
+              <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => setTab(t)} className={`h-12 px-3.5 sm:px-5 shrink-0 whitespace-nowrap font-extrabold text-sm capitalize border-b-[3px] -mb-px transition-colors ${tab === t ? "border-[#12865F] text-[#12865F]" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
                 {t === "menu" ? `Menu${kitchen.counts?.meals ? ` (${kitchen.counts.meals})` : ""}` : t === "reels" ? `Reels${kitchen.counts?.reels ? ` (${kitchen.counts.reels})` : ""}` : t === "subscriptions" ? "Subscriptions" : `Reviews${kitchen.counts?.reviews ? ` (${kitchen.counts.reviews})` : ""}`}
               </button>
             ))}

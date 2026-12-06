@@ -131,7 +131,13 @@ export default function NotificationsPage() {
       );
       setUnreadCount((c) => (notif.isRead ? c : Math.max(0, c - 1)));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not accept this order");
+      // 400/409 means the order is no longer waiting (already accepted, rejected or cancelled): drop the stale button.
+      if (err instanceof ApiError && (err.status === 400 || err.status === 409)) {
+        setItems((prev) => prev.map((n) => (n.id === notif.id ? { ...n, data: { ...(n.data ?? {}), stale: true } } : n)));
+        setError("This order has already been handled. Check the Orders page for its status.");
+      } else {
+        setError(err instanceof ApiError ? err.message : "Could not accept this order");
+      }
     } finally {
       setAcceptingId(null);
     }
@@ -222,7 +228,7 @@ function NotificationRow({
   isAccepting: boolean;
 }) {
   const Icon = CATEGORY_ICON[notif.category];
-  const showAccept = notif.category === "ORDER" && notif.data?.action === "ACCEPT_ORDER" && !notif.data?.accepted;
+  const showAccept = notif.category === "ORDER" && notif.data?.action === "ACCEPT_ORDER" && !notif.data?.accepted && !notif.data?.stale;
   const wasAccepted = Boolean(notif.data?.accepted);
 
   return (

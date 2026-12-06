@@ -122,9 +122,9 @@ export default function StoriesPage() {
                   <img src={story.mediaUrl} alt={story.caption ?? "Story"} className="w-full h-full object-cover" />
                 )}
                 <div className="absolute top-2 left-2">
-                  <span className="inline-flex items-center rounded-full bg-black/55 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white backdrop-blur-sm">{timeLeft(story.expiresAt)}</span>
+                  <span className="inline-flex items-center rounded-full bg-black/55 px-2.5 py-1 text-[11px] sm:text-xs font-bold uppercase tracking-wide text-white backdrop-blur-sm">{timeLeft(story.expiresAt)}</span>
                 </div>
-                <div className="absolute top-2 right-2 flex gap-1.5">
+                <div className="absolute top-2 right-2 flex flex-col sm:flex-row gap-1.5">
                   <button
                     onClick={() => setEditingId(story.id)}
                     className="w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center"
@@ -176,6 +176,7 @@ export default function StoriesPage() {
         title="Remove this story?"
         description="It disappears from the customer app immediately."
         confirmLabel="Remove"
+        destructive
         onConfirm={() => pendingDeleteId && handleDeactivate(pendingDeleteId)}
         onCancel={() => setPendingDeleteId(null)}
       />

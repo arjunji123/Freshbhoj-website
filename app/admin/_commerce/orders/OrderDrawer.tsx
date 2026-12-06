@@ -97,7 +97,7 @@ export function OrderDrawer({ id, onClose, actions }: { id: string | null; onClo
             ]}
           />
           <div key={tab} className="adm-fade">
-            {tab === "overview" && <Overview o={o} />}
+            {tab === "overview" && <Overview o={o} onAssign={() => ref && actions.open("assign", ref)} />}
             {tab === "items" && <Items o={o} />}
             {tab === "bill" && <Bill o={o} />}
             {tab === "timeline" && <TimelineTab o={o} />}
@@ -111,7 +111,7 @@ export function OrderDrawer({ id, onClose, actions }: { id: string | null; onClo
   );
 }
 
-function Overview({ o }: { o: OrderDetail }) {
+function Overview({ o, onAssign }: { o: OrderDetail; onAssign: () => void }) {
   const a = o.address;
   const addr = a ? [a.line1, a.line2, a.landmark && `Near ${a.landmark}`, a.locality, [a.city, a.pincode].filter(Boolean).join(" "), a.state].filter(Boolean).join(", ") : "";
   return (
@@ -166,6 +166,9 @@ function Overview({ o }: { o: OrderDetail }) {
             </>
           ) : (
             <span className="text-[#8A9791]">Not assigned yet</span>
+          )}
+          {o.status !== "DELIVERED" && o.status !== "CANCELLED" && (
+            <div className="mt-2"><Button size="sm" variant="secondary" onClick={onAssign}>{o.deliveryPartner ? "Change partner" : "Assign partner"}</Button></div>
           )}
         </Block>
       </div>

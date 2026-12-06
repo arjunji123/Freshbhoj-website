@@ -156,13 +156,16 @@ function abortError() {
 }
 
 async function parseError(res: Response): Promise<AdminApiError> {
-  let body: { message?: string; code?: string; retryAfterSeconds?: number } | null = null;
+  let body: { message?: string; errors?: unknown; code?: string; retryAfterSeconds?: number } | null = null;
   try {
     body = await res.json();
   } catch {
     /* non-JSON error */
   }
-  return new AdminApiError(res.status, body?.message || `Request failed (${res.status})`, {
+  // Validation failures carry the real reasons in `errors`; "Validation failed" alone tells the owner nothing.
+  const reasons = Array.isArray(body?.errors) ? body.errors.filter((x): x is string => typeof x === "string").slice(0, 3).join("; ") : "";
+  const message = body?.message === "Validation failed" && reasons ? reasons : body?.message || `Request failed (${res.status})`;
+  return new AdminApiError(res.status, message, {
     code: body?.code,
     retryAfterSeconds: body?.retryAfterSeconds,
     payload: body,

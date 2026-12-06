@@ -123,7 +123,7 @@ export default function PartnerShell({ children }: { children: React.ReactNode }
   return (
     <div className="min-h-screen w-full bg-[#F3F8F8] font-sans flex">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-white border-r border-slate-100 p-6">
+      <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-white border-r border-slate-100 p-6 sticky top-0 h-screen overflow-y-auto self-start">
         <Link href="/partner/dashboard" className="mb-8">
           <BrandLogo variant="color" className="w-[150px]" />
         </Link>
@@ -166,7 +166,7 @@ export default function PartnerShell({ children }: { children: React.ReactNode }
           {isPreApproval ? (
             <Link
               href="/partner/onboarding"
-              className="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 text-amber-700 text-xs font-bold px-4 py-3 mb-6"
+              className="flex items-center justify-between gap-3 rounded-2xl bg-[#12865F]/10 text-[#0F6B4C] text-xs font-bold px-4 py-3 mb-6"
             >
               <span>Your application is not approved yet. Add your menu, then complete onboarding and submit.</span>
               <span className="shrink-0">Continue setup →</span>

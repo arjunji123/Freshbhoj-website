@@ -297,6 +297,7 @@ export function ConfirmDialog({
   confirmLabel = "Confirm",
   isLoading,
   extra,
+  destructive,
   onConfirm,
   onCancel,
 }: {
@@ -307,6 +308,8 @@ export function ConfirmDialog({
   isLoading?: boolean;
   /** Optional content between the description and the buttons — e.g. an inline error with a follow-up link. */
   extra?: ReactNode;
+  /** Red confirm button for irreversible actions (delete, remove, cancel). */
+  destructive?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -325,7 +328,11 @@ export function ConfirmDialog({
           <Button variant="ghost" className="flex-1 justify-center bg-slate-100" onClick={onCancel} disabled={isLoading}>
             Cancel
           </Button>
-          <Button className="flex-1 justify-center" onClick={onConfirm} loading={isLoading}>
+          <Button
+            className={`flex-1 justify-center ${destructive ? "!bg-none !bg-red-600 hover:!bg-red-700 !text-white" : ""}`}
+            onClick={onConfirm}
+            loading={isLoading}
+          >
             {confirmLabel}
           </Button>
         </div>

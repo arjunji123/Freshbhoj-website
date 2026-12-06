@@ -126,9 +126,11 @@ export default function OrderDetailPage() {
               </div>
               {!TERMINAL.has(view.status) ? <span className="inline-flex items-center gap-2 h-8 px-3 rounded-full bg-white/15 text-xs font-bold"><span className="w-2 h-2 rounded-full bg-[#C6F432] motion-safe:animate-pulse" /> Updating live</span> : null}
             </div>
-            <div className="px-5 sm:px-7 pt-6 sm:pt-7 pb-2">
-              <Timeline steps={view.tracking.steps} cancelled={cancelled} />
-            </div>
+            {cancelled ? null : (
+              <div className="px-5 sm:px-7 pt-6 sm:pt-7 pb-2">
+                <Timeline steps={view.tracking.steps} cancelled={cancelled} />
+              </div>
+            )}
           </section>
 
           {view.deliveryPartner ? (

@@ -57,6 +57,8 @@ export function DocumentsForm({ onSaved, documents }: { onSaved: () => Promise<v
               <p className="text-xs text-slate-400 mt-1">
                 Don&apos;t have one yet? FreshBhoj can get it for you — no paperwork on your end.
               </p>
+            ) : type.startsWith("KITCHEN_PHOTO") ? (
+              <p className="text-xs text-slate-400 mt-1">A clear, well-lit photo.</p>
             ) : (
               <TextInput
                 className="mt-2"

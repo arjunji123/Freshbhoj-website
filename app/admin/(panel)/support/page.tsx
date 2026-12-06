@@ -33,6 +33,7 @@ export default function SupportPage() {
   ], []);
   const actions = useCallback((e: Escalation) => [{ label: "Open conversation", icon: <Eye />, onClick: () => setOpen(e.id) }], []);
 
+  const filtered = !!(url.get("q") || url.get("from") || url.get("to") || url.get("paymentStatus") || url.get("assigned"));
   return (
     <>
       <PageHeader title="Support" description="Partners BhojAI could not help and handed to a human. Read the chat, assign it and close the loop." />
@@ -43,7 +44,7 @@ export default function SupportPage() {
         meta={q.data?.meta} onPageChange={(p) => url.set({ page: p }, { push: true })} onPageSizeChange={(l) => url.set({ limit: l })}
         sort={sort} onSortChange={onSortChange} onRowClick={(e) => setOpen(e.id)} rowActions={actions}
         onExport={() => adminDownload("/admin/content/support", query, "support-requests.csv")} storageKey="support"
-        emptyTitle={tab === "open" ? "Nothing waiting for a human" : "No requests here"} emptyDescription={tab === "open" ? "Every escalation has an owner. Nice." : "Try another tab or clear the filters."}
+        emptyTitle={tab === "open" && !filtered ? "Nothing waiting for a human" : "No requests here"} emptyDescription={tab === "open" && !filtered ? "Every escalation has an owner. Nice." : "Try another tab or clear the filters."}
       />
       <SupportDrawer id={open} onClose={() => setOpen(null)} />
     </>

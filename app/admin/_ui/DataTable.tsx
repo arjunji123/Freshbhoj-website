@@ -126,7 +126,7 @@ function RowInner<T>({ row, id, cols, selected, selectable, clickable, getAction
         </td>
       ))}
       {getActions && (
-        <td className="sticky right-0 w-10 bg-white px-2 py-2.5 text-right shadow-[-10px_0_10px_-10px_rgba(15,31,26,.14)] group-hover:bg-[#FAFCFB]" onClick={(e) => e.stopPropagation()}>
+        <td className={cn("sticky right-0 w-10 px-2 py-2.5 text-right shadow-[-10px_0_10px_-10px_rgba(15,31,26,.14)]", selected ? "bg-[#F1FAF6]" : "bg-white group-hover:bg-[#FAFCFB]")} onClick={(e) => e.stopPropagation()}>
           <ActionMenu items={getActions(row)} />
         </td>
       )}

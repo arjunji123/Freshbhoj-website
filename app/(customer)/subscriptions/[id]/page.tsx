@@ -136,10 +136,10 @@ export default function SubscriptionDetailPage() {
                 <p className="text-xs text-slate-400 font-semibold mt-0.5">{nextDelivery ? dayMonth(nextDelivery.date) : "No upcoming delivery scheduled"}</p>
               </div>
             </div>
-            <button type="button" disabled={!canSwap} onClick={() => swapDate && setSwap({ date: swapDate, mealId: null })} className={`${btnGhost} mt-4`}><RefreshCw size={15} /> Swap Dish</button>
+            {canSwap ? <button type="button" onClick={() => swapDate && setSwap({ date: swapDate, mealId: null })} className={`${btnGhost} mt-4`}><RefreshCw size={15} /> Swap Dish</button> : null}
           </section>
 
-          {kitchenFavs.length > 0 ? (
+          {kitchenFavs.length > 0 && canSwap ? (
             <section className={`${card} p-5 sm:p-6`} aria-label="Swap with a favourite">
               <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-400 mb-2"><Heart size={14} /> Swap with a favourite</h2>
               <ul className="divide-y divide-slate-100">

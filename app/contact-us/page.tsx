@@ -34,7 +34,7 @@ const SUBJECTS = ["Customer Support", "Kitchen Onboarding", "Partnership Inquiry
 
 const INTENTS: { icon: LucideIcon; subject: (typeof SUBJECTS)[number]; title: string; text: string; tone: string }[] = [
   { icon: Headphones, subject: "Customer Support", title: "I'm a customer", text: "Questions about orders, your account or the app.", tone: "from-[#34C98A] to-[#12865F]" },
-  { icon: ChefHat, subject: "Kitchen Onboarding", title: "I run a kitchen", text: "Register, get verified and start selling.", tone: "from-[#FFC21A] to-[#F59E0B]" },
+  { icon: ChefHat, subject: "Kitchen Onboarding", title: "I run a kitchen", text: "Register, get verified and start selling.", tone: "from-[#FFD65A] to-[#FFC21A]" },
   { icon: Handshake, subject: "Partnership Inquiry", title: "Partner / Invest", text: "Collaboration, press and investors.", tone: "from-[#5EA8FF] to-[#1E7BD8]" },
   { icon: Sparkles, subject: "Other", title: "Something else", text: "Feedback, ideas, or just a hello.", tone: "from-[#0C4A38] to-[#12865F]" },
 ];
@@ -168,17 +168,17 @@ export default function ContactUs() {
                 type="button"
                 onClick={() => pickSubject(subject)}
                 className={`group relative text-left rounded-[2rem] p-6 lg:p-7 border transition-all duration-300 hover:-translate-y-1.5 overflow-hidden ${
-                  on ? "bg-white border-[#12865F]/40 shadow-[0_24px_50px_-20px_rgba(18, 134, 95,0.55)]" : "bg-white border-slate-100 shadow-sm hover:shadow-xl"
+                  on ? "bg-white border-[#12865F]/40 shadow-[0_24px_50px_-20px_rgba(18,134,95,0.55)]" : "bg-white border-slate-100 shadow-sm hover:shadow-xl"
                 }`}
               >
                 <div className={`pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br ${tone} opacity-10 group-hover:opacity-25 transition-opacity`} />
-                <div className={`relative w-14 h-14 rounded-2xl bg-gradient-to-br ${tone} text-white flex items-center justify-center mb-6 shadow-lg group-hover:scale-105 group-hover:-rotate-3 transition-transform`}>
+                <div className={`relative w-14 h-14 rounded-2xl bg-gradient-to-br ${tone} ${tone.includes("FFC21A") ? "text-[#0D1B1E]" : "text-white"} flex items-center justify-center mb-6 shadow-lg group-hover:scale-105 group-hover:-rotate-3 transition-transform`}>
                   <Icon size={26} strokeWidth={2.1} />
                 </div>
                 <h3 className="relative text-xl font-extrabold text-[#0D1B1E] mb-1.5">{title}</h3>
                 <p className="relative text-slate-500 text-sm leading-relaxed mb-5">{text}</p>
                 <span className="relative inline-flex items-center gap-1 text-sm font-bold text-[#12865F]">
-                  {on ? "Chun liya" : "Humein likho"} <ArrowUpRight size={16} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                  {on ? "Selected" : "Write to us"} <ArrowUpRight size={16} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                 </span>
               </button>
             );
@@ -188,7 +188,7 @@ export default function ContactUs() {
         {/* ── Form + channels ── */}
         <section className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-10 lg:gap-14 items-start mb-20 md:mb-28">
           {/* Form */}
-          <div ref={formRef} className="relative rounded-[2.5rem] p-px bg-[linear-gradient(135deg,#34C98A,rgba(18, 134, 95,0.1)_40%,#FFC21A)] shadow-[0_40px_80px_-40px_rgba(18, 134, 95,0.45)]">
+          <div ref={formRef} className="relative rounded-[2.5rem] p-px bg-[linear-gradient(135deg,#34C98A,rgba(18,134,95,0.1)_40%,#FFC21A)] shadow-[0_40px_80px_-40px_rgba(18,134,95,0.45)]">
             <div className="relative rounded-[calc(2.5rem-1px)] bg-white p-6 md:p-12 overflow-hidden">
               {msgSubmitted ? (
                 <div className="text-center py-16 flex flex-col items-center animate-in zoom-in duration-500">
@@ -232,17 +232,17 @@ export default function ContactUs() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                       <div>
                         <label className="block text-xs font-bold text-[#0D1B1E] uppercase tracking-widest mb-3 ml-1">Your name</label>
-                        <input type="text" placeholder="Full name" required className={inputCls} value={msgData.name} onChange={(e) => setMsgData({ ...msgData, name: e.target.value })} disabled={isSubmitting} />
+                        <input type="text" aria-label="Your name" autoComplete="name" placeholder="Full name" required className={inputCls} value={msgData.name} onChange={(e) => setMsgData({ ...msgData, name: e.target.value })} disabled={isSubmitting} />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#0D1B1E] uppercase tracking-widest mb-3 ml-1">Email</label>
-                        <input type="email" placeholder="you@example.com" required className={inputCls} value={msgData.email} onChange={(e) => setMsgData({ ...msgData, email: e.target.value })} disabled={isSubmitting} />
+                        <input type="email" aria-label="Email" autoComplete="email" placeholder="you@example.com" required className={inputCls} value={msgData.email} onChange={(e) => setMsgData({ ...msgData, email: e.target.value })} disabled={isSubmitting} />
                       </div>
                     </div>
 
                     <div>
                       <label className="block text-xs font-bold text-[#0D1B1E] uppercase tracking-widest mb-3 ml-1">Message</label>
-                      <textarea placeholder="How can we help?" required rows={5} className={`${inputCls} resize-none`} value={msgData.message} onChange={(e) => setMsgData({ ...msgData, message: e.target.value })} disabled={isSubmitting} />
+                      <textarea aria-label="Message" placeholder="How can we help?" required rows={5} className={`${inputCls} resize-none`} value={msgData.message} onChange={(e) => setMsgData({ ...msgData, message: e.target.value })} disabled={isSubmitting} />
                     </div>
 
                     {error && (
@@ -266,7 +266,7 @@ export default function ContactUs() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className={`group/send w-full py-5 rounded-2xl text-white font-bold text-lg shadow-[0_20px_40px_-12px_rgba(18, 134, 95,0.5)] hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-3 ${isSubmitting ? "opacity-70 cursor-not-allowed" : ""}`}
+                      className={`group/send w-full py-5 rounded-2xl text-white font-bold text-lg shadow-[0_20px_40px_-12px_rgba(18,134,95,0.5)] hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-3 ${isSubmitting ? "opacity-70 cursor-not-allowed" : ""}`}
                       style={gradientBg}
                     >
                       {isSubmitting ? "Sending..." : "Send message"}
@@ -323,7 +323,7 @@ export default function ContactUs() {
                     aria-label={social.label}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="relative w-12 h-12 rounded-full flex items-center justify-center bg-white border border-slate-200 text-[#12865F] transition-all overflow-hidden group/social hover:-translate-y-1 hover:shadow-[0_10px_24px_-6px_rgba(18, 134, 95,0.6)]"
+                    className="relative w-12 h-12 rounded-full flex items-center justify-center bg-white border border-slate-200 text-[#12865F] transition-all overflow-hidden group/social hover:-translate-y-1 hover:shadow-[0_10px_24px_-6px_rgba(18,134,95,0.6)]"
                   >
                     <span className="absolute inset-0 opacity-0 group-hover/social:opacity-100 transition-opacity" style={gradientBg} />
                     <span className="relative z-10 group-hover/social:text-white transition-colors">{social.icon}</span>

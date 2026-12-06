@@ -23,7 +23,7 @@ function Column({ title, icon: Icon, rows, dark }: { title: string; icon: Lucide
   return (
     <div
       className={`relative overflow-hidden rounded-[2.5rem] p-7 lg:p-10 ${
-        dark ? "bg-[#0D1B1E] text-white shadow-[0_30px_70px_-30px_rgba(11,79,108,0.7)]" : "bg-white border border-slate-100 shadow-[0_30px_70px_-40px_rgba(18, 134, 95,0.5)]"
+        dark ? "bg-[#0D1B1E] text-white shadow-[0_30px_70px_-30px_rgba(11,79,108,0.7)]" : "bg-white border border-slate-100 shadow-[0_30px_70px_-40px_rgba(18,134,95,0.5)]"
       }`}
     >
       <div className={`pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full blur-3xl ${dark ? "bg-[#12865F]/40" : "bg-[#34C98A]/15"}`} />

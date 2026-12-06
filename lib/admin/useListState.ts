@@ -20,8 +20,9 @@ export function useListState(filterKeys: string[], opts: { limit?: number; defau
       const v = params[k];
       if (v) q[k] = v;
     }
-    q.page = getNumber("page", 1);
-    q.limit = getNumber("limit", opts.limit ?? 20);
+    q.page = Math.min(Math.floor(getNumber("page", 1)), 1_000_000);
+    // Hand-edited URLs (?limit=500) must not turn into a 400: the API caps pages at 100 rows.
+    q.limit = Math.min(Math.floor(getNumber("limit", opts.limit ?? 20)), 100);
     const s = params.sort || opts.defaultSort?.key;
     if (s) {
       q.sort = s;

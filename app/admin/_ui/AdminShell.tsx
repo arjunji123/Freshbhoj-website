@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, X } from "lucide-react";
+import { ChefHat, ChevronRight, ClipboardList, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
 import BrandLogo from "../../Components/BrandLogo";
 import { useAdminAuth } from "../../../lib/admin/AdminAuthProvider";
+import { adminGet, type Paged } from "../../../lib/admin/adminApi";
 import { ADMIN_NAV, ADMIN_NAV_ITEMS, findNav, isNavActive } from "./adminNav";
 import { Popover } from "./Menu";
 import { cn } from "./cn";
@@ -80,16 +81,50 @@ function SidebarBrand({ collapsed }: { collapsed: boolean }) {
   );
 }
 
+interface QuickResult {
+  key: string;
+  href: string;
+  icon: LucideIcon;
+  label: string;
+  desc: string;
+}
+
 function QuickSearch() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const results = useMemo(() => {
+  const [entities, setEntities] = useState<QuickResult[]>([]);
+  const pages = useMemo<QuickResult[]>(() => {
     const t = q.trim().toLowerCase();
-    return t ? ADMIN_NAV_ITEMS.filter((i) => i.label.toLowerCase().includes(t) || i.description.toLowerCase().includes(t)).slice(0, 6) : [];
+    return t ? ADMIN_NAV_ITEMS.filter((i) => i.label.toLowerCase().includes(t) || i.description.toLowerCase().includes(t)).slice(0, 4).map((i) => ({ key: i.href, href: i.href, icon: i.icon, label: i.label, desc: i.description })) : [];
   }, [q]);
+  // Records (kitchens, customers, orders) matching the text, fetched after a short pause. Opens the record's drawer on its list page.
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2) return;
+    const ctl = new AbortController();
+    const timer = setTimeout(async () => {
+      const find = <T,>(path: string) => adminGet<Paged<T>>(path, { q: t, limit: 3 }, { signal: ctl.signal }).then((r) => r.items, () => [] as T[]);
+      const [k, u, o] = await Promise.all([
+        find<{ id: string; name: string; city: string | null; ownerName: string | null }>("/admin/kitchens"),
+        find<{ id: string; fullName: string | null; phone: string }>("/admin/users"),
+        find<{ id: string; orderNumber: string; status: string }>("/admin/orders"),
+      ]);
+      if (ctl.signal.aborted) return;
+      setEntities([
+        ...k.map((x) => ({ key: `k${x.id}`, href: `/admin/kitchens?open=${x.id}`, icon: ChefHat, label: x.name, desc: ["Kitchen", x.city, x.ownerName].filter(Boolean).join(" · ") })),
+        ...u.map((x) => ({ key: `u${x.id}`, href: `/admin/users?open=${x.id}`, icon: Users, label: x.fullName || "Unnamed customer", desc: `Customer · ${x.phone}` })),
+        ...o.map((x) => ({ key: `o${x.id}`, href: `/admin/orders?open=${x.id}`, icon: ClipboardList, label: x.orderNumber, desc: `Order · ${x.status.replace(/_/g, " ").toLowerCase()}` })),
+      ]);
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      ctl.abort();
+    };
+  }, [q]);
+  const results = useMemo(() => [...pages, ...(q.trim().length >= 2 ? entities : [])], [pages, entities, q]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -104,6 +139,7 @@ function QuickSearch() {
 
   const go = (href: string) => {
     setQ("");
+    setEntities([]);
     setOpen(false);
     input.current?.blur();
     router.push(href);
@@ -139,20 +175,20 @@ function QuickSearch() {
         role="combobox"
         aria-expanded={open && results.length > 0}
         aria-controls="adm-quick-results"
-        aria-label="Jump to a section"
-        placeholder="Jump to…  (users, orders, payouts)"
+        aria-label="Search the admin panel"
+        placeholder="Search kitchens, customers, orders…"
         className="h-9 w-full rounded-lg border border-[#E6ECE9] bg-[#F6F8F7] pl-9 pr-14 text-[13.5px] placeholder:text-[#9AA7A1] transition focus:border-[#12865F] focus:bg-white focus:outline-none focus:ring-[3px] focus:ring-[#12865F]/15"
       />
       <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-[#DDE5E1] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-[#8A9791] lg:block">⌘K</kbd>
       {open && results.length > 0 && (
         <ul id="adm-quick-results" role="listbox" className="adm-pop absolute left-0 right-0 top-11 z-50 overflow-hidden rounded-xl border border-[#E6ECE9] bg-white p-1.5 shadow-[0_12px_40px_rgba(15,31,26,.16)]">
           {results.map((r, i) => (
-            <li key={r.href} role="option" aria-selected={i === idx}>
+            <li key={r.key} role="option" aria-selected={i === idx}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(r.href)} onMouseEnter={() => setIdx(i)} className={cn("flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left", i === idx && "bg-[#F1F5F3]")}>
                 <r.icon className="h-4 w-4 text-[#12865F]" />
                 <span className="min-w-0">
                   <span className="block text-[13.5px] font-semibold text-[#0F1F1A]">{r.label}</span>
-                  <span className="block truncate text-[12px] text-[#6B7A74]">{r.description}</span>
+                  <span className="block truncate text-[12px] text-[#6B7A74]">{r.desc}</span>
                 </span>
               </button>
             </li>

@@ -33,6 +33,11 @@ export const WHATS_NEW: MonthUpdates[] = [
     headline: 'A prettier, friendlier FreshBhoj',
     items: [
       {
+        tag: 'better',
+        title: 'Clearer messages about your account',
+        text: 'If your account is ever paused or suspended, FreshBhoj now tells you so right away instead of just signing you out.',
+      },
+      {
         tag: 'new',
         title: 'Fresh offers on the home screen',
         text: 'Look out for new offers and deals right on the home screen. Tap one to jump straight to it.',
