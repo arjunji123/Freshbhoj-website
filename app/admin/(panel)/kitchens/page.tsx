@@ -34,12 +34,13 @@ const FILTERS: FilterDef[] = [
   { type: "select", id: "accepting", label: "Accepting orders", options: YES_NO, allLabel: "Accepting: any" },
   { type: "select", id: "type", label: "Type", options: Object.entries(KITCHEN_TYPE_LABEL).map(([value, label]) => ({ value, label })), allLabel: "All types" },
   { type: "select", id: "hasMenu", label: "Menu", options: [{ value: "true", label: "Has menu" }, { value: "false", label: "No menu yet" }], allLabel: "Menu: any" },
+  { type: "select", id: "isDemo", label: "Demo", options: [{ value: "true", label: "Demo only" }, { value: "false", label: "Real only" }], allLabel: "Demo: any" },
   { type: "custom", id: "city", label: "City", render: (p) => <TextFilter {...p} placeholder="City" /> },
   { type: "dateRange", label: "Created" },
 ];
 
 export default function KitchensPage() {
-  const ls = useListState(["verified", "accepting", "city", "type", "hasMenu"], { limit: 20 });
+  const ls = useListState(["verified", "accepting", "city", "type", "hasMenu", "isDemo"], { limit: 20 });
   const { url, openId, setOpen } = ls;
   const view = VIEWS[url.get("view")] ? url.get("view") : "all";
   const apiQuery = useMemo(() => ({ ...ls.query, ...VIEWS[view] }), [ls.query, view]);
@@ -79,6 +80,7 @@ export default function KitchensPage() {
               <div className="flex items-center gap-1 truncate font-semibold text-[#0F1F1A]">
                 <span className="truncate">{k.name}</span>
                 {k.isVerified && <BadgeCheck className="h-4 w-4 shrink-0 text-[#12865F]" aria-label="Verified" />}
+                {k.isDemo && <span className="shrink-0 rounded-full bg-[#EEF1FF] px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-[#4457C6]">Demo</span>}
               </div>
               <div className="truncate text-[12px] font-normal text-[#6B7A74]">@{k.username ?? "—"}</div>
             </div>

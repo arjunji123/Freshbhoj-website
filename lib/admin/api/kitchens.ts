@@ -23,6 +23,7 @@ export interface KitchenRow {
   submittedAt: string | null;
   isVerified: boolean;
   isAcceptingOrders: boolean;
+  isDemo?: boolean;
   rating: number;
   ratingCount: number;
   followerCount: number;
