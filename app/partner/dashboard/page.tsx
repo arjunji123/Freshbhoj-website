@@ -202,11 +202,8 @@ export default function DashboardPage() {
                 {profile.moderation.reason ? `Reason: ${profile.moderation.reason}` : "No reason was recorded. Please contact support to find out what to fix."}
               </p>
               <p className="text-xs text-red-700/80 mt-2">
-                Need help? Email{" "}
-                <a className="font-bold underline" href={`mailto:${profile.moderation.support.email ?? "support@freshbhoj.com"}`}>
-                  {profile.moderation.support.email ?? "support@freshbhoj.com"}
-                </a>
-                {profile.moderation.support.phone ? ` or call ${profile.moderation.support.phone}` : ""}.
+                Need help?{" "}
+                <Link className="font-bold underline" href="/contact-us">Contact us</Link>.
               </p>
             </div>
           </div>

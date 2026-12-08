@@ -311,7 +311,6 @@ function Actions({ order, onChanged }: { order: OrderDetail; onChanged: () => vo
     }
   };
 
-  const wa = order.support.whatsapp?.replace(/\D/g, "");
   return (
     <section className={`${card} p-5 sm:p-6 grid gap-3`} aria-label="Actions">
       {order.status === "DELIVERED" ? (
@@ -335,11 +334,9 @@ function Actions({ order, onChanged }: { order: OrderDetail; onChanged: () => vo
         </button>
       ) : null}
       <div className="grid grid-cols-2 gap-3">
-        {wa ? (
-          <a href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hi FreshBhoj, I need help with order #${order.orderNumber}`)}`} target="_blank" rel="noopener noreferrer" className={btnGhost}>
-            <MessageCircle size={16} /> Support
-          </a>
-        ) : <span />}
+        <Link href="/contact-us" className={btnGhost}>
+          <MessageCircle size={16} /> Support
+        </Link>
         {order.support.kitchenPhone || order.kitchen.contactPhone ? (
           <a href={`tel:${order.support.kitchenPhone ?? order.kitchen.contactPhone}`} className={btnGhost}><Phone size={16} /> Call kitchen</a>
         ) : null}

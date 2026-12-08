@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Mail, MessageCircle, ShieldAlert } from "lucide-react";
+import { MessageCircle, ShieldAlert } from "lucide-react";
 import { getSuspensionInfo, markSuspended, type SuspensionInfo } from "../../../lib/kitchenApi";
 import { Button } from "../components/ui";
 import BrandLogo from "../../Components/BrandLogo";
@@ -20,11 +20,6 @@ export default function SuspendedPage() {
   }, []);
   // Leaving this screen (e.g. to sign in again) must not keep redirecting back here.
   useEffect(() => () => markSuspended(false), []);
-
-  const email = info?.support?.email || "support@freshbhoj.com";
-  const whatsapp = info?.support?.whatsapp || "918058318556";
-  const whatsappDigits = whatsapp.replace(/\D/g, "");
-  const phoneLabel = info?.support?.phone || info?.support?.whatsapp || "+91 80583 18556";
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-[#F3F8F8] font-sans px-6 py-12">
@@ -46,19 +41,9 @@ export default function SuspendedPage() {
           Your kitchen is hidden from customers and you can&apos;t take orders for now. If you think this is a mistake, or you want to
           know what to fix, contact our support team and we will help you get back online.
         </p>
-        <div className="flex flex-col gap-3 mb-8 text-left">
-          <a
-            href={`https://wa.me/${whatsappDigits}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm text-sm font-bold text-slate-800"
-          >
-            <MessageCircle size={18} className="text-[#12865F]" /> WhatsApp us on {phoneLabel}
-          </a>
-          <a href={`mailto:${email}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm text-sm font-bold text-slate-800">
-            <Mail size={18} className="text-[#12865F]" /> {email}
-          </a>
-        </div>
+        <Link href="/contact-us" className="flex items-center justify-center gap-3 rounded-2xl bg-white p-4 shadow-sm text-sm font-bold text-slate-800 mb-8">
+          <MessageCircle size={18} className="text-[#12865F]" /> Contact us
+        </Link>
         <Link href="/signin">
           <Button variant="outline">Back to sign in</Button>
         </Link>

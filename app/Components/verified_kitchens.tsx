@@ -70,7 +70,7 @@ export default function VerifiedKitchens() {
       <div className="pointer-events-none absolute bottom-0 right-0 w-[380px] h-[380px] rounded-full bg-[#1E7BD8]/15 blur-[110px]" />
 
       <div
-        className={`relative w-full max-w-7xl mx-auto px-6 grid grid-cols-1 ${kitchens.length > 0 ? "lg:grid-cols-2" : "max-w-3xl"} gap-14 lg:gap-20 items-center transition-all duration-1000 ease-out ${
+        className={`relative w-full mx-auto px-6 grid grid-cols-1 ${kitchens.length > 0 ? "max-w-7xl lg:grid-cols-2" : "max-w-3xl"} gap-14 lg:gap-20 items-center transition-all duration-1000 ease-out ${
           visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
         }`}
       >

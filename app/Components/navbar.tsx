@@ -11,7 +11,7 @@ import BrandLogo from "./BrandLogo";
 
 const LINKS = [
   { label: "Home", href: "/" },
-  { label: "What you get", href: "/#features" },
+  { label: "How it works", href: "/#how" },
   { label: "Verified", href: "/#verified" },
   { label: "Bhoj Fit", href: "/bhojfit" },
   { label: "Contact", href: "/contact-us" },

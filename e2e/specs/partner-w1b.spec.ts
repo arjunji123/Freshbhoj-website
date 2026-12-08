@@ -94,7 +94,7 @@ test.describe("partner: review replies", () => {
 });
 
 test.describe("partner: moderation reason on the suspended screen", () => {
-  test("signing in as a suspended kitchen shows the admin's reason and support contact", async ({ page, diag }) => {
+  test("signing in as a suspended kitchen shows the admin's reason and a contact link", async ({ page, diag }) => {
     test.setTimeout(90_000);
     diag.allow(/401|suspend/i);
     const k = await createKitchen({ until: "approved" });
@@ -112,7 +112,7 @@ test.describe("partner: moderation reason on the suspended screen", () => {
       await page.waitForURL(/\/partner\/suspended/);
       await expect(page.getByRole("heading", { level: 1 })).toContainText(/suspended/i);
       await expect(page.getByTestId("suspension-reason")).toContainText(reason);
-      await expect(page.getByRole("link", { name: /@/ })).toBeVisible();
+      await expect(page.getByRole("link", { name: /contact us/i }).first()).toBeVisible();
     } finally {
       await aapi.post(`admin/kitchens/${kitchen.id}/unsuspend`, { data: {} });
       await aapi.dispose();

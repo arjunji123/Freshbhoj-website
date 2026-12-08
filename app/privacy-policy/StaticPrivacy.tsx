@@ -15,7 +15,7 @@ const sections = [
     number: "1",
     title: "Introduction",
     content: [
-      "Welcome to FreshBhoj. We are committed to protecting your personal information and your right to privacy. If you have any questions or concerns about our policy, or our practices with regards to your personal information, please contact us at privacy@freshbhoj.com.",
+      "Welcome to FreshBhoj. We are committed to protecting your personal information and your right to privacy. If you have any questions or concerns about our policy, or our practices with regards to your personal information, please reach us through the Contact Us page (freshbhoj.com/contact-us).",
       "When you visit our website and use our services, you trust us with your personal information. We take your privacy very seriously. In this privacy notice, we describe our privacy policy. We seek to explain to you in the clearest way possible what information we collect, how we use it and what rights you have in relation to it.",
     ],
   },
@@ -237,13 +237,13 @@ export default function StaticPrivacyPrivacyPolicy() {
               Have more questions about your privacy?
             </p>
             <a
-              href="mailto:privacy@freshbhoj.com"
+              href="/contact-us"
               className="inline-flex items-center justify-center px-10 py-5 text-white font-bold rounded-2xl transition-all hover:scale-105 active:scale-95 shadow-xl"
               style={{
                 background: "linear-gradient(169.21deg, #34C98A 9%, #12865F 77%, #0C4A38 100%)",
               }}
             >
-              Contact Support Team →
+              Contact us →
             </a>
           </div>
         </div>

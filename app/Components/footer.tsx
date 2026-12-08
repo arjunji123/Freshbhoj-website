@@ -1,26 +1,11 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Garland } from "./desi";
 import BhojFitIcon from "./BhojFitIcon";
-import { getSupportContact } from "../../lib/publicApi";
 import { BhojuText } from "./bhoju_brand";
 import BrandLogo from "./BrandLogo";
 
 export default function Footer() {
-  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    getSupportContact().then((c) => {
-      if (!cancelled) setWhatsappUrl(c?.whatsapp?.url ?? null);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   return (
     <footer
       className="relative w-full overflow-hidden bg-[#0D1B1E]"
@@ -72,7 +57,6 @@ export default function Footer() {
             { src: "/x.svg", alt: "X", href: "https://x.com/freshbhoj" },
             { src: "/insta.svg", alt: "Insta", href: "https://www.instagram.com/freshbhoj" },
             { src: "/linkedin.svg", alt: "Linkedin", href: "https://www.linkedin.com/company/freshbhoj/" },
-            ...(whatsappUrl ? [{ src: "/whatsapp.svg", alt: "Whatsapp", href: whatsappUrl }] : []),
           ].map((social) => (
             <a
               key={social.alt}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronDown, Mail, Sparkles, MessageCircle, Phone, Store } from "lucide-react";
+import { ChevronDown, Sparkles, MessageCircle, Store } from "lucide-react";
 import { supportApi } from "../../../../lib/accountApi";
 import type { FaqItem } from "../../../../lib/accountTypes";
 import { openBhoju } from "../../../../lib/bhoju";
@@ -11,7 +11,6 @@ import { Card, ErrorState, PageHeader, Skeleton, useLoad } from "../../_account/
 const titleCase = (s: string) => s.toLowerCase().replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 export default function HelpPage() {
-  const contact = useLoad(() => supportApi.contact(), []);
   const faqs = useLoad(() => supportApi.faqs(), []);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -19,13 +18,6 @@ export default function HelpPage() {
     (acc[f.category] ??= []).push(f);
     return acc;
   }, {});
-  const c = contact.data;
-  const channels = [
-    c?.whatsapp?.url ? { label: "WhatsApp", sub: "Fastest way to reach us", href: c.whatsapp.url, icon: MessageCircle } : null,
-    c?.phone ? { label: "Call us", sub: c.phone, href: `tel:${c.phone}`, icon: Phone } : null,
-    c?.email ? { label: "Email", sub: c.email, href: `mailto:${c.email}`, icon: Mail } : null,
-  ].filter((x): x is NonNullable<typeof x> => x !== null);
-
   return (
     <div className="fb-rise max-w-4xl mx-auto">
       <PageHeader title="Help & Support" subtitle="Talk to a real person, or find a quick answer below." back="/profile" />
@@ -38,15 +30,11 @@ export default function HelpPage() {
         </button>
       </section>
 
-      <section aria-label="Contact us" className="grid sm:grid-cols-3 gap-4 mb-8">
-        {contact.loading ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-28" />) : channels.length ? channels.map((ch) => (
-          <a key={ch.label} href={ch.href} target={ch.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="rounded-3xl bg-white border border-slate-200/70 p-5 hover:border-[#12865F]/50 hover:shadow-[0_24px_50px_-28px_rgba(12,74,56,0.4)] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
-            <span className="w-11 h-11 rounded-2xl bg-[#EEFBF4] text-[#12865F] flex items-center justify-center mb-3"><ch.icon size={20} /></span>
-            <span className="block font-extrabold text-[#0D1B1E]">{ch.label}</span>
-            <span className="block text-sm text-slate-500 truncate">{ch.sub}</span>
-          </a>
-        )) : <p className="sm:col-span-3 text-slate-500">Support contact details aren&apos;t available right now. Browse the FAQs below.</p>}
-        {c?.hours ? <p className="sm:col-span-3 text-sm text-slate-500 -mt-1">Support hours: {c.hours}</p> : null}
+      <section aria-label="Contact us" className="mb-8">
+        <Link href="/contact-us" className="flex items-center gap-4 rounded-3xl bg-white border border-slate-200/70 p-5 hover:border-[#12865F]/50 hover:shadow-[0_24px_50px_-28px_rgba(12,74,56,0.4)] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12865F]">
+          <span className="w-11 h-11 shrink-0 rounded-2xl bg-[#EEFBF4] text-[#12865F] flex items-center justify-center"><MessageCircle size={20} /></span>
+          <span><span className="block font-extrabold text-[#0D1B1E]">Contact us</span><span className="block text-sm text-slate-500">Send us a message and we will reply by email.</span></span>
+        </Link>
       </section>
 
       <section aria-label="Frequently asked questions" className="mb-8">

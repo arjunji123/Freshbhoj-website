@@ -1,4 +1,3 @@
-import { getSupportContact } from "../../lib/publicApi";
 import { formatLegalDate, getEditedLegal, markdownToLegalSections } from "../../lib/legalApi";
 import LegalPage from "../Components/LegalPage";
 import StaticPrivacy from "./StaticPrivacy";
@@ -9,7 +8,6 @@ export const revalidate = 300;
 export default async function PrivacyPage() {
   const edited = await getEditedLegal("privacy");
   if (!edited) return <StaticPrivacy />;
-  const contact = await getSupportContact();
   return (
     <LegalPage
       titleLead="Privacy"
@@ -19,7 +17,6 @@ export default async function PrivacyPage() {
       sections={markdownToLegalSections(edited.markdown, edited.title || "Privacy Policy")}
       contactTitle="Questions about your data?"
       contactText="Write to us and we will help."
-      contactEmail={contact?.email ?? null}
     />
   );
 }

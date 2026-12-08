@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Navbar, Footer } from "./index";
 import { Markdown } from "../../lib/markdown";
 
@@ -25,7 +26,6 @@ export default function LegalPage({
   sections,
   contactTitle,
   contactText,
-  contactEmail,
 }: {
   titleLead: string;
   titleAccent: string;
@@ -34,7 +34,6 @@ export default function LegalPage({
   sections: LegalSectionData[];
   contactTitle: string;
   contactText: string;
-  contactEmail?: string | null;
 }) {
   return (
     <div className="min-h-screen bg-white flex flex-col font-sans">
@@ -82,15 +81,13 @@ export default function LegalPage({
             <h3 className="text-[#0D1B1E] font-extrabold text-lg md:text-xl mb-1">{contactTitle}</h3>
             <p className="text-slate-500 text-sm">{contactText}</p>
           </div>
-          {contactEmail ? (
-          <a
-            href={`mailto:${contactEmail}`}
+          <Link
+            href="/contact-us"
             className="inline-flex items-center gap-3 px-8 py-4 text-white font-bold rounded-xl transition-all hover:scale-105 active:scale-95 shadow-lg whitespace-nowrap"
             style={{ background: "linear-gradient(169.21deg, #34C98A 9%, #12865F 77%, #0C4A38 100%)" }}
           >
-            Email us
-          </a>
-          ) : null}
+            Contact us
+          </Link>
         </div>
       </main>
       <Footer />

@@ -1,19 +1,14 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Image from "next/image";
-import Script from "next/script";
 import Link from "next/link";
 import {
-  Mail,
   Send,
   Check,
   Instagram,
   Linkedin,
   Twitter,
   Plus,
-  Clock3,
-  MessageCircle,
   Headphones,
   ChefHat,
   Handshake,
@@ -22,13 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Navbar, Footer } from "../Components";
-import { getFaqs, getSupportContact, type FaqItem, type SupportContact } from "../../lib/publicApi";
-
-declare global {
-  interface Window {
-    Calendly?: { initPopupWidget: (opts: { url: string }) => void };
-  }
-}
+import { getFaqs, type FaqItem } from "../../lib/publicApi";
 
 const SUBJECTS = ["Customer Support", "Kitchen Onboarding", "Partnership Inquiry", "Other"] as const;
 
@@ -59,13 +48,10 @@ const gradientBg = {
 };
 
 export default function ContactUs() {
-  const [qrLoaded, setQrLoaded] = useState(false);
-  const [contact, setContact] = useState<SupportContact | null>(null);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-    getSupportContact().then((c) => !cancelled && setContact(c));
     getFaqs().then((f) => !cancelled && setFaqs(f));
     return () => {
       cancelled = true;
@@ -135,10 +121,6 @@ export default function ContactUs() {
   return (
     <div className="min-h-screen bg-white flex flex-col font-sans overflow-x-hidden">
       <Navbar />
-
-      {/* Calendly Integration Assets */}
-      <link href="https://assets.calendly.com/assets/external/widget.css" rel="stylesheet" />
-      <Script src="https://assets.calendly.com/assets/external/widget.js" strategy="lazyOnload" />
 
       {/* ── Hero ── */}
       <header className="relative overflow-hidden bg-gradient-to-b from-[#EEFBF4] via-white to-white pt-28 md:pt-32 pb-12 md:pb-16">
@@ -278,36 +260,26 @@ export default function ContactUs() {
             </div>
           </div>
 
-          {/* Channels */}
+          {/* What happens next */}
           <div className="flex flex-col gap-4">
-            {[
-              ...(contact?.whatsapp
-                ? [{ icon: <MessageCircle size={22} />, label: "WhatsApp / Call", value: contact.phone || contact.whatsapp.number, sub: contact.hours ?? "", href: contact.whatsapp.url }]
-                : []),
-              ...(contact?.email
-                ? [{ icon: <Mail size={22} />, label: "Email", value: contact.email, sub: "We reply as soon as we can", href: `mailto:${contact.email}` }]
-                : []),
-              { icon: <Linkedin size={22} />, label: "LinkedIn", value: "Arjun Singh Naruka", sub: "Partnerships & press", href: "https://www.linkedin.com/in/arjun-singh-naruka/" },
-            ].map((c) => (
-              <a
-                key={c.label}
-                href={c.href}
-                target={c.href.startsWith("http") ? "_blank" : undefined}
-                rel="noopener noreferrer"
-                className="group flex items-center gap-5 rounded-3xl bg-white border border-slate-100 p-5 shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#12865F]/25 transition-all"
-              >
-                <span className="relative w-14 h-14 shrink-0 rounded-2xl bg-[#EEFBF4] text-[#12865F] flex items-center justify-center overflow-hidden group-hover:text-white transition-colors">
-                  <span className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity" style={gradientBg} />
-                  <span className="relative">{c.icon}</span>
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-[#0D1B1E]">{c.label}</span>
-                  <span className="block text-slate-600 text-sm truncate">{c.value}</span>
-                  <span className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5"><Clock3 size={11} />{c.sub}</span>
-                </span>
-                <ArrowUpRight size={18} className="text-slate-300 group-hover:text-[#12865F] transition-colors shrink-0" />
-              </a>
-            ))}
+            <div className="rounded-3xl bg-white border border-slate-100 p-6 md:p-8 shadow-sm">
+              <h2 className="text-2xl font-extrabold text-[#0D1B1E] mb-6">What happens next</h2>
+              <ol className="flex flex-col gap-5">
+                {[
+                  ["Send the form", "Pick a topic and tell us what you need."],
+                  ["It reaches the right person", "Support, kitchen onboarding or partnerships."],
+                  ["We reply by email", "To the address you typed in the form."],
+                ].map(([title, text], i) => (
+                  <li key={title} className="flex items-start gap-4">
+                    <span className="w-10 h-10 shrink-0 rounded-2xl bg-[#EEFBF4] text-[#12865F] font-extrabold flex items-center justify-center">{i + 1}</span>
+                    <span>
+                      <span className="block font-bold text-[#0D1B1E]">{title}</span>
+                      <span className="block text-sm text-slate-500">{text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
 
             <div className="mt-4">
               <p className="text-sm font-semibold text-slate-500 mb-4">Follow our journey</p>
@@ -336,7 +308,7 @@ export default function ContactUs() {
 
         {/* ── FAQ ── */}
         {faqs.length > 0 ? (
-        <section className="max-w-3xl mx-auto mb-20 md:mb-28">
+        <section className="max-w-3xl mx-auto">
           <div className="text-center mb-10">
             <h2 className="text-4xl md:text-5xl font-extrabold text-[#0D1B1E]">
               We may have{" "}
@@ -366,53 +338,6 @@ export default function ContactUs() {
         </section>
         ) : null}
 
-        {/* ── Founders call ── */}
-        <section className="relative overflow-hidden rounded-[2.5rem] lg:rounded-[3.5rem] text-white bg-[linear-gradient(135deg,#0C4A38_0%,#12865F_60%,#2BBE82_100%)] p-8 md:p-14 lg:p-16 flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
-          <div className="pointer-events-none absolute -top-24 -left-16 w-80 h-80 rounded-full bg-[#5EE6D0]/30 blur-3xl animate-[drift_14s_ease-in-out_infinite]" />
-            <div className="relative flex-1 text-center lg:text-left">
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-[1.05] mb-5">
-              Talk to the{" "}
-              <span className="text-[#FFC21A] italic" style={{ fontFamily: "var(--font-instrument), Georgia, serif" }}>founders</span>
-            </h2>
-            <p className="text-white/80 text-base md:text-lg max-w-xl mx-auto lg:mx-0 mb-8 leading-relaxed">
-              Partnership, roadmap or a big idea? Book a 30-minute session with our founding team.
-            </p>
-            <button
-              onClick={() => {
-                if (window.Calendly) window.Calendly.initPopupWidget({ url: "https://calendly.com/singhnarukaarjun/30min" });
-                else window.open("https://calendly.com/singhnarukaarjun/30min", "_blank");
-              }}
-              className="inline-flex items-center gap-3 rounded-full bg-[#FFC21A] text-[#0D1B1E] font-bold px-8 py-4 text-lg hover:scale-105 active:scale-95 transition-transform shadow-xl"
-            >
-              Book a time <ArrowUpRight size={20} />
-            </button>
-          </div>
-
-          <div className="relative">
-            <div
-              onClick={() => window.Calendly?.initPopupWidget({ url: "https://calendly.com/singhnarukaarjun/30min" })}
-              className="bg-white p-4 md:p-5 rounded-[2rem] shadow-[0_40px_80px_rgba(0,0,0,0.3)] rotate-3 hover:rotate-0 transition-transform duration-700 cursor-pointer flex flex-col items-center"
-            >
-              <div className={`relative w-44 md:w-56 aspect-square rounded-2xl bg-white flex items-center justify-center p-5 transition-opacity duration-700 ${qrLoaded ? "opacity-100" : "opacity-0"}`}>
-                <div className="absolute inset-5" style={gradientBg} />
-                <Image
-                  src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https://calendly.com/singhnarukaarjun/30min&margin=10"
-                  alt="Scan to book a call with the founders"
-                  width={250}
-                  height={250}
-                  className="relative z-10 w-full h-full object-contain mix-blend-screen"
-                  unoptimized
-                  onLoad={() => setQrLoaded(true)}
-                />
-              </div>
-              <div className="mt-4 flex items-center gap-3 w-full">
-                <div className="h-px flex-1 bg-slate-200" />
-                <p className="text-xs font-medium text-slate-400 whitespace-nowrap">Scan to book a time</p>
-                <div className="h-px flex-1 bg-slate-200" />
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
 
       <Footer />

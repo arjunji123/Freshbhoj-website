@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { getSupportContact } from "../../lib/publicApi";
 import { formatLegalDate, getEditedLegal, markdownToLegalSections } from "../../lib/legalApi";
 import LegalPage, { type LegalSectionData } from "../Components/LegalPage";
 
@@ -79,7 +78,7 @@ const sections: LegalSectionData[] = [
 export const revalidate = 600;
 
 export default async function RefundPolicyPage() {
-  const [contact, edited] = await Promise.all([getSupportContact(), getEditedLegal("refund")]);
+  const edited = await getEditedLegal("refund");
   return (
     <LegalPage
       titleLead="Refund &"
@@ -89,7 +88,6 @@ export default async function RefundPolicyPage() {
       sections={edited ? markdownToLegalSections(edited.markdown, edited.title || "Refund & Cancellation Policy") : sections}
       contactTitle="Need help with an order?"
       contactText="Send us your order details and we will sort it out."
-      contactEmail={contact?.email ?? null}
     />
   );
 }

@@ -254,9 +254,9 @@ export default function DeleteAccountPage() {
         </div>
 
         <p className="text-xs text-slate-400 text-center mt-8 max-w-xl mx-auto">
-          Questions about your data? Contact us at{" "}
-          <a href="mailto:privacy@freshbhoj.com" className="font-bold text-slate-500">
-            privacy@freshbhoj.com
+          Questions about your data? Use our{" "}
+          <a href="/contact-us" className="font-bold text-slate-500">
+            Contact Us page
           </a>
           . See our{" "}
           <a href="/privacy-policy" className="font-bold text-slate-500">
